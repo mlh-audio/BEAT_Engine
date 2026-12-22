@@ -56,6 +56,21 @@ def test_curve_model_predicts_unseen_shapes_and_knows_where_it_does_not_know():
     assert sd_known.mean() < sd.mean()
 
 
+def test_fine_details_of_quiet_meshes_are_predicted_too():
+    """On the Mac the curves held more than 12 independent patterns; the rest was missing in every prediction."""
+    rng = np.random.default_rng(4)
+
+    def curves(units):
+        products = [units[:, i] * units[:, j] for i in range(5) for j in range(i, 5)]
+        amounts = np.column_stack([units, *products])  # 20 independent, smooth amounts
+        patterns = np.cos(np.outer(np.arange(1, 21), np.radians(ANGLES_DEG))) - 1
+        return np.broadcast_to((amounts @ patterns)[:, None, None], (len(units), 2, 3, len(ANGLES_DEG)))
+
+    train, test = rng.random((60, 5)), rng.random((20, 5))
+    mean, _ = CurveModel(train, curves(train)).curves(test)
+    assert np.sqrt(np.mean((mean - curves(test)) ** 2)) < 0.02
+
+
 def test_learning_search_starts_like_the_evolution_and_needs_fewer_shapes(tmp_path):
     learned, evolved = [], []
     for seed in (1, 2, 3):
