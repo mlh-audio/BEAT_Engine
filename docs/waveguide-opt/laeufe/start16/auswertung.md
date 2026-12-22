@@ -37,29 +37,38 @@ am Modell. Anteil in ± 2 Standardabweichungen:
 
 - **Wo:** am Anfang. Bis zur 30. Form liegen 72 % der Ergebnisse im Bereich, danach 92 %. Das war schon in
   [GRUNDMUSTER.md](../../GRUNDMUSTER.md) aufgefallen, nur nicht so deutlich.
-- **Wahrscheinliche Hauptursache:** Das Modell schätzt seine eigene Streuung aus n Formen und teilt durch n. Vorher hat es aber an denselben
-  Formen schon einen Mittelwert, fünf Längen und das Rauschen angepasst. Die Streuung fällt dadurch zu klein aus, bei
-  12 Formen um 30 %, bei 59 noch um 5 %. Geteilt durch n - 6 bessert sich der Anteil in allen drei Sätzen von Läufen, und die
-  Vorhersage selbst bleibt gleich genau.
+- **Ein Teil der Ursache:** Das Modell schätzt seine eigene Streuung aus n Formen und teilt durch n. Vorher hat es aber an
+  denselben Formen schon einen Mittelwert, fünf Längen und das Rauschen angepasst. Die Streuung fällt dadurch zu klein aus, bei
+  12 Formen um rund 30 %, bei 59 noch um 5 %. Das Review hat den Effekt in einer Simulation bestätigt, und auch die mittlere
+  Log-Dichte, die zu breite Bereiche bestraft, wird mit n - 6 in allen drei Sätzen besser. Die 6 ist eine Faustzahl.
+- **Der größere Teil ist ungeklärt.** Dass die Anteile mit n - 6 steigen, beweist wenig: Breitere Bereiche treffen fast immer
+  öfter, und die Streuung pauschal mal 1,2 bringt gleich viel (132 / 134 / 103 statt 130 / 133 / 103 Treffer). Auf dem Mac bis
+  8 kHz ändert n - 6 am Anfang nichts (45 von 54 vorher und nachher). Am Anfang ist der Fehler im Effektivwert das 1,8-fache der
+  angegebenen Streuung, mit n - 6 noch das 1,5-fache, ideal wäre 1. Einzelne Ergebnisse liegen 4 bis 6 Streuungen daneben.
+- **Spur für den Rest, noch nicht geprüft:** Aus 12 Formen lassen sich nur 11 Grundmuster bilden, und das Modell hält sie für
+  vollständig. Was eine neue Form an neuen Mustern bringt, fehlt in seiner Streuung. In der Nachrechnung liegt am Anfang
+  ein großer Teil des Kurvenfehlers außerhalb der Muster (im Median 63 % des Effektivwerts, alle Winkel).
 - **Nicht die Ursache:** die Zahl der Grundmuster. 24 reichen auch bis 16 kHz, 40 ändern am Anfang nichts.
 - Ein höheres Mindestrauschen hebt den Anteil auch, macht die Vorhersage hier aber ungenauer (Fehler 0,037 statt 0,028 Punkte)
   und hilft auf dem groben Netz nicht.
 
-**Was das nicht zeigt:** Die Teilung durch n - 6 ist im Nachhinein aus mehreren Varianten gewählt. Am Anfang bleiben auch damit
-nur 87 % statt der idealen 95 %, sie erklärt also nicht alles. Ob der Finder damit genauso gut sucht, zeigt erst
-ein neuer Lauf, denn er würde andere Formen auswählen.
+**Was das nicht zeigt:** Die Teilung durch n - 6 ist im Nachhinein aus mehreren Varianten gewählt. Ob der Finder damit genauso
+gut sucht, zeigt erst ein neuer Lauf, denn er würde andere Formen auswählen.
 
 **Folge für die Hörner:** keine. Jede Note stammt aus einer echten Rechnung, nicht aus der Vorhersage. Die Streuung steuert nur,
 welche Form als Nächstes gerechnet wird.
 
-**Vorschlag:** Diese eine Zeile als eigenen Umbau am Finder testen, mit vorher festgelegter Regel und neuen Startwerten in der
-Cloud. Bis dahin keine weiteren Suchen auf dem Mac.
+**Vorschlag:** Die Streuung am Anfang als eigenen Umbau am Finder verbessern und in der Cloud mit neuen Startwerten testen. Die
+Regel vorher festlegen, und zwar so, dass bloßes Verbreitern nicht gewinnt: 85 bis 99 % in ± 2 Standardabweichungen, bessere
+Log-Dichte als heute und als die Gegenprobe „Streuung mal 1,2“, Suchergebnis nicht schlechter. Bis dahin keine weiteren Suchen
+auf dem Mac.
 
 ## Die 2,8 dB zwischen feinem und normalem Netz
 
 Größte Abweichung je Suche, Bereich bis -40 dB: 2,4 / 2,5 / 2,8 dB. Alle drei liegen an derselben Stelle: 16 kHz, diagonale Ebene,
 132,5 Grad, also schräg hinter dem Gehäuse. Der Pegel liegt dort 36 dB unter dem Maximum. Nur 1,1 % der Werte bis -40 dB
-weichen um mehr als 0,5 dB ab. Bis 90 Grad, wo die Note zählt, sind es höchstens 0,29 dB. Komplex gerechnet beträgt der
+weichen um mehr als 0,5 dB ab. Bis 90 Grad, wo die Note zählt, sind es in den drei benoteten Ebenen
+höchstens 0,29 dB, auf die Achse bezogen, wie die Note rechnet, 0,41 dB. Komplex gerechnet beträgt der
 Unterschied überall höchstens 2,2 % des Maximums.
 
 Das passt zum gewollten groben Netz auf der Rückseite (14 mm bei 21 mm Wellenlänge), ist aber nicht einzeln nachgewiesen. Es ist ein
