@@ -11,6 +11,7 @@ Die Engine bleibt unverändert. Konzept: https://claude.ai/artifact/VBU5uPeCZaW9
 | `pretest.py` | Vorabtest vor dem ersten langen Lauf |
 | `journal.py`, `bericht.py` | wer, wann, womit; Versuchsbuch und Bericht mit Bildern |
 | `search.py` | Evolution, Zufallsvergleich, Protokoll, Wiederaufnahme |
+| `surrogate.py` | lernender Formenfinder: sagt die Abstrahlkurven voraus und rechnet nur die aussichtsreichste Form |
 
 ## Auf dem Mac
 
@@ -49,6 +50,55 @@ Befehl mit Fehlercode 1 und der Lauf startet nicht:
    (fast ohne Waveguide, enges Rohr, enger Trichter, vertikal viel zu eng).
 3. **Die Zeit passt:** 600 Formen dauern nach der gemessenen Zeit je Form höchstens 4,5 Stunden.
 
+### Lernender Formenfinder
+
+Erst nach dem Evolutionslauf samt `check` starten, mit demselben Stand von Engine, Geometrie und Note. Nur dann sind die
+Läufe vergleichbar, `compare` prüft das. Der Code liegt in einer eigenen festen Kopie, `beat-engine-mod` bleibt unberührt
+(`COMMIT` = geprüfter Stand):
+
+```sh
+K=~/Desktop/beat-engine-formenfinder
+git -C ~/Desktop/beat-engine-mod fetch origin && git -C ~/Desktop/beat-engine-mod worktree add --detach $K COMMIT
+cd $K
+export PATH="$HOME/.juliaup/bin:$PATH" PYTHONPATH="$K/src:$K"
+wg() { caffeinate -i ~/Desktop/boundary-lab/lab/.venv/bin/python -m waveguide_opt "$@"; }
+R=~/Desktop/boundary-lab/lab/waveguide_opt
+
+for s in 1 2 3; do wg model $R/modell_$s --backend metal --seed $s; done                  # 3 x 60 Formen
+for s in 2 3; do wg ga $R/ga_$s --backend metal --seed $s --budget 60; done               # Partner für Startwert 2 und 3
+wg compare $R/ga_[123] $R/modell_[123]
+for s in 1 2 3; do wg check $R/modell_$s --top 1; wg bericht $R/modell_$s; done
+```
+
+Zusammen 300 Formen, bei 12,8 s je Form etwa 65 Minuten (hochgerechnet), dazu das Nachrechnen der Sieger.
+
+#### Was als Erfolg zählt
+
+Festgelegt am 22.12.2026, bevor eine Form des Formenfinders auf dem Mac gerechnet war und ohne das Ergebnis von `ga_1` zu
+kennen:
+
+1. **Gleich viele Formen:** `modell_1` bis `modell_3` liegen nach 60 Formen alle vor der Evolution mit gleichem Startwert
+   nach 60 Formen (Spalte „best of 60“).
+2. **Nützlich:** Der mittlere der drei Endwerte (Median) liegt höchstens 0,5 Punkte unter der Endnote von `ga_1` nach 600.
+3. **Hält auf feinerem Netz:** Dasselbe gilt für die `fine_score` der Sieger (Platz 1 je Lauf, aus `check`).
+
+Alle drei erfüllt: Der Formenfinder wird das normale Suchverfahren, mit 2 bis 3 Starts. Nur 1 erfüllt: dieselben Läufe mit
+`--budget 120` verlängern und neu bewerten. 1 nicht erfüllt: Die Evolution bleibt.
+
+Drei Starts, weil ein Paar fast nichts sagt: Wären beide Verfahren gleich gut, gewänne der Formenfinder ein Paar mit 50 %
+Wahrscheinlichkeit, alle drei mit 12,5 %. Auch drei Paare sind also ein Hinweis, kein Beweis. Zu `ga_1` mit 600 Formen gibt
+es nur einen Vergleichslauf.
+
+- Die ersten 12 Formen (`--initial`) sind dieselben Zufallsformen, mit denen die Evolution bei gleichem Startwert beginnt.
+- Danach lernt das Programm nach jeder Form neu: Es fasst die Kurven aller gerechneten Formen zu höchstens 12 Grundmustern
+  zusammen (PCA), sagt sie mit einem Gauß-Prozess für neue Maße voraus und wendet die echte Note auf die Vorhersage an.
+  Gerechnet wird die Form mit der größten erwarteten Verbesserung (Expected Improvement).
+- Verspricht keine Form mehr als 0,1 Punkte Gewinn, rechnet es die aussichtsreichste Form abseits der besten. Sonst würde
+  es nur noch dem Netzrauschen hinterherschleifen.
+- Zwei Starts, weil ein einzelner an einer mittelguten Form hängen bleiben kann.
+- Vorhersage und Unsicherheit stehen auf der Platte, bevor die Form gerechnet wird. Anhalten (`PAUSE`), Abbruch und
+  Fortsetzen gehen wie bei der Evolution. Mehr Formen: denselben Befehl mit größerem `--budget` wiederholen.
+
 ### Später: Vergleich mit dem Zufall
 
 ```sh
@@ -82,6 +132,11 @@ wg compare $R/ga_? $R/zufall_?
   passen 67 % der Zufallsformen in die Front, die Netze bleiben sauber (kleinster Winkel 25°).
 - Vorabtest vorab auf der CPU mit 9 Frequenzen (schlechte Formen auf 1,5-mal gröberem Netz): Solana 71,4 Punkte, die
   schlechten Formen 33,8 bis 47,2.
+
+- Lernender Formenfinder gegen Evolution (grobes Netz, wenige Frequenzen, gleiche Startformen): Mit je 60 Formen lag er in
+  allen 6 Paaren vorn. Die Endnote der Evolution nach 240 Formen erreichte er mit 60 in 5 von 6 Paaren. Die Evolution war
+  selbst erst nach 118 bis 172 Formen auf 0,5 Punkte an ihrem Endwert. Das Modell braucht je Vorschlag etwa 0,3 s.
+  Einzelheiten: Versuche 10 bis 14 im [Versuchsbuch](../docs/waveguide-opt/VERSUCHSBUCH.md).
 
 Nicht geprüft: Metal, das feine Netz über alle 25 Frequenzen und die echte Zeit je Form.
 
