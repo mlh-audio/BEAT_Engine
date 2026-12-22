@@ -77,3 +77,24 @@ Mittelwert muss sich an neuen Daten bestätigen.
 und nach beidem auf Platz 157 (0,98 gegen 0,84 dB). Beides liegt innerhalb der vorläufigen Grenzen, er gilt also als
 gleichwertig mit dem Besten. Das gilt nach Unruhe für 610 der 970 Formen, nach beidem für 181: Auf dem groben Netz trennt die
 Unruhe die meisten Formen nicht.
+
+## Ergebnis auf dem Mac (`ga_1`, 600 Formen, gerechnet mit a6465b4)
+
+Gleichstandsgrenze nach der Regel: 0,01 dB für beide Rangfolgen (vor dem Aufrunden 0,004 dB). 575 Formen treffen den Winkel,
+gleichauf mit dem Besten sind 6 nach Unruhe und 4 nach beidem.
+
+| Platz alt | Platz Unruhe | Platz beides | Unruhe dB | Drift dB | beides dB | Winkel H/V |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 3 | 380 | 0,31 | 0,94 | 0,99 | 91/91 |
+| 11 | 1 | 320 | 0,31 | 0,94 | 0,99 | 92/91 |
+| 515 | 470 | 1 | 0,44 | 0,75 | 0,87 | 99/97 |
+
+- **Platz 380 nach beidem:** 76 % der Drift (Quadratsumme) des alten Siegers entstehen bei 70 und 80 Grad waagerecht, außerhalb
+  des Zielwinkels. Bei 45 Grad ist die Drift fast null (Nachrechnung in der Cloud, Netzfaktor 2,0; ergibt 0,32/0,95/1,00 dB).
+- **Hörbarkeit:** 0,01 dB ist die Rechengenauigkeit, keine Hörschwelle. Berichtet werden 0,25 dB (breite Überhöhung, Rauschen,
+  Toole und Olive 1988, nur aus zweiter Hand) und etwa 0,6 dB Pegeländerung (Rauschen, Robotham 2019). Für 0,1 dB gibt es keinen
+  Beleg. Die Schwellen gelten für eine einzelne Änderung, die Note ist ein Mittel; unhörbar ist damit nicht bewiesen.
+- **Diagonale des alten Siegers:** ab 1 kHz 80 bis 103 Grad (Streuung 6,0), waagerecht 87 bis 100 (3,2). Die 134 Grad liegen bei
+  500 Hz, dort sind alle Ebenen etwa 132 Grad breit. Bei 45 Grad schwankt der Pegel diagonal um 3 dB, waagerecht um 1,6 dB
+  (Nachrechnung, 5 Frequenzen). Die Diagonalzahl mittelt über 7 Winkel und zeigt das kaum, folgt der Winkelstreuung über
+  970 grobe Formen aber mit Rangkorrelation 0,75. Vorschlag: kleinsten und größten Winkel ab 1 kHz daneben anzeigen.
