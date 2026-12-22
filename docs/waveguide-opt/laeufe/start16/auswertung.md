@@ -1,0 +1,71 @@
+# Auswertung: drei Suchen bis 16 kHz (Schritt 1 des Trainingsplans)
+
+22.12.2026, Läufe vom Mac mit Commit 21119bd, Kurzfassung in [ERGEBNIS.md](ERGEBNIS.md). Die Regeln standen vorher in
+[TRAININGSPLAN.md](../../TRAININGSPLAN.md).
+
+**Schritt 1 ist nicht ganz bestanden: Die Endnoten stimmen überein, die Treffsicherheit verfehlt ihre Grenze um ein Ergebnis.**
+
+| Regel | Grenze | Ergebnis | Erfüllt |
+|---|---|---|---|
+| 7 statt 3 Ebenen speichern | höchstens 3 % mehr Zeit | 1,0 % | ja |
+| Endnoten auf dem Prüfnetz | höchstens 0,5 Punkte auseinander | 80,07 / 80,07 / 80,08, also 0,01 | ja |
+| Ergebnisse in ± 2 Standardabweichungen | mindestens 85 % | 122 von 144, 84,7 % | **nein**, 123 wären nötig |
+
+Der Abstand zur Grenze ist kleiner als der Zufall: Bei 144 Ergebnissen streut der Anteil um etwa 3 Prozentpunkte. Verfehlt ist
+trotzdem verfehlt. Der Plan verlangt dann, zuerst die Ursache zu klären und keine weiteren Läufe zu starten.
+
+## Was die Suchen gezeigt haben
+
+- Alle drei Startwerte führen zum selben Horn, je nach 21 oder 22 Formen. Das ist 137 mm tief, knapp 43 Grad halb, in beiden
+  Richtungen gleich. Die übrigen 38 Formen brachten nichts mehr.
+- 9,7 bis 9,8 s je Form mit Metal-Shader, vorher 10,7 s ohne.
+- Dem Horn fehlen die meisten Punkte bei der Schulter (10 von 19) und der Abdeckung (10 von 50).
+
+## Warum die Vorhersage zu sicher ist
+
+`auswertung.py` rechnet jede Vorhersage nach, immer nur mit den Formen, die es damals schon gab, und ändert jeweils eine Sache
+am Modell. Anteil in ± 2 Standardabweichungen:
+
+| | 16 kHz, diese Läufe | nur Form 13 bis 30 | danach | Mac bis 8 kHz (`modell_1` bis `3`) | Cloud, grobes Netz (A) |
+|---|---:|---:|---:|---:|---:|
+| gespeichert, zählt für die Regel | 84,7 % | 39/54 | 83/90 | 12 Muster, nicht vergleichbar | 88,4 % |
+| nachgerechnet, unverändert | 86,1 % | 42/54 | 82/90 | 88,2 % | 87,5 % |
+| 40 statt 24 Grundmuster | 87,5 % | 41/54 | 85/90 | 90,3 % | 87,5 % |
+| Längen vom Ende der Suche | 86,8 % | 44/54 | 81/90 | 88,9 % | 89,3 % |
+| Netzrauschen mindestens 10-mal höher | 93,8 % | 46/54 | 89/90 | 93,1 % | 86,6 % |
+| Streuung geteilt durch n - 6 statt n | 90,3 % | 47/54 | 83/90 | 92,4 % | 92,0 % |
+
+- **Wo:** am Anfang. Bis zur 30. Form liegen 72 % der Ergebnisse im Bereich, danach 92 %. Das war schon in
+  [GRUNDMUSTER.md](../../GRUNDMUSTER.md) aufgefallen, nur nicht so deutlich.
+- **Wahrscheinliche Hauptursache:** Das Modell schätzt seine eigene Streuung aus n Formen und teilt durch n. Vorher hat es aber an denselben
+  Formen schon einen Mittelwert, fünf Längen und das Rauschen angepasst. Die Streuung fällt dadurch zu klein aus, bei
+  12 Formen um 30 %, bei 59 noch um 5 %. Geteilt durch n - 6 bessert sich der Anteil in allen drei Sätzen von Läufen, und die
+  Vorhersage selbst bleibt gleich genau.
+- **Nicht die Ursache:** die Zahl der Grundmuster. 24 reichen auch bis 16 kHz, 40 ändern am Anfang nichts.
+- Ein höheres Mindestrauschen hebt den Anteil auch, macht die Vorhersage hier aber ungenauer (Fehler 0,037 statt 0,028 Punkte)
+  und hilft auf dem groben Netz nicht.
+
+**Was das nicht zeigt:** Die Teilung durch n - 6 ist im Nachhinein aus mehreren Varianten gewählt. Am Anfang bleiben auch damit
+nur 87 % statt der idealen 95 %, sie erklärt also nicht alles. Ob der Finder damit genauso gut sucht, zeigt erst
+ein neuer Lauf, denn er würde andere Formen auswählen.
+
+**Folge für die Hörner:** keine. Jede Note stammt aus einer echten Rechnung, nicht aus der Vorhersage. Die Streuung steuert nur,
+welche Form als Nächstes gerechnet wird.
+
+**Vorschlag:** Diese eine Zeile als eigenen Umbau am Finder testen, mit vorher festgelegter Regel und neuen Startwerten in der
+Cloud. Bis dahin keine weiteren Suchen auf dem Mac.
+
+## Die 2,8 dB zwischen feinem und normalem Netz
+
+Größte Abweichung je Suche, Bereich bis -40 dB: 2,4 / 2,5 / 2,8 dB. Alle drei liegen an derselben Stelle: 16 kHz, diagonale Ebene,
+132,5 Grad, also schräg hinter dem Gehäuse. Der Pegel liegt dort 36 dB unter dem Maximum. Nur 1,1 % der Werte bis -40 dB
+weichen um mehr als 0,5 dB ab. Bis 90 Grad, wo die Note zählt, sind es höchstens 0,29 dB. Komplex gerechnet beträgt der
+Unterschied überall höchstens 2,2 % des Maximums.
+
+Das passt zum gewollten groben Netz auf der Rückseite (14 mm bei 21 mm Wellenlänge), ist aber nicht einzeln nachgewiesen. Es ist ein
+Netzfehler, kein Fehler der Engine. Für Aussagen über den Schall hinter dem Gehäuse bei 16 kHz ist das Suchnetz zu grob.
+
+## Dateien
+
+- [auswertung.py](auswertung.py): zählt und rechnet nach, braucht die Rohdaten
+- Rohdaten: `start16.tar.gz.teil_aa` und `teil_ab` im Projektordner, mit `cat` zusammensetzen
