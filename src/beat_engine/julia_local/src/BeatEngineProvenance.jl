@@ -26,7 +26,7 @@ function engine_identity()
                 relative = replace(relpath(root, directory), '\\' => '/')
                 (relative == "." || label == "julia_local" && (relative == "src" || startswith(relative, "src/"))) || continue
                 for name in names
-                    (endswith(name, ".jl") || label == "beat_contract" && (endswith(name, ".json") || endswith(name, ".py"))) || continue
+                    (endswith(name, ".jl") || endswith(name, ".metal") || label == "beat_contract" && (endswith(name, ".json") || endswith(name, ".py"))) || continue
                     path = joinpath(root, name)
                     files["$label/" * replace(relpath(path, directory), '\\' => '/')] = file_hash(path)
                 end

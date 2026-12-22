@@ -1495,6 +1495,8 @@ function solve_request_impl(request)
                     "metal_pipeline" => metal_pipeline,
                     "metal_pipeline_reason" => overlap_plan === nothing ? "not_metal" : String(overlap_plan.reason),
                     "metal_overlap_saving_model_s" => overlap_plan === nothing ? 0.0 : overlap_plan.saving_model_s,
+                    "metal_pair_kernel" => assembly_payload.kind === :fused && beat_backend == :metal ?
+                        BeatEngineCore.metal_pair_kernel_status().kernel : nothing,
                     "p1_dof_count" => p1_space.global_dof_count,
                     "regular_quadrature_mode" => regular_quadrature_mode,
                     "regular_quadrature_order" => quadrature_selection.order,

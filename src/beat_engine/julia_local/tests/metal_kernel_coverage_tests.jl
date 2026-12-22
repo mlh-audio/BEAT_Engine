@@ -7,6 +7,10 @@ import Metal
 
 const Bundle = BeatEngineCompiledMetalBundle
 
+# The inventory lists Julia kernels. The exterior path normally runs its pair kernel from Metal source,
+# so select the Julia one here: it is the fallback and must stay precompiled.
+ENV["BLAB_METAL_PAIR_KERNEL"] = "julia"
+
 function observed_metal_signatures()
     observed = Set{Tuple{Any,Any}}()
     function observe(job)
