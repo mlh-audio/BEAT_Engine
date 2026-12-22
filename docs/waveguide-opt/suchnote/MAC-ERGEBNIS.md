@@ -44,9 +44,14 @@ Abdeckung (39,1 bis 39,4 statt 40,2 bis 40,4 Punkte), Welligkeit und Rand bleibe
 ## Einordnung
 
 - Alle drei Paare zeigen in dieselbe Richtung, die Suchen landen je Note beim fast gleichen Horn. Die Paare sind also kaum unabhängig.
-- Der Abstand zur Grenze ist mit 0,1 Punkten klein. Das Netz ändert die Note laut Mac-Sitzung um höchstens 0,05 Punkte. Der Test sagt
-  „knapp zu teuer nach der vorher gesetzten Grenze“, nicht „die neue Note ist schlecht“.
+- **Das Urteil hängt am Netz.** Vom Suchnetz zum feinen Netz ändert sich die alte Note der neuen Sieger um höchstens 0,05 Punkte, die der
+  alten Sieger steigt um 0,10 bis 0,12. Auf dem Suchnetz allein läge der Median bei -0,985, also gerade noch erlaubt. Es gilt trotzdem
+  „nicht bestanden“: Die Regel legt das feine Netz fest, und der Verlust wächst mit feinerem Netz (-0,81 auf 1,5-mal gröberem Netz, vom
+  zweiten Claude auf der CPU gerechnet, -0,99 auf dem Suchnetz, -1,10 auf dem feinen). Noch feiner ist nicht gerechnet.
+- Der Test sagt also „knapp zu teuer nach der vorher gesetzten Grenze“, nicht „die neue Note ist schlecht“.
 - Regel 2 misst, was die neue Note belohnt. Zum Klang sagt der Vergleich nichts.
 - Der Schalter `--score steady` bleibt im Programm und wird nicht benutzt. Eine andere Fassung bräuchte neue Regeln und neue Suchen.
+
+Vom zweiten Claude mit eigener Umsetzung aus den Rohdaten nachgerechnet: gleiche Werte für alle fünf Regeln.
 
 Rohdaten: `/mnt/project-files/start16.tar.gz.teil_*` und `steady16.tar.gz.teil_*`.
