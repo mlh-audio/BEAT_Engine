@@ -49,4 +49,23 @@ keine Temperaturwarnung. Genaue Temperaturen wurden nicht gelesen.
 - `waveguide_opt` sperrt einen zweiten Metal-Lauf absichtlich. Für die Messung bekam jeder Prozess ein eigenes `TMPDIR`
   und damit eine eigene Sperrdatei. Echte Läufe bleiben einzeln, bis Marvin etwas anderes entscheidet.
 - `test.py` wurde während des Laufs mit `--threads 4` beendet, weil das Ergebnis klar war. `test2.py` ist der Rest.
-- Offen ist das Netz bis 16 kHz. Es löst mit LU und belastet die CPU anders.
+
+## Nachtrag: Netz bis 16 kHz mit `--pair`
+
+Am 22.12.2026 abends, Commit e011ca6 (PR 14), lernender Finder mit 20 Formen je Lauf, 31 Frequenzen, 7 Ebenen, Metal-Shader.
+Skript: `pair16.py`. Zählung wie oben, ohne Start und erste Form.
+
+| Lauf | Formen je Minute | Sekunden je Form (Median) | Lösung in s | LU-Ausweichungen |
+|---|---|---|---|---|
+| allein, vorher | 6,27 | 9,6 | 7,3 | 0 |
+| allein, nachher | 6,38 | 9,5 | 7,1 | 0 |
+| zwei mit `--pair`, Startwerte 1 und 2 | 3,78 + 3,77 = 7,55 | 16,2 und 16,5 | 13,7 und 14,1 | 0 |
+
+- **Zwei Suchen zusammen schaffen 1,19-mal so viele Formen.** Je nach Zählung sind es 1,16 (nur die Zeit, in der beide rechnen)
+  bis 1,21 (Gesamtzeit samt Start). Der Gewinn ist kleiner als bis 8 kHz (1,31), weil die LU-Lösung auf der CPU fast doppelt
+  so lange dauert.
+- `allein` und `paar_1` schlagen dieselben 20 Formen vor, die Noten weichen um höchstens 0,000014 Punkte ab. Die beiden
+  Einzelläufe sind bitgleich.
+- Während beide liefen, wurden ein dritter Start mit `--pair` und einer ohne nach 0,3 s abgelehnt, ohne Ordner anzulegen.
+- Mindestens 89 % Speicher frei, kein Auslagern, Julia zusammen höchstens 4,9 GB, keine Temperaturwarnung.
+- Das Paar lief einmal. Drei Läufe wurden nicht gemessen.
