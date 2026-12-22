@@ -7,7 +7,9 @@ Triangle normals point into the air, as in the Boundary Lab Solana example.
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import astuple, dataclass
+from pathlib import Path
 
 import numpy as np
 from scipy.spatial import Delaunay
@@ -23,6 +25,15 @@ MIN_BACK_CLEARANCE = 20.0
 NAMES = ("depth", "angle_h", "angle_v", "flare", "squareness")
 LOWER = np.array([90.0, 30.0, 30.0, 0.2, 2.0])
 UPPER = np.array([160.0, 52.0, 52.0, 1.2, 5.0])
+
+
+def model_identity() -> dict:
+    """Everything a pressure depends on besides shape and engine: constants and the code itself."""
+    names = ("THROAT_RADIUS", "THROAT_ANGLE_DEG", "FLARE_EXPONENT", "HALF_WIDTH", "DEPTH")
+    names += ("MIN_FRONT_MARGIN", "MIN_BACK_CLEARANCE")
+    here = Path(__file__).parent
+    code = hashlib.sha256(b"".join((here / f).read_bytes() for f in ("geometry.py", "engine.py")))
+    return {**{name.lower(): globals()[name] for name in names}, "code": code.hexdigest()[:12]}
 
 
 @dataclass(frozen=True)

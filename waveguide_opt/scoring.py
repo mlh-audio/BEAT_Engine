@@ -1,7 +1,9 @@
-"""Solana-style score, 0 to 100, from normalised polar levels.
+"""Solana-style score, at most 100, from normalised polar levels.
 
 Every frequency only ever subtracts points, so a partial sum bounds the final score.
-The four measures come from the Solana project; the weights and scales are ours.
+The four measures come from the Solana project; the weights and scales are ours. Coverage, ripple
+and shoulder add up to 100. Lobes only deduct: almost no shape has any, so points for their absence
+would flatter every score without telling shapes apart.
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ class Target:
     lobe_limit_deg: float = 90.0
     low_frequency_hz: float = 1000.0
     low_frequency_weight: float = 0.5
-    weights: dict = field(default_factory=lambda: {"coverage": 40.0, "ripple": 25.0, "shoulder": 15.0, "lobes": 20.0})
+    weights: dict = field(default_factory=lambda: {"coverage": 50.0, "ripple": 31.0, "shoulder": 19.0, "lobes": 20.0})
     scales: dict = field(default_factory=lambda: {"coverage": 20.0, "ripple": 3.0, "shoulder": 0.1, "lobes": 6.0})
 
 
@@ -67,7 +69,7 @@ def frequency_errors(levels_db: np.ndarray, angles_deg: np.ndarray, target: Targ
 
 
 def score(pressure: np.ndarray, frequencies_hz, angles_deg, target: Target = Target()) -> dict:
-    """Total, points kept per measure (of its weight) and the details per frequency."""
+    """Total, points per measure (lobes: zero or negative) and the details per frequency."""
     frequencies = np.asarray(frequencies_hz, float)
     share = np.where(frequencies < target.low_frequency_hz, target.low_frequency_weight, 1.0)
     share = share / share.sum()
@@ -79,9 +81,12 @@ def score(pressure: np.ndarray, frequencies_hz, angles_deg, target: Target = Tar
         for name, value in errors.items():
             lost[name] += weight * target.weights[name] * (1 - np.exp(-value / target.scales[name]))
         widths = [round(beamwidth(row[i], angles_deg), 2) for i in range(3)]
-        details.append({"hz": float(frequency), "beamwidth_deg": widths, **errors})
+        # Not scored: the loudest point behind the front, relative to the axis.
+        rear = float((row - row[:, :1])[:, np.asarray(angles_deg) > target.lobe_limit_deg].max())
+        details.append({"hz": float(frequency), "beamwidth_deg": widths, "rear_db": rear, **errors})
+    parts = {name: float((0.0 if name == "lobes" else target.weights[name]) - value) for name, value in lost.items()}
     return {
-        "total": float(sum(target.weights.values()) - sum(lost.values())),
-        "parts": {name: float(target.weights[name] - value) for name, value in lost.items()},
+        "total": float(sum(parts.values())),
+        "parts": parts,
         "per_frequency": details,
     }

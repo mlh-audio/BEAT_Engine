@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from .engine import ANGLES_DEG
-from .geometry import NAMES, Mesh, MeshSize, Shape, build_mesh, write_msh
+from .geometry import NAMES, Mesh, MeshSize, Shape, build_mesh, model_identity, write_msh
 from .scoring import Target, score
 from .search import Setup, Study, run_genetic, run_random, sixth_octaves
 
@@ -35,14 +35,16 @@ def single_run(backend: str):
 
 
 def engine_identity() -> str:
-    """Version plus a hash of the Julia sources, so a changed engine never reuses old results."""
+    """Version plus a hash of Julia sources and package manifests (such as the Metal.jl version)."""
     import beat_engine
 
     root = Path(beat_engine.engine_paths("cpu").root)
     digest = hashlib.sha256()
-    for path in sorted((root / "julia_local").rglob("*.jl")):
-        if "tests" not in path.parts and "scripts" not in path.parts:
-            digest.update(path.relative_to(root).as_posix().encode() + path.read_bytes())
+    for folder in ("julia_local", "julia_metal", "julia_engine"):
+        for path in sorted((root / folder).rglob("*")):
+            name = path.relative_to(root)
+            if path.suffix in (".jl", ".toml") and not {"tests", "scripts", "results"} & set(name.parts):
+                digest.update(name.as_posix().encode() + path.read_bytes())
     return f"{beat_engine.__version__}+{digest.hexdigest()[:12]}"
 
 
@@ -85,6 +87,8 @@ def search(args) -> None:
     setup = Setup(frequencies(args), args.mesh_scale, Target(), args.backend, engine_identity())
     with single_run(args.backend), open_engine(args) as engine:
         study = Study(args.folder, setup, engine.solve)
+        run = {"command": args.command, "seed": args.seed}
+        study.claim(run | ({"population": args.population} if args.command == "ga" else {}))
         best = [-np.inf]
 
         def report(current):
@@ -100,19 +104,14 @@ def search(args) -> None:
             run_genetic(study, args.budget, args.seed, args.population, report)
         else:
             run_random(study, args.budget, args.seed, report)
-        summary = {"command": args.command, "seed": args.seed, "order": study.order, "new_solves": study.new_solves}
-        (study.folder / "run.json").write_text(json.dumps(summary, indent=1))
+        print(f"{study.new_solves} new solves")
         write_report(study.folder)
 
 
 def load(folder) -> tuple[dict, list[dict]]:
-    """Setup and records in the order the run asked for them."""
+    """Setup and records. The log order is the order of the search: one folder holds one run."""
     folder = Path(folder)
     records = [json.loads(line) for line in (folder / "evaluations.jsonl").read_text().splitlines()]
-    run = folder / "run.json"
-    if run.exists():
-        by_key = {r["key"]: r for r in records}
-        records = [by_key[k] for k in json.loads(run.read_text())["order"]]
     return json.loads((folder / "setup.json").read_text()), records
 
 
@@ -131,12 +130,19 @@ def write_report(folder, top: int = 5) -> str:
         "V",
         "Aufweitung",
         "Eckigkeit",
+        "Hinten dB",
+        "Diagonale Grad",
     ]
     lines = [f"# {Path(folder).name}: {len(records)} Formen", "", "| " + " | ".join(head) + " |"]
     lines.append("|" + "---:|" * len(head))
     for rank, record in enumerate(ranked[:top], 1):
         values = [record["score"]["total"], *record["score"]["parts"].values(), *record["shape"].values()]
-        lines.append(f"| {rank} | " + " | ".join(f"{v:.2f}" for v in values) + " |")
+        details = record["score"]["per_frequency"]
+        diagonal = [d["beamwidth_deg"][2] for d in details]
+        extra = [f"{max(d['rear_db'] for d in details):.1f}", f"{min(diagonal):.0f} bis {max(diagonal):.0f}"]
+        lines.append(f"| {rank} | " + " | ".join([f"{v:.2f}" for v in values] + extra) + " |")
+    lines += ["", "Keulen ist ein Abzug bis 20 Punkte. Nicht benotet: Hinten (lautester Punkt hinter 90 Grad gegen die"]
+    lines += ["Achse, alle Ebenen und Frequenzen) und Diagonale (kleinste bis größte Breite bei -6 dB)."]
     mesh = np.median([r["timings"]["mesh_s"] for r in records])
     first = np.median([r["timings"]["first_frequency_s"] for r in records])
     total = np.median([r["timings"]["total_s"] for r in records])
@@ -157,6 +163,8 @@ def check(args) -> None:
     ranked = sorted(records, key=lambda r: -r["score"]["total"])[: args.top]
     if engine_identity() != setup["engine_id"]:
         raise SystemExit("The engine changed since this run; check with the engine that produced it.")
+    if model_identity() != setup["model"]:
+        raise SystemExit("Geometry or engine request changed since this run; check with the code that produced it.")
     args.backend = setup["backend"]
     rows = []
     with single_run(args.backend), open_engine(args) as engine:
@@ -175,9 +183,10 @@ def check(args) -> None:
 
 
 def compare(args) -> None:
-    """Best score after the same number of simulated shapes, one line per run."""
+    """Best score after the same number of simulated shapes, per run and as pairs of equal seed."""
     runs = {folder: load(folder) for folder in args.folders}
-    setups = [{**setup} for setup, _ in runs.values()]
+    setups = [setup for setup, _ in runs.values()]
+    best = {}
     if any(s != setups[0] for s in setups):
         raise SystemExit("These runs used different setups and cannot be compared.")
     budget = min(len(records) for _, records in runs.values())
@@ -188,6 +197,14 @@ def compare(args) -> None:
         winner = records[int(np.argmax(totals[:budget]))]["shape"].values()
         cells = [f"{max(totals[:m]):.2f}" for m in marks] + [f"{v:.2f}" for v in winner]
         print(f"{Path(folder).name} | " + " | ".join(cells))
+        run = json.loads((Path(folder) / "run.json").read_text())
+        best[run["command"], run["seed"]] = [max(totals[:m]) for m in marks]
+    pairs = [(s, best["ga", s], best["random", s]) for c, s in best if c == "ga" and ("random", s) in best]
+    for seed, ga, rnd in pairs:
+        cells = [f"{a - b:+.2f}" for a, b in zip(ga, rnd, strict=True)]
+        print(f"ga minus random, seed {seed} | " + " | ".join(cells))
+    if pairs:
+        print(f"ga ahead at {budget} shapes: {sum(ga[-1] > rnd[-1] for _, ga, rnd in pairs)} of {len(pairs)} pairs")
 
 
 def score_msh(args) -> None:
@@ -207,6 +224,7 @@ def rescore(args) -> None:
     (target / "pressure").symlink_to((source / "pressure").resolve())
     setup["target"] = json.loads(json.dumps(Target().__dict__))
     (target / "setup.json").write_text(json.dumps(setup, indent=1))
+    (target / "run.json").write_text((source / "run.json").read_text())
     with (target / "evaluations.jsonl").open("w", encoding="utf-8") as handle:
         for record in records:
             pressure = np.load(source / "pressure" / f"{record['key']}.npz")["pressure"]

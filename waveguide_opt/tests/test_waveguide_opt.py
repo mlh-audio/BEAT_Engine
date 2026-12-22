@@ -5,6 +5,7 @@ import json
 import numpy as np
 import pytest
 
+from waveguide_opt import geometry, search
 from waveguide_opt.__main__ import compare, level_difference, load, read_msh, write_report
 from waveguide_opt.engine import ANGLES_DEG, PLANES, build_request, observation_points
 from waveguide_opt.geometry import (
@@ -115,6 +116,9 @@ def test_ideal_beam_scores_high_and_each_fault_hits_its_own_measure():
     assert parts(lobe)["coverage"] == pytest.approx(ideal["coverage"])
     rear = linear_beam(45) + 15 * (ANGLES_DEG > 170)
     assert parts(rear)["lobes"] == pytest.approx(ideal["lobes"])
+    assert ideal["lobes"] == pytest.approx(0, abs=0.01)  # no points for a missing fault
+    detail = score(pressure_of(rear), FREQUENCIES, ANGLES_DEG)["per_frequency"][0]
+    assert detail["rear_db"] == pytest.approx(rear[-1] - rear[0])
     dip = linear_beam(45) + 8 * (ANGLES_DEG == 15) + 8 * (ANGLES_DEG == 17.5)
     assert parts(dip)["ripple"] < ideal["ripple"] - 5
     assert parts(linear_beam(45, slope=0.5))["shoulder"] < ideal["shoulder"] - 5
@@ -197,14 +201,45 @@ def test_folder_refuses_another_setup_and_key_depends_on_physics(tmp_path):
     assert study.key(TYPICAL) == rescored.key(TYPICAL)
 
 
+@pytest.mark.parametrize("name", ["FLARE_EXPONENT", "HALF_WIDTH"])
+def test_changed_constant_or_bounds_are_noticed(tmp_path, monkeypatch, name):
+    old = Study(tmp_path, SETUP, FakeEngine().solve).key(TYPICAL)
+    with monkeypatch.context() as patch:
+        patch.setattr(geometry, name, getattr(geometry, name) + 1)
+        with pytest.raises(ValueError, match="model"):
+            Study(tmp_path, SETUP, FakeEngine().solve)
+        assert Study(tmp_path / "new", SETUP, FakeEngine().solve).key(TYPICAL) != old
+    monkeypatch.setattr(search, "UPPER", UPPER * 1.1)
+    with pytest.raises(ValueError, match="bounds"):
+        Study(tmp_path, SETUP, FakeEngine().solve)
+
+
+def test_folder_holds_one_run_and_a_longer_interrupted_run_is_loaded_whole(tmp_path):
+    run = {"command": "random", "seed": 1}
+    study = Study(tmp_path, SETUP, FakeEngine().solve)
+    study.claim(run)
+    run_random(study, 5, seed=1, report=quiet)
+    longer = Study(tmp_path, SETUP, FakeEngine(fail_after=4).solve)
+    longer.claim(run)
+    with pytest.raises(KeyboardInterrupt):
+        run_random(longer, 20, seed=1, report=quiet)
+    assert len(load(tmp_path)[1]) == 9
+    with pytest.raises(ValueError, match="another run"):
+        longer.claim({"command": "random", "seed": 2})
+
+
 def test_report_and_compare(tmp_path, capsys):
-    for name, seed in (("a", 1), ("b", 2)):
+    for name, command, seed in (("a", "ga", 1), ("b", "random", 1)):
         study = Study(tmp_path / name, SETUP, FakeEngine().solve)
+        study.claim({"command": command, "seed": seed})
         run_random(study, 8, seed=seed, report=quiet)
     assert "| 1 |" in write_report(tmp_path / "a")
     assert len(load(tmp_path / "a")[1]) == 8
     compare(type("Args", (), {"folders": [tmp_path / "a", tmp_path / "b"]}))
-    assert "best of 8" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "best of 8" in output
+    assert "ga minus random, seed 1 | +0.00" in output
+    assert "ga ahead at 8 shapes: 0 of 1 pairs" in output
 
 
 def test_level_difference_windows():

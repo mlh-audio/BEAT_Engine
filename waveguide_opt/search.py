@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from .engine import ANGLES_DEG
-from .geometry import LOWER, NAMES, UPPER, MeshSize, Shape, build_mesh, margin, mesh_quality
+from .geometry import LOWER, NAMES, UPPER, MeshSize, Shape, build_mesh, margin, mesh_quality, model_identity
 from .scoring import Target, score
 
 INFEASIBLE_COST = 1000.0
@@ -38,8 +38,13 @@ class Setup:
             "mesh_scale": self.mesh_scale,
             "backend": self.backend,
             "engine": self.engine_id,
-            "model": 1,
+            "model": model_identity(),
         }
+
+    def describe(self) -> dict:
+        """Written to `setup.json`; a folder is only continued, and runs only compared, when equal."""
+        bounds = {"lower": LOWER.tolist(), "upper": UPPER.tolist()}
+        return json.loads(json.dumps({**asdict(self), "model": model_identity(), "bounds": bounds}))
 
 
 class Study:
@@ -52,11 +57,14 @@ class Study:
         self.order: list[str] = []  # distinct shapes in the order this run asked for them
         self.records: dict[str, dict] = {}
         self.new_solves = 0
-        description = json.loads(json.dumps(asdict(setup)))
+        self._physics = setup.physics_key()
+        description = setup.describe()
         path = self.folder / "setup.json"
         if path.exists():
-            if json.loads(path.read_text()) != description:
-                raise ValueError(f"{self.folder} belongs to another setup; use a new folder")
+            stored = json.loads(path.read_text())
+            changed = [k for k in sorted({*stored, *description}) if stored.get(k) != description.get(k)]
+            if changed:
+                raise ValueError(f"{self.folder} belongs to another setup ({', '.join(changed)}); use a new folder")
         else:
             path.write_text(json.dumps(description, indent=1))
         if self.log.exists():
@@ -76,8 +84,20 @@ class Study:
         temporary.write_text("".join(line + "\n" for line in good))
         temporary.replace(self.log)
 
+    def claim(self, run: dict) -> None:
+        """Tie the folder to one search, so a restart continues it and nothing else mixes in."""
+        path = self.folder / "run.json"
+        if path.exists():
+            stored = json.loads(path.read_text())
+            if stored != run:
+                raise ValueError(f"{self.folder} holds another run ({stored}); use a new folder")
+        elif self.records:
+            raise ValueError(f"{self.folder} holds results of an unknown run; use a new folder")
+        else:
+            path.write_text(json.dumps(run))
+
     def key(self, shape: Shape) -> str:
-        text = json.dumps([self.setup.physics_key(), shape.vector().tolist()])
+        text = json.dumps([self._physics, shape.vector().tolist()])
         return hashlib.sha256(text.encode()).hexdigest()[:20]
 
     def evaluate(self, shape: Shape) -> dict:
