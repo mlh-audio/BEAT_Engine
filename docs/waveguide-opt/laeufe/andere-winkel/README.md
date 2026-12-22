@@ -4,12 +4,14 @@ Frage: Findet der lernende Formenfinder auch für andere Ziele als 90 x 90 Grad 
 die Evolution?
 
 **Ergebnis: ja, für beide Ziele, alle vorher festgelegten Regeln sind erfüllt.** Mit je 60 Formen lag der Finder in allen 10
-Paaren vorn. Das Ziel 60 x 40 trifft aber auch das beste gefundene Horn senkrecht erst ab etwa 3 bis 4 kHz. Vermutlich liegt das an der Größe
-des Horns, nicht an der Suche.
+Paaren vorn. Die Evolution ist nach so wenigen Formen aber kaum besser als Raten. Gegen eine viermal längere Evolution, nur bei
+60 x 40 geprüft, lag der Finder auf feinerem Netz in 2 von 3 Paaren vorn. Das Ziel 60 x 40 trifft auch das beste gefundene Horn
+senkrecht erst ab etwa 3 bis 4 kHz. Vermutlich ist das Horn dafür zu kurz.
 
 ## Aufbau
 
-- Ziele: **60 x 40** Grad (deutlich enger, ungleiche Winkel) und **90 x 60** Grad (dazwischen).
+- Ziele: **60 x 40** Grad (deutlich enger, ungleiche Winkel) und **90 x 60** Grad (dazwischen). Ausgewählt aus sechs Zielen, für
+  die vorher alte Druckwerte neu benotet wurden (`vorab.py`).
 - Finder, Evolution, Note und Netz unverändert aus 8d6fa1c. Nur Ziel und Untergrenze der beiden Winkel sind anders,
   gesetzt von [zielwinkel.py](zielwinkel.py).
 - Untergrenze der halben Öffnungswinkel 15 statt 30 Grad, für beide Verfahren gleich. Sonst wäre 60 x 40 von vornherein
@@ -58,14 +60,28 @@ Alle 1740 Formen gerechnet, keine Fehlschläge. Punkte, in Klammern der Sieger a
 | 90 x 60 | 4 | 69,97 (69,68) | 66,55 (64,94) | 3,42 | 4,74 |
 | 90 x 60 | 5 | 70,14 (69,64) | 66,00 (63,83) | 4,14 | 5,81 |
 
-Evolution bei 60 x 40 nach 240 Formen: 58,33 / 57,26 / 57,68 (feiner 56,32 / 57,18 / 56,38). Der Finder mit gleichem Startwert
-erreicht diese Werte nach 33, 21 und 29 Formen.
+Finder mit 60 gegen Evolution mit 240 Formen, nur 60 x 40:
+
+| Startwert | grobes Netz | feineres Netz | Abstand auf feinerem Netz |
+|---:|---:|---:|---:|
+| 1 | 58,57 gegen 58,33 | 57,33 gegen 56,32 | 1,02 |
+| 2 | 58,28 gegen 57,26 | 56,36 gegen 57,18 | **-0,82** |
+| 3 | 57,97 gegen 57,68 | 57,69 gegen 56,38 | 1,31 |
+
+Auf dem groben Netz erreicht der Finder die Endnote der längeren Evolution nach 33, 21 und 29 Formen. Auf dem feineren Netz liegt
+er in 2 von 3 Paaren vorn, die Zahl der Formen lässt sich dort nicht angeben.
+
+**Wie viel das belegt:** 60 Formen sind für die Evolution die Startformen und eine weitere Generation. Aus den je 150
+Zufallsformen der Evolutionsläufe geschätzt, erreicht reines Raten mit 60 Formen im Median 54,6 Punkte bei 60 x 40 und 65,8 bei
+90 x 60. Die Evolution liegt im Median mit 55,87 und 66,55 kaum darüber. Die 10 Paare zeigen also vor allem, dass der Finder
+deutlich besser als Raten ist. Der härtere Beleg sind die 240 Formen. Beide Ziele nutzen dieselben Startformen, die 10 Paare sind
+deshalb nicht ganz unabhängig.
 
 | Regel | 60 x 40 | 90 x 60 |
 |---|---|---|
 | 1. Gleich viele Formen, 5 von 5 | erfüllt, 5 von 5 | erfüllt, 5 von 5 |
 | 2. Feineres Netz, mindestens 4 von 5 | erfüllt, 4 von 5 (Startwert 2 gleichauf) | erfüllt, 5 von 5 |
-| 3. Median höchstens 0,5 unter Evolution nach 240 | erfüllt, 58,28 gegen 57,68 | nicht vorgesehen |
+| 3. Median höchstens 0,5 unter Evolution nach 240 | erfüllt, 58,28 gegen 57,68 (feiner 57,45 gegen 56,38) | nicht vorgesehen |
 
 ## Trifft das beste Horn das Ziel?
 
@@ -79,29 +95,29 @@ Sieger der 5 Finder-Läufe auf feinerem Netz, Breite bei -6 dB in Grad. Beispiel
 | 90 x 60 | senkrecht | 113 | 122 | 108 | 83 | 62 | 58 | 67 | 59 | 61 | 62 |
 
 - **90 x 60:** waagerecht bei allen 10 Frequenzen höchstens 10 Grad daneben, senkrecht ab etwa 2,5 kHz (Ausnahme: ein
-  Sieger mit 12 Grad bei 4 kHz). Beide Ebenen
-  zusammen bei 5 bis 6 von 10 Frequenzen.
+  Sieger mit 12 Grad bei 4 kHz). Beide Ebenen zusammen bei 5 bis 6 von 10 Frequenzen.
 - **60 x 40:** beide Ebenen zusammen nur bei 2 bis 4 von 10 Frequenzen. Senkrecht bis 2 kHz mehr als doppelt so breit wie
   gewünscht, erst ab etwa 3 bis 4 kHz in der Nähe von 40 Grad, darüber teils wieder bis 58 Grad.
-- Vermutung: Das Horn ist dafür zu klein. Alle fünf 60-x-40-Sieger liegen an der erlaubten Tiefe von 160 mm (158,8 bis 160),
-  ihr Mund ist nur 182 bis 225 mm hoch. Nach der bekannten Faustformel (Grenzfrequenz etwa 25 000 geteilt durch
-  Winkel in Grad mal Mundhöhe in m) hält so ein Mund 40 Grad erst ab etwa 2,8 bis 3,4 kHz. Das passt zur Rechnung, ist aber
-  nicht mit tieferen Hörnern geprüft.
+- Vermutung: Das Horn ist dafür zu kurz. Alle fünf 60-x-40-Sieger liegen an der erlaubten Tiefe von 160 mm (158,8 bis 160).
+  Die Mundhöhe allein erklärt es nicht: Der Mund der Sieger ist nur 182 bis 225 mm hoch, aber auch die 65 gerechneten Formen
+  mit 320 bis 380 mm hohem Mund liegen bei 2 kHz mindestens 35 Grad daneben. Bei höchstens 160 mm Tiefe braucht ein hoher Mund
+  steile Wände. Tiefere Hörner sind nicht gerechnet, die Vermutung ist also ungeprüft.
 
 ## Auffälligkeiten
 
 - **Der Finder traut seinen Vorhersagen auch hier etwas zu sehr:** 413 von 480 Ergebnissen (86 %) liegen in ± 2
   Standardabweichungen, zu erwarten sind etwa 95 %. Im Mittel kamen 0,6 Punkte weniger heraus als vorhergesagt, vor allem beim
   Umschauen (383 von 480 Vorschlägen). Der größte Teil davon steckt in der Abdeckung.
-- **Die Note passt schlecht zu engen Zielen,** siehe Schulter oben. Beide Verfahren trifft das gleich, der Vergleich bleibt
+- **Die Note passt schlecht zu engen Zielen,** siehe den idealen Strahl unter „Erfolgsregeln“. Beide Verfahren trifft das gleich, der Vergleich bleibt
   gültig. Die Noten verschiedener Ziele darf man nicht nebeneinander stellen.
 - **Die Sieger sind bei 60 x 40 weniger einheitlich** (halber Winkel senkrecht 22 bis 27 Grad, Eckigkeit 2,0 bis 3,8) als bei 90 x 60
   (27,6 bis 29,5 und 3,5 bis 4,3).
 
 ## Grenzen
 
-- Grobes Netz, 13 Frequenzen, CPU. Das feinere Netz ändert die Note um bis zu 2,2 Punkte und den Pegel im Bereich bis -6 dB um
-  bis zu 2,4 dB. Auf Metal mit vollem Netz nicht geprüft.
+- Grobes Netz, 13 Frequenzen, CPU. Das feinere Netz ändert die Note um bis zu 2,2 Punkte und den Pegel um bis zu
+  2,4 dB (bis -6 dB) und 19,5 dB (bis -20 dB). Bei 60 x 40 verlieren die Sieger des Finders dabei im Mittel 0,9 Punkte, die der
+  Evolution 0,05; der mittlere Vorsprung sinkt von 3,1 auf 2,3 Punkte. Bei 90 x 60 gibt es diesen Unterschied nicht. Auf Metal mit vollem Netz nicht geprüft.
 - 5 Startwerte je Ziel und zwei Ziele. Über andere Ziele, engere Hörner oder mehr Maße sagt das nichts.
 - Der Suchraum hat eine andere Untergrenze als bei 90 x 90. Wer den Finder für enge Ziele benutzt, muss sie ebenfalls senken.
   Das Programm selbst kann bisher nur 90 x 90 über die Befehlszeile.
