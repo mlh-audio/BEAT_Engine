@@ -3,7 +3,8 @@
 **Anlass:** Auf dem Mac lagen nur 75 von 144 Ergebnissen in dem Bereich, den das Modell vorher angab (±2 Standardabweichungen).
 **Ursache:** Das Modell fasst die Kurven zu Grundmustern (PCA) zusammen. Was 12 Muster nicht erfassen, fehlt in Vorhersage
 und Streuung. Auf grobem Netz ging das im Netzrauschen unter.
-**Änderung:** `COMPONENTS = 24` in `surrogate.py`, sonst nichts.
+**Änderung:** `COMPONENTS = 24` in `surrogate.py`, sonst nichts. Seit dem 22.12.2026 abends sind es 100
+([GRUNDMUSTER-100.md](GRUNDMUSTER-100.md)).
 
 ## Was als Erfolg zählt
 

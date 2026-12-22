@@ -110,7 +110,7 @@ Wahrscheinlichkeit, alle drei mit 12,5 %. Auch drei Paare sind also ein Hinweis,
 es nur einen Vergleichslauf.
 
 - Die ersten 12 Formen (`--initial`) sind dieselben Zufallsformen, mit denen die Evolution bei gleichem Startwert beginnt.
-- Danach lernt das Programm nach jeder Form neu: Es fasst die Kurven aller gerechneten Formen zu höchstens 24 Grundmustern
+- Danach lernt das Programm nach jeder Form neu: Es fasst die Kurven aller gerechneten Formen zu höchstens 100 Grundmustern
   zusammen (PCA), sagt sie mit einem Gauß-Prozess für neue Maße voraus und wendet die echte Note auf die Vorhersage an.
   Gerechnet wird die Form mit der größten erwarteten Verbesserung (Expected Improvement).
 - Verspricht keine Form mehr als 0,1 Punkte Gewinn, rechnet es die aussichtsreichste Form abseits der besten. Sonst würde

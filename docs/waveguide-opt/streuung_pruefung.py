@@ -14,11 +14,13 @@ from pathlib import Path
 import numpy as np
 from scipy.linalg import cho_solve
 
+from waveguide_opt import surrogate
 from waveguide_opt.engine import ANGLES_DEG, scored
 from waveguide_opt.round_bench import RoundSpace
 from waveguide_opt.scoring import Target
-from waveguide_opt.surrogate import CurveModel, Space, _to_unit, batch_scores
+from waveguide_opt.surrogate import CurveModel, Space, batch_scores
 
+surrogate.COMPONENTS = 24  # what "heute" meant when the rule was fixed
 NAMES = ("heute", "mal 1,2", "neu")
 
 
@@ -90,7 +92,7 @@ def collection_order(job):
         pressure = scored(np.load(folder / "pressure" / f"{record['key']}.npz")["pressure"])
         level = 20 * np.log10(np.maximum(np.abs(pressure), 1e-30))
         levels.append(level - level[..., :1])
-    levels, units = np.array(levels), _to_unit([list(r["shape"].values()) for r in records])
+    levels, units = np.array(levels), Space().unit([list(r["shape"].values()) for r in records])
     target = Target(**setup["target"]) if "target" in setup else Target()
     results = batch_scores(levels, setup["frequencies_hz"], ANGLES_DEG, target)[0]
     rows, groups, theta = [], [], None

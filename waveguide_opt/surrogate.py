@@ -26,7 +26,7 @@ from .search import Study, random_shapes
 from .steady import SteadyTarget, replace_parts
 
 FLOOR_DB = -35.0  # the score ignores everything below -30 dB
-COMPONENTS = 24
+COMPONENTS = 100  # 24 missed too much of a collection of 300 horns, see docs/waveguide-opt/GRUNDMUSTER-100.md
 SAME = 0.005  # closer shapes, as a share of each range, teach nothing new
 WORTHWHILE = 0.1  # points; below this expected improvement the search looks elsewhere
 ELSEWHERE = 0.15  # least distance from the best shape when it does

@@ -1,7 +1,8 @@
 # Sammlung eckiger Hörner
 
 Schritt 3 des [Trainingsplans](TRAININGSPLAN.md): einmal 300 Hörner rechnen, damit spätere Suchen nicht bei null anfangen.
-Code: `waveguide_opt/collection.py`, Befehl `collect`. Stand 22.12.2026, auf dem Mac noch nicht gelaufen.
+Code: `waveguide_opt/collection.py`, Befehl `collect`. Gelaufen am 22.12.2026: Regel mit 24
+Grundmustern verfehlt, mit 100 erfüllt ([Ergebnis](laeufe/sammlung_1/README.md)).
 
 ## Was gerechnet wird
 

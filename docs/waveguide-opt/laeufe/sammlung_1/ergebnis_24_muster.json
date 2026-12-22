@@ -1,0 +1,41 @@
+[
+ {
+  "shapes": 300,
+  "test_shapes": 40,
+  "median_deg": 0.8160112482969062,
+  "ninety_deg": 2.7310835499771806,
+  "inside": 0.801,
+  "missed": [
+   "inside"
+  ],
+  "passed": false,
+  "side_results": {
+   "median_deg_to_160_mm": 1.0040654800516222,
+   "median_deg_deeper": 0.6800136931623051,
+   "score_error_90x90": 0.24710495398525367,
+   "score_inside_90x90": 0.825,
+   "score_error_60x40": 0.23017381498904754
+  },
+  "next": "100 Formen nachrechnen"
+ },
+ {
+  "shapes": 400,
+  "test_shapes": 40,
+  "median_deg": 0.8232592247246302,
+  "ninety_deg": 2.5304694130503202,
+  "inside": 0.75,
+  "missed": [
+   "inside"
+  ],
+  "passed": false,
+  "side_results": {
+   "median_deg_to_160_mm": 0.9184197019083271,
+   "median_deg_deeper": 0.7512623096853375,
+   "score_error_90x90": 0.25082351860753604,
+   "score_inside_90x90": 0.8,
+   "score_error_60x40": 0.25736477334804064
+  },
+  "improvement": -1.0408163265306145,
+  "next": "Schluss: Nachtrag half zu wenig, an der Menge liegt es nicht"
+ }
+]
