@@ -161,6 +161,8 @@ def solver_summary(diagnostics: list[dict]) -> dict:
         ),
         "fell_back_to_lu": sum(bool(value) for value in column("dense_solve_fell_back")),
         "fallback_reasons": sorted({str(v) for v in column("dense_solve_fallback_reason") if v}),
+        # "msl" or "julia": the Metal shader falls back to the Julia kernel when it cannot be used.
+        "pair_kernel": sorted({str(v) for v in column("metal_pair_kernel") if v}),
         "kernel": sorted({str(d.get("metal_regular_kernel") or d.get("cpu_regular_kernel")) for d in diagnostics}),
     }
 

@@ -1,4 +1,4 @@
-"""Command line: python -m waveguide_opt {pretest,ga,random,model,check,compare,score-msh,rescore,netzrauschen,zweitnote,report,bericht,versuchsbuch}."""
+"""Command line: python -m waveguide_opt {pretest,ga,random,model,collect,check,compare,score-msh,rescore,netzrauschen,zweitnote,report,bericht,versuchsbuch}."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def single_run(backend: str):
 
 
 def engine_identity() -> str:
-    """Version plus a hash of Julia sources and package manifests (such as the Metal.jl version)."""
+    """Version plus a hash of Julia sources, Metal shaders and package manifests (such as the Metal.jl version)."""
     import beat_engine
 
     root = Path(beat_engine.engine_paths("cpu").root)
@@ -46,7 +46,7 @@ def engine_identity() -> str:
     for folder in ("julia_local", "julia_metal", "julia_engine"):
         for path in sorted((root / folder).rglob("*")):
             name = path.relative_to(root)
-            if path.suffix in (".jl", ".toml") and not {"tests", "scripts", "results"} & set(name.parts):
+            if path.suffix in (".jl", ".metal", ".toml") and not {"tests", "scripts", "results"} & set(name.parts):
                 digest.update(name.as_posix().encode() + path.read_bytes())
     return f"{beat_engine.__version__}+{digest.hexdigest()[:12]}"
 
@@ -78,16 +78,17 @@ def open_engine(args):
     return Engine(args.backend, julia=args.julia, threads=args.threads)
 
 
-def search(args) -> None:
+def solve_shapes(args, setup_type, work) -> None:
+    """Run `work(study, engine)` and start it again with a fresh engine after a failed solve."""
     identity = engine_identity()
     with single_run(args.backend), logbook(args.folder), session(args.folder, identity, args.julia):
         while True:  # ends: every failure is counted, see Study._fail
             try:
                 # Again on every start: a fresh engine loads the files as they are now.
-                setup = Setup(frequencies(args), args.mesh_scale, Target(), args.backend, engine_identity())
+                setup = setup_type(frequencies(args), args.mesh_scale, Target(), args.backend, engine_identity())
                 with open_engine(args) as engine:
                     study = Study(args.folder, setup, engine.solve)
-                    run_search(args, study)
+                    work(study, engine)
                 break
             except SolveError as error:
                 print(f"Solve failed, trying again with a fresh engine: {error}", flush=True)
@@ -95,6 +96,32 @@ def search(args) -> None:
         skipped = len(study.skipped())
         print(f"{study.new_solves} new solves since the last engine start, {skipped} shapes skipped")
         write_report(study.folder)
+
+
+def search(args) -> None:
+    solve_shapes(args, Setup, lambda study, _engine: run_search(args, study))
+
+
+def collect(args) -> None:
+    """The collection and its test horns, then the rule of the training plan. Exit code 1 = rule missed."""
+    from .collection import EXTRA, SHAPES, TEST_SHAPES, CollectionSetup, run_collection
+
+    results = []
+
+    def report(current):
+        record = current.records[current.order[-1]]
+        place = f"{current.folder.name} {len(current.order):4d}"
+        print(f"{place}  {record['mesh']['triangles']} triangles  {record['timings']['total_s']:6.1f} s", flush=True)
+
+    def work(study, engine):
+        tests = Study(study.folder / "pruefhoerner", study.setup, engine.solve)
+        tests.pause_file = study.pause_file  # one file holds the whole run
+        sizes = args.sizes or (SHAPES, TEST_SHAPES, EXTRA)
+        results.extend(run_collection(study, tests, args.seed, sizes, report))
+
+    solve_shapes(args, CollectionSetup, work)
+    if not results[-1]["passed"]:
+        raise SystemExit(1)
 
 
 @contextlib.contextmanager
@@ -362,6 +389,13 @@ def main(argv=None) -> None:
         if name == "model":
             sub.add_argument("--initial", type=int, default=12, help="random shapes before the model takes over")
         sub.set_defaults(run=search)
+    sub = commands.add_parser("collect", parents=[choosing], help="collection every search can start from")
+    sub.add_argument("folder", type=Path)
+    sub.add_argument("--seed", type=int, default=1)
+    sub.add_argument("--mesh-scale", type=float, default=1.0, help="2 = edges twice as long, tests only")
+    sub.add_argument("--pause", type=float, default=10.0, help="seconds before a restart after a failed solve")
+    sub.add_argument("--sizes", type=int, nargs=3, help="collection, test horns, extra round; tests only")
+    sub.set_defaults(run=collect)
     sub = commands.add_parser("check", parents=[solving])
     sub.add_argument("folder", type=Path)
     sub.add_argument("--top", type=int, default=5)
