@@ -100,12 +100,41 @@ Treiber. Über etwa 8 kHz sind die Werte ein Vergleich zwischen Hörnern, keine 
 Das S.75-Netz und 31 Frequenzen sind seit 22.12.2026 der Standard in `waveguide_opt`, `check` rechnet mit dem S.5-Netz nach.
 Alte und neue Noten sind nicht vergleichbar, weil sie andere Frequenzen enthalten.
 
+## 7 statt 3 Ebenen: Zeit und Pegel
+
+Gemessen am 22.12.2026 auf dem M1 Max, Siegerform aus `ga_1`, S.75, 31 Frequenzen, noch ohne Metal-Shader. 7 Ebenen kosten
+0,5 % mehr Zeit (Median aus 7 Läufen 10,79 gegen 10,73 s, Spannen 10,34 bis 11,44 und 10,47 bis 10,86), erlaubt sind 3 %.
+
+Die Vorprüfung hielt trotzdem an: Die drei benoteten Ebenen änderten sich um bis zu 0,0015 dB, erlaubt war 0,001 dB. Diese
+Grenze stand nur im Skript und nahm an, dass mehr Messpunkte an den alten gar nichts ändern. `ebenen_ursache.py` zeigt, warum
+das nicht stimmt. Größte Abweichung in dB:
+
+| Vergleich | bis -6 dB | bis -20 dB | bis -40 dB | Impedanz (relativ) |
+|---|---:|---:|---:|---:|
+| zwei gleiche Läufe, 3 oder 7 Ebenen | 0 | 0 | 0 | 1e-16 |
+| 7 gegen 3 Ebenen | 0,00006 | 0,00013 | 0,0015 | 1e-16 |
+| 7 gegen 3 Ebenen, gleich viele Blöcke | 0 | 0 | 0 | 1e-16 |
+| 3 Ebenen gegen CPU (6 Oktaven) | 0,00071 | 0,00104 | 0,0064 | 4e-5 |
+| 7 Ebenen gegen CPU (6 Oktaven) | 0,00071 | 0,00106 | 0,0065 | 4e-5 |
+
+- **Ursache:** Metal teilt die Summe über alle Quellen in Blöcke, bei 219 Punkten 75, bei 511 Punkten 33
+  (`_metal_field_chunk_count`). Dieselben float32-Zahlen werden in anderer Reihenfolge addiert und anders gerundet. Die Lösung
+  auf dem Horn ist dieselbe. Die drei Erwartungen dafür standen vor der Messung im Skript, alle trafen zu.
+- **Wo:** 0,0015 dB treten bei 4 kHz und 172,5 Grad auf, hinter dem Gehäuse. Die Note zählt nur bis 90 Grad.
+- **Welcher Wert stimmt eher:** keiner, beide liegen gleich weit von der CPU.
+
+**Neue Regel in `ebenen.py`:** Die 0,001 dB bleiben, gelten aber dort, wo sie hingehören: bei gleicher Aufteilung in Blöcke.
+Ein echter Fehler beim Speichern der Ebenen fiele dort weiter auf. Für die Rundung im normalen Betrieb gilt
+ein Zehntel der Projektgrenzen, also 0,005 / 0,01 / 0,05 dB bis -6 / -20 / -40 dB. Dieses Zehntel ist eine Festlegung nach
+der Messung, aber nicht an sie angepasst: Der gemessene Wert liegt 30-mal darunter. Die Zeitregel bleibt unverändert.
+
 ## Dateien
 
 - [netz-16khz/gradmesh.py](netz-16khz/gradmesh.py): Prototyp des abgestuften Netzes
 - [netz-16khz/probe.py](netz-16khz/probe.py): alle Netze, Rechnen und Vergleichen. `gradmesh.py`,
   `probe.py` und `mac.py` brauchen `waveguide_opt` aus Commit 6399895, mit dem heutigen Stand rechnen sie andere Netze
 - [netz-16khz/ebenen.py](netz-16khz/ebenen.py): Zeit für 7 statt 3 Ebenen, mit dem heutigen Stand
+- [netz-16khz/ebenen_ursache.py](netz-16khz/ebenen_ursache.py): warum sich die Pegel dabei minimal ändern
 - [netz-16khz/start16.sh](netz-16khz/start16.sh): Schritt 1 des Trainingsplans auf dem Mac mit einem Befehl
 - [netz-16khz/mac.py](netz-16khz/mac.py): alle Mac-Messungen mit einem Befehl
 - Rohdaten (komplexer Druck, CPU-Zeiten): Projektordner `netz-16khz/rohdaten/`

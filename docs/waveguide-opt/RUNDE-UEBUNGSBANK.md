@@ -1,8 +1,10 @@
 # Übungsplatz mit runden Hörnern
 
 Schritt 2 des Trainingsplans: Änderungen am lernenden Finder zuerst an runden Hörnern prüfen, weil dort eine Form
-Bruchteile einer Sekunde statt rund 11 s braucht. Code: `waveguide_opt/round_bench.py`. Stand 22.12.2026, auf dem Mac
-noch nicht gelaufen.
+Bruchteile einer Sekunde statt rund 11 s braucht. Code: `waveguide_opt/round_bench.py`. Stand 22.12.2026.
+
+**Ergebnis auf dem Mac:** Kontrolle bestanden, a knapp und b klar verfehlt, c planmäßig nicht gelaufen.
+[Auswertung](laeufe/rund_1/AUSWERTUNG.md).
 
 ## Aufbau
 

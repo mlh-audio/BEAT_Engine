@@ -137,6 +137,21 @@ rb control $R --lab $LAB && rb series $R --lab $LAB
 `series` nicht. `series` rechnet den bisherigen Stand und die Versuche a bis c und wendet die Regeln selbst an.
 Ergebnis: `$R/ergebnis.json`. Nach einem Abbruch denselben Befehl noch einmal starten.
 
+### Sammlung eckiger Hörner
+
+Rechnet 300 Sammelhörner und 40 Prüfhörner, wendet die Regel aus dem Trainingsplan an und legt nur bei Bedarf bis zu
+zweimal 100 Formen nach. Einzelheiten: [SAMMLUNG.md](../docs/waveguide-opt/SAMMLUNG.md). In einer eigenen Kopie des
+freigegebenen Commits, losgelöst, weil der Lauf 1 bis 1,7 Stunden dauert:
+
+```sh
+nohup caffeinate -i bash docs/waveguide-opt/sammlung.sh > /dev/null 2>&1 &
+tail -f ~/Desktop/boundary-lab/lab/waveguide_opt/sammlung_1.log
+```
+
+Das Skript richtet die Engine ein, prüft, dass sie aus dieser Kopie kommt, und startet `collect`. Ergebnis:
+`sammlung_1/sammlung.json`. Nach einem Abbruch denselben Befehl noch einmal starten. Anhalten: `PAUSE` im Ordner
+`sammlung_1`.
+
 ### Später: Vergleich mit dem Zufall
 
 ```sh
