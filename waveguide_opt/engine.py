@@ -176,13 +176,20 @@ class Engine:
         """Complex pressure (frequency, plane, angle), and timings in seconds, impedance and solver record."""
         if self.time_limit_s is None:
             return self._solve(mesh, frequencies_hz)
-        watchdog = threading.Timer(self.time_limit_s, self._worker.terminate)
+        watchdog = threading.Timer(self.time_limit_s, self._stop_hung_worker)
         watchdog.daemon = True
         watchdog.start()
         try:
             return self._solve(mesh, frequencies_hz)
         finally:
             watchdog.cancel()
+
+    def _stop_hung_worker(self) -> None:
+        """Kill first: a submit stuck writing to a frozen process holds the lock `terminate` waits for."""
+        process = self._worker._process
+        if process is not None:
+            process.kill()
+        self._worker.terminate()
 
     def _solve(self, mesh, frequencies_hz) -> tuple[np.ndarray, dict]:
         started = time.perf_counter()
@@ -203,8 +210,8 @@ class Engine:
         if len(rows) != len(frequencies_hz):
             raise RuntimeError(f"BEAT returned {len(rows)} of {len(frequencies_hz)} frequencies")
         pressure = np.array(rows)
-        if not np.all(np.isfinite(pressure)):
-            raise RuntimeError("BEAT returned non-finite pressure")
+        if not (np.all(np.isfinite(pressure)) and np.all(np.isfinite(impedance))):
+            raise RuntimeError("BEAT returned non-finite pressure or impedance")
         info = {"solve_s": time.perf_counter() - started, "first_frequency_s": first, "engine": sections}
         return pressure, info | {"impedance": np.array(impedance), "solver": solver_summary(diagnostics)}
 

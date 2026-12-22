@@ -79,10 +79,11 @@ def open_engine(args):
 
 def search(args) -> None:
     identity = engine_identity()
-    setup = Setup(frequencies(args), args.mesh_scale, Target(), args.backend, identity)
     with single_run(args.backend), logbook(args.folder), session(args.folder, identity, args.julia):
         while True:  # ends: every failure is counted, see Study._fail
             try:
+                # Again on every start: a fresh engine loads the files as they are now.
+                setup = Setup(frequencies(args), args.mesh_scale, Target(), args.backend, engine_identity())
                 with open_engine(args) as engine:
                     study = Study(args.folder, setup, engine.solve)
                     run_search(args, study)

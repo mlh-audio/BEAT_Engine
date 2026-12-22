@@ -43,7 +43,8 @@ rm $R/ga_1/PAUSE
 Die Regeln standen fest, bevor eine der Formen gerechnet war (`pretest.py`). Alle drei müssen erfüllt sein, sonst endet der
 Befehl mit Fehlercode 1 und der Lauf startet nicht:
 
-1. **Gleiches Ergebnis wie auf der CPU:** Ein mitgeliefertes Netz bei 700, 2000 und 5000 Hz weicht höchstens 0,05 / 0,1 /
+1. **Gleiches Ergebnis wie auf der CPU:** Zwei mitgelieferte Netze, ein grobes (700, 2000, 5000 Hz)
+   und eines in normaler Größe (1000, 8000 Hz), weichen höchstens 0,05 / 0,1 /
    0,5 dB ab (bis -6 / -20 / -40 dB), der komplexe Druck bis -20 dB höchstens 1,2 %.
 2. **Die Note urteilt sinnvoll:** Solana liegt mindestens 10 Punkte vor jeder von vier absichtlich schlechten Formen
    (fast ohne Waveguide, enges Rohr, enger Trichter, vertikal viel zu eng).
@@ -78,6 +79,7 @@ done
 wg compare $R/ga_? $R/zufall_?
 ```
 
+- Während eines Laufs nichts im Ordner des Codes ändern, auch kein `git checkout` oder `git pull`.
 - Bricht ein Lauf ab, denselben Befehl noch einmal starten. Fertige Formen kommen aus dem Protokoll.
   Das Budget zählt Formen, keine Uhrzeit. Anhalten, Beenden und Fortsetzen ändern das Ergebnis der Suche nicht.
 - Pausen stehen mit Beginn, Ende und Dauer in `pauses.jsonl`, getrennt von der Rechenzeit.
