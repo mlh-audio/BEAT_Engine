@@ -9,12 +9,15 @@ nur noch die Untergrenze in Regel 5, die aus dem Trainingsplan stammt, und Klars
 ## Aufbau
 
 - Ziel 90 x 90, Startwerte 1 bis 3, je 60 Formen, 31 Frequenzen bis 16 kHz, volles Suchnetz, Metal, nie zwei Läufe gleichzeitig.
-- Der Lauf beginnt erst, wenn die Korrektur der Treffsicherheit des Finders gemergt ist. Beide Seiten nutzen denselben Commit.
-- Alle 6 Suchen laufen neu, bei 9,7 s je Form rund 60 Minuten, dazu das Nachrechnen der Sieger. `start16` dient nicht als alte Seite,
-  weil sich `surrogate.py` seither geändert hat.
+- Neue Seite: 3 neue Suchen, bei 9,7 s je Form rund 35 Minuten mit dem Nachrechnen der Sieger. Alte Seite: `start16_1` bis `start16_3`
+  (Commit 21119bd). Das gilt nur, solange Engine, `geometry.py`, `engine.py`, `scoring.py` und die Rechnung des Finders mit der alten
+  Note gleich sind. Ändert sich davon vor dem Lauf etwas, laufen alle 6 Suchen neu, mit demselben Commit.
+- Geprüft am 22.12. in der Cloud: Die ersten vier sind seit 21119bd dateigleich. `surrogate.py` hat nur den Schalter für die neue Note
+  bekommen: Alle 144 Vorschläge von `start16`, mit beiden Ständen nachgerechnet, sind bitgleich (`nach16.py`). Die geplante Korrektur
+  der Treffsicherheit entfällt, sie hat ihre Prüfung nicht bestanden. Deshalb ersetzt dieser Punkt die frühere Fassung mit 6 Suchen.
 - Die 12 Startformen jedes Paars müssen gleiche Druckwerte haben (höchstens 0,001 dB Unterschied bis -20 dB). Sonst wird nicht
   ausgewertet, sondern erst die Ursache gesucht.
-- Ablauf: `model ORDNER --backend metal --seed S --score steady` und dasselbe ohne `--score`, danach `check ORDNER --top 1`.
+- Ablauf: `model ORDNER --backend metal --seed S --score steady` für S = 1 bis 3, danach je `check ORDNER --top 1`.
 - Sieger ist je Suche die Form mit der höchsten Note, nach der gesucht wurde, auf dem Suchnetz. Verglichen wird sie auf dem feineren
   Netz von `check`, Winkelwerte wie in `note.py` ab 1 kHz, nur die drei benoteten Ebenen (`scored()`). Median heißt: erst die
   Differenz neu minus alt je Paar, dann der Median der drei.
@@ -30,6 +33,9 @@ nur noch die Untergrenze in Regel 5, die aus dem Trainingsplan stammt, und Klars
 | 5 | Sind die Vorhersagen brauchbar? | Anteil der Modell-Vorschläge in ± 2 mal `sd_result`, alle drei Läufe je Seite zusammen (144 gegen 144): mindestens 85 % und höchstens 5 Prozentpunkte unter dem der alten Seite |
 
 Besteht alles, wird Marvin der Wechsel für 90 x 90 vorgeschlagen. Sonst bleibt die alte Note. Nachgestellt wird nichts.
+
+Zu Regel 5: Die alte Seite liegt bei 122 von 144 (84,7 %) und würde die Untergrenze selbst knapp verfehlen. Die neue Seite kann also
+allein daran scheitern. Die Untergrenze bleibt trotzdem, sie stand vor dem Lauf fest.
 
 **Grenzen:** 3 Paare und nur ein Ziel. Die Suchen landen alle beim fast gleichen Horn, die Paare sind also kaum unabhängig. Regel 2 misst,
 was die neue Note belohnt. Keine Aussage zum Klang.
