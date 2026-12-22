@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import os
 import threading
 import time
 
@@ -166,9 +167,19 @@ def solver_summary(diagnostics: list[dict]) -> dict:
 
 
 class Engine:
-    """Keeps one Julia process alive for the whole search. Never run two on Metal."""
+    """Keeps one Julia process alive for the whole search.
 
-    def __init__(self, backend: str = "cpu", julia: str = "julia", threads: str | int = "auto"):
+    Two at a time on Metal need `blas_threads`: `threads` does not bound the CPU solve, and two unbounded ones
+    fight for the cores until the whole machine does a third of the work.
+    """
+
+    def __init__(
+        self,
+        backend: str = "cpu",
+        julia: str = "julia",
+        threads: str | int = "auto",
+        blas_threads: int | None = None,
+    ):
         self.backend = backend
         self.time_limit_s = 900.0 if backend == "metal" else None  # a hung GPU must not block a night
         paths = engine_paths(backend)
@@ -177,6 +188,7 @@ class Engine:
             solver_script=paths.system_solver,
             julia_threads=threads,
             julia_project=paths.project,
+            environment=None if blas_threads is None else {**os.environ, "OPENBLAS_NUM_THREADS": str(blas_threads)},
         )
 
     def solve(self, mesh, frequencies_hz) -> tuple[np.ndarray, dict]:

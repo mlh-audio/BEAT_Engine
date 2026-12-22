@@ -20,21 +20,41 @@ from .journal import session, write_logbook
 from .scoring import Target, level_difference, score, scoring_identity
 from .search import Setup, SolveError, Study, run_genetic, run_random, sixth_octaves
 
+PAIR_THREADS = 4  # per run, for Julia and for OpenBLAS; see docs/waveguide-opt/ZWEI-SUCHEN.md
+
 
 @contextlib.contextmanager
-def single_run(backend: str):
-    """Refuse a second Metal run on this machine: parallel Metal workers are far slower."""
+def single_run(backend: str, pair: bool = False):
+    """Refuse a second Metal run on this machine, unless both runs were started with --pair. Never three."""
     if backend != "metal":
+        if pair:
+            raise SystemExit("--pair is only for Metal runs.")
         yield
         return
     import fcntl
 
-    with open(Path(tempfile.gettempdir()) / "waveguide_opt.lock", "w") as handle:
+    def locked(name: str, kind: int):
+        handle = open(Path(tempfile.gettempdir()) / name, "w")
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(handle, kind | fcntl.LOCK_NB)
         except OSError:
-            raise SystemExit("Another waveguide_opt run is using Metal on this machine.") from None
-        yield
+            handle.close()
+            return None
+        return handle
+
+    # A run alone holds this lock exclusively, also in older copies of the code. Paired runs share it.
+    common = locked("waveguide_opt.lock", fcntl.LOCK_SH if pair else fcntl.LOCK_EX)
+    if common is None:
+        raise SystemExit("Another waveguide_opt run is using Metal on this machine.")
+    with common:
+        if not pair:
+            yield
+            return
+        place = locked("waveguide_opt.pair1.lock", fcntl.LOCK_EX) or locked("waveguide_opt.pair2.lock", fcntl.LOCK_EX)
+        if place is None:
+            raise SystemExit("Two waveguide_opt runs are already using Metal on this machine.")
+        with place:
+            yield
 
 
 def engine_identity() -> str:
@@ -75,12 +95,14 @@ def frequencies(args) -> tuple[float, ...]:
 def open_engine(args):
     from .engine import Engine
 
+    if args.pair:
+        return Engine(args.backend, julia=args.julia, threads=PAIR_THREADS, blas_threads=PAIR_THREADS)
     return Engine(args.backend, julia=args.julia, threads=args.threads)
 
 
 def search(args) -> None:
     identity = engine_identity()
-    with single_run(args.backend), logbook(args.folder), session(args.folder, identity, args.julia):
+    with single_run(args.backend, args.pair), logbook(args.folder), session(args.folder, identity, args.julia):
         while True:  # ends: every failure is counted, see Study._fail
             try:
                 # Again on every start: a fresh engine loads the files as they are now.
@@ -228,7 +250,7 @@ def mesh_noise(args) -> None:
     print(f"{len(chosen)} shapes, {len(missing)} to solve", flush=True)
     args.backend = setup["backend"]
     if missing:
-        with single_run(args.backend), open_engine(args) as engine:
+        with single_run(args.backend, args.pair), open_engine(args) as engine:
             for key in missing:
                 solve_fine(engine, args.folder, setup, records[key], args.refine)
                 print(key, flush=True)
@@ -242,7 +264,7 @@ def check(args) -> None:
     require_same_code(setup)
     args.backend = setup["backend"]
     rows = []
-    with single_run(args.backend), open_engine(args) as engine:
+    with single_run(args.backend, args.pair), open_engine(args) as engine:
         for rank, record in enumerate(ranked, 1):
             shape = Shape(**record["shape"])
             fine, pressure = solve_fine(engine, args.folder, setup, record, args.refine)
@@ -293,7 +315,7 @@ def compare(args) -> None:
 def score_msh(args) -> None:
     """Score a foreign quarter mesh, for example the Solana reference."""
     wanted = frequencies(args)
-    with single_run(args.backend), open_engine(args) as engine:
+    with single_run(args.backend, args.pair), open_engine(args) as engine:
         pressure, timings = engine.solve(read_msh(args.mesh), wanted)
     result = score(scored(pressure), wanted, ANGLES_DEG)
     print(json.dumps({"mesh": str(args.mesh), **result, "timings": timings}, indent=1))
@@ -304,7 +326,7 @@ def pretest(args) -> None:
     from .pretest import run_pretest
 
     identity = engine_identity()
-    with single_run(args.backend), logbook(args.folder), session(args.folder, identity, args.julia):
+    with single_run(args.backend, args.pair), logbook(args.folder), session(args.folder, identity, args.julia):
         with open_engine(args) as engine:
             result = run_pretest(engine.solve, read_msh(args.solana), args.budget, args.folder)
         result |= {"backend": args.backend, "engine": identity, "model": model_identity()}
@@ -340,6 +362,7 @@ def main(argv=None) -> None:
     solving = argparse.ArgumentParser(add_help=False)
     solving.add_argument("--julia", default="julia")
     solving.add_argument("--threads", default="auto")
+    solving.add_argument("--pair", action="store_true", help="allow one other --pair run on Metal at the same time")
     choosing = argparse.ArgumentParser(add_help=False, parents=[solving])
     choosing.add_argument("--backend", default="cpu", choices=("cpu", "metal"))
     choosing.add_argument("--frequencies", type=float, nargs="+", help="Hz; default 31 from 500 to 16000")
@@ -395,6 +418,11 @@ def main(argv=None) -> None:
     sub.add_argument("folder", type=Path)
     sub.set_defaults(run=lambda a: print(write_logbook(a.folder)))
     args = parser.parse_args(argv)
+    if getattr(args, "pair", False):
+        if args.command == "pretest":
+            parser.error("--pair: the pretest measures time and must run alone")
+        if args.threads != "auto":
+            parser.error(f"--pair sets the threads itself ({PAIR_THREADS} per run), leave out --threads")
     args.run(args)
 
 
