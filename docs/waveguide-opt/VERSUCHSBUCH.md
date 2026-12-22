@@ -13,9 +13,12 @@ Frequenzen vergleichbar.
 | 5 | 22.12.2026 | Trennt die Note gut von schlecht? | Solana und vier absichtlich schlechte Formen, 9 Frequenzen, CPU | Solana 71,4, schlechte Formen 33,8 bis 47,2 | Regel für den Vorabtest auf dem Mac vorher festgelegt: mindestens 10 Punkte Abstand |
 | 6 | 22.12.2026 | Reicht der Bereich der Aufweitung? | Sieger aus 2 und Gegentest der Recherche | beste Werte an der Grenze 1,2 | Bereich auf 2,0 erweitert, vor dem ersten langen Lauf |
 | 7 | 22.12.2026 | Übersteht ein Lauf Anhalten und Abbruch? | Evolution, 120 Formen, Aufweitung bis 2,0, Netz 3-mal gröber, 4 Frequenzen, CPU; nach 41 Formen angehalten, nach 45 beendet und neu gestartet | lief zu Ende, keine Form doppelt gerechnet; 85,4 Punkte, Sieger mit Aufweitung 0,9 | Der weitere Bereich hat das Ergebnis in diesem kurzen Lauf nicht verbessert (Versuch 2: 89,0 mit 96 Formen). Ein Startwert, daher keine Aussage |
+| 8 | 22.12.2026 | Taugt die erste Fassung des lernenden Formenfinders? | je 60 Formen, Startwert 1 mit zwei Fassungen, Netz 3-mal gröber, 13 Frequenzen, CPU | blieb bei 81,4 und 80,8 Punkten hängen, obwohl das Modell selbst kaum noch Gewinn erwartete | Zwei Regeln ergänzt: umschauen, wenn unter 0,1 Punkte Gewinn zu erwarten sind; ein Gewinn muss auch die geglättete Vorhersage an bekannten Stellen schlagen, sonst jagt die Suche dem Netzrauschen hinterher |
+| 9 | 22.12.2026 | Braucht der lernende Formenfinder weniger Formen als die Evolution? | Evolution 3 x 240 Formen, Formenfinder 4 x 60, Startwerte 1 bis 3 (und 4), gleiche Startformen, Netz und Frequenzen wie 8 | Formenfinder 83,0 / 82,5 / 82,8 / 83,0, Evolution 81,1 / 79,6 / 82,2. Endnote der Evolution nach 23, 13 und 16 Formen erreicht | Ja, in allen 3 Paaren, auf grobem Netz. Die Regeln aus 8 entstanden an den Startwerten 1 und 2; 3 und 4 waren neu. Auf dem Mac noch zu bestätigen |
+| 10 | 22.12.2026 | Halten die Sieger auf feinerem Netz? | je ein Sieger aus 4 Läufen von 9, Netz 1,5-mal feiner | Formenfinder 82,9 und 81,2, Evolution 81,0 und 81,1 | Das grobe Netz irrt sich um bis zu 1,2 Punkte. Der Vorteil bei der Endnote ist damit nicht belegt, der bei der Zahl der Formen schon eher |
 
 ## Offen
 
 - Erster langer Lauf auf dem Mac: 600 Formen, Startwert 1.
 - Findet ein anderer Startwert denselben Sieger?
-- Braucht eine Suche mit Ersatzmodell weniger Formen als die Evolution? Die Recherche prüft das gerade.
+- Braucht der lernende Formenfinder auch auf dem Mac, mit feinem Netz und 25 Frequenzen, weniger Formen als die Evolution?

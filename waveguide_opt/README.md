@@ -105,6 +105,10 @@ wg compare $R/ga_? $R/zufall_?
 - Vorabtest vorab auf der CPU mit 9 Frequenzen (schlechte Formen auf 1,5-mal gröberem Netz): Solana 71,4 Punkte, die
   schlechten Formen 33,8 bis 47,2.
 
+- Lernender Formenfinder gegen Evolution (3-mal gröberes Netz, 13 Frequenzen, gleiche Startformen): mit 60 Formen 82,5 bis
+  83,0 Punkte, die Evolution mit 240 Formen 79,6 bis 82,2. Deren Endnote war nach 13 bis 23 Formen erreicht. Das Modell
+  braucht je Vorschlag etwa 0,3 s. Einzelheiten: Versuche 8 bis 10 im [Versuchsbuch](../docs/waveguide-opt/VERSUCHSBUCH.md).
+
 Nicht geprüft: Metal, das feine Netz über alle 25 Frequenzen und die echte Zeit je Form.
 
 ## Grenzen
