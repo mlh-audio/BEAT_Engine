@@ -55,6 +55,9 @@ rm $R/ga_1/PAUSE
 
 `caffeinate -i` verhindert den Ruhezustand nur bei offenem Deckel. Das Netzteil muss angeschlossen sein.
 
+Zwei Suchen gleichzeitig gehen nur, wenn beide mit `--pair` gestartet sind. Regeln und Messwerte:
+[ZWEI-SUCHEN.md](../docs/waveguide-opt/ZWEI-SUCHEN.md).
+
 ### Wann der Vorabtest bestanden ist
 
 Die Regeln standen fest, bevor eine der Formen gerechnet war (`pretest.py`). Alle drei müssen erfüllt sein, sonst endet der
