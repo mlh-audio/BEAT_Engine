@@ -1,0 +1,62 @@
+[
+ {
+  "frei": "Rand_vorne",
+  "note": 79.526,
+  "depth": 132.05365,
+  "angle": 45.48419,
+  "flare": 1.30397,
+  "rim_exponent": 3.22843,
+  "front_bulge": -0.02485,
+  "rear_bulge": 0.0
+ },
+ {
+  "frei": "keine",
+  "note": 78.649,
+  "depth": 135.01872,
+  "angle": 43.74777,
+  "flare": 1.22471,
+  "rim_exponent": 3.0,
+  "front_bulge": 0.0,
+  "rear_bulge": 0.0
+ },
+ {
+  "frei": "vorne",
+  "note": 79.543,
+  "depth": 131.16679,
+  "angle": 45.27888,
+  "flare": 1.25423,
+  "rim_exponent": 3.0,
+  "front_bulge": -0.02231,
+  "rear_bulge": 0.0
+ },
+ {
+  "frei": "alle",
+  "note": 79.574,
+  "depth": 132.22405,
+  "angle": 45.49284,
+  "flare": 1.30157,
+  "rim_exponent": 3.23954,
+  "front_bulge": -0.02541,
+  "rear_bulge": -0.00098
+ },
+ {
+  "frei": "Rand",
+  "note": 78.346,
+  "depth": 132.73638,
+  "angle": 44.80452,
+  "flare": 1.40479,
+  "rim_exponent": 3.34448,
+  "front_bulge": 0.0,
+  "rear_bulge": 0.0
+ },
+ {
+  "frei": "hinten",
+  "note": 78.951,
+  "depth": 131.58906,
+  "angle": 44.24465,
+  "flare": 1.35358,
+  "rim_exponent": 3.0,
+  "front_bulge": 0.0,
+  "rear_bulge": 0.01202
+ }
+]
