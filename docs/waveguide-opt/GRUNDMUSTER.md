@@ -51,3 +51,5 @@ Beste Note nach allen Formen, echte Engine auf der CPU:
 - Bei 88 % ist die Streuung immer noch etwas zu eng, erwartet wären rund 95 %.
 - Alle Suchen liefen auf grobem Netz. Auf dem feinen Mac-Netz gibt es mit 24 Mustern noch keine echte Suche, nur eine
   Nachrechnung mit den vorhandenen Mac-Läufen: 88 bis 96 % statt 38 bis 60 % in ±2 Standardabweichungen.
+- Ein mit 12 Mustern begonnener Laufordner wird ohne Warnung mit 24 fortgesetzt. Für Vergleiche einen neuen Ordner nehmen.
+  Wie viele Muster galten, steht je Vorschlag in `proposals.jsonl` (`components`).
