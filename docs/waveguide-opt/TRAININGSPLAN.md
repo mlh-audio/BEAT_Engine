@@ -208,6 +208,11 @@ Nach dem Review am 22.12.2026 festgeschrieben, bevor einer der Läufe begonnen h
 - **Schritt 1, „Finder unverändert“:** der Stand mit 24 Grundmustern (PR 9).
 - **Schritt 1, „85 % der Ergebnisse“:** Noten aller gelernten Vorschläge der drei Läufe zusammen, Streuung `sd_result`, wie
   `bericht` sie zählt.
+- **Schritt 1, Ergebnis:** 84,7 statt 85 %, also verfehlt. Marvin hat danach entschieden, mit unverändertem Finder
+  fortzufahren ([Auswertung](laeufe/start16/auswertung.md)).
+  Die Entscheidung fiel vor dem Ergebnis der Sammlung (Schritt 3, 80,1 und 75,0 %, Regel verfehlt) und
+  gilt nur für die verfehlte Regel aus Schritt 1. Schritt 4 startet erst, wenn Marvin mit den neuen Zahlen noch einmal gefragt
+  wurde.
 - **Schritt 2, „gleiches Ziel“:** Endnote des bisherigen Stands im selben Paar minus 0,5 Punkte. Versuch (d) entfällt: Er
   spart Wartezeit, aber keine Formen, und kann die Regel deshalb kaum erfüllen (`RUNDE-UEBUNGSBANK.md`, kommt mit PR 10).
 - **Schritt 3, „85 bis 99 % der Ergebnisse“:** gemeint ist die Breite, wie im Satz davor. Die Abdeckung der Note wird daneben

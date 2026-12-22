@@ -55,6 +55,7 @@ Beste Note nach allen Formen, echte Engine auf der CPU. Unterschiede aus ungerun
   ±2 Standardabweichungen. Eine echte Suche mit 24 Mustern gibt es dort noch nicht.
 - Am Anfang einer Suche ist das Modell weiter zu sicher. Mit höchstens 24 gelernten Formen liegen 43 von 52 (A) und 30 von 39
   (Mac, aus dem Review) im Bereich, danach 56 von 60 und 100 von 105.
-- Geprüft ist die Zahl 24 nur bis 8 kHz.
+- Bis 16 kHz nachgerechnet am 22.12.2026: 24 Muster reichen auch dort, 40 ändern wenig
+  ([Auswertung](laeufe/start16/auswertung.md)).
 - Ein mit 12 Mustern begonnener Laufordner wird ohne Warnung mit 24 fortgesetzt. Für Vergleiche einen neuen Ordner nehmen.
   Wie viele Muster galten, steht je Vorschlag in `proposals.jsonl` (`components`).
