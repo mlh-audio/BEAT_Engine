@@ -3,17 +3,20 @@
 Run with Boundary Lab's Python (it imports blab):
 
   BL=~/Desktop/boundary-lab/.venv/bin/python
-  $BL scripts/metal_umbau/bench.py run --engines original --out DIR            # all three cases
+  $BL scripts/metal_umbau/bench.py run --engines original --out DIR            # all four cases
   $BL scripts/metal_umbau/bench.py run --engines original,fork --out DIR       # A/B, alternating
   $BL scripts/metal_umbau/bench.py noise DIR                                    # original against original
   $BL scripts/metal_umbau/bench.py freeze DIR                                   # store the reference
   $BL scripts/metal_umbau/bench.py check DIR --engine fork                      # against the reference
+  $BL scripts/metal_umbau/bench.py check DIR --engine fork --mode reorder       # changes that only reorder sums
+  $BL scripts/metal_umbau/bench.py check DIR --engine fork --mode exact         # changes that must be bitwise equal
 
 Each engine is one warm process. Only one of them solves at any time. The first sweep of every case is a
 warm-up: it is stored (accuracy) but left out of the timing. See docs/metal-umbau/README.md.
 """
 
 import argparse
+import ctypes
 import hashlib
 import itertools
 import json
@@ -33,7 +36,13 @@ CASES = json.loads((Path(__file__).parent / "cases.json").read_text())
 LAB = Path(os.environ.get("BOUNDARY_LAB", Path.home() / "Desktop/boundary-lab"))
 REFERENCE = LAB / "lab/beat_referenz" / CASES["engine_version"]
 BANDS = (6.0, 20.0, 40.0)
-LIMITS_DB = (0.05, 0.1, 0.5)  # all changes together, see docs/metal-umbau/entscheidungen/001
+# Limits per band, see docs/metal-umbau/entscheidungen/001. `accuracy` is for all changes together. `reorder` is
+# about five times the measured reorder noise of the original engine (MESSWERTE.md). `exact` also compares the bits.
+LIMITS_DB = {
+    "accuracy": (0.05, 0.1, 0.5),
+    "reorder": (0.0002, 0.0005, 0.003),
+    "exact": (0.0, 0.0, 0.0),
+}
 
 
 def sha256(path):
@@ -178,6 +187,39 @@ def machine_state():
     }
 
 
+def selected_cases(option):
+    names = option.split(",") if option else list(CASES["cases"])
+    unknown = set(names) - set(CASES["cases"])
+    if unknown:
+        raise SystemExit(f"Unknown cases: {', '.join(sorted(unknown))}")
+    return names
+
+
+def julia_workers(root_pid):
+    """Process ids of the Julia workers below `root_pid`."""
+    processes = subprocess.run(["ps", "-axo", "pid=,ppid=,comm="], capture_output=True, text=True).stdout
+    table = [line.split(None, 2) for line in processes.splitlines()]
+    family = {str(root_pid)}
+    for _ in range(4):  # launcher, worker
+        family |= {pid for pid, parent, _ in table if parent in family}
+    return [int(pid) for pid, _, command in table if pid in family and Path(command).name.startswith("julia")]
+
+
+def reset_peak_memory(root_pid):
+    for pid in julia_workers(root_pid):
+        ctypes.CDLL(None).proc_reset_footprint_interval(pid)
+
+
+def peak_memory_gb(root_pid):
+    """Highest memory footprint of the Julia worker since the last reset, or None if there is no worker."""
+    peaks = []
+    for pid in julia_workers(root_pid):
+        info = (ctypes.c_uint64 * 64)()  # rusage_info_v4: 16 bytes uuid, then 64-bit counters
+        if ctypes.CDLL(None).proc_pid_rusage(pid, 4, info) == 0:
+            peaks.append(info[2 + 33])  # ri_interval_max_phys_footprint
+    return round(max(peaks) / 1e9, 2) if peaks else None
+
+
 def case_project(name):
     case = CASES["cases"][name]
     project = LAB / case["project"]
@@ -196,11 +238,10 @@ def run(args):
     state = machine_state()
     if not state["on_mains"] and not args.allow_battery:
         raise SystemExit("On battery. Plug in the charger, or pass --allow-battery for runs whose times do not count.")
-    names = (
-        args.cases.split(",")
-        if args.cases
-        else [n for n, case in CASES["cases"].items() if not case.get("reference_only")]
-    )
+    unexpected = set(state["switches"]) - set(filter(None, args.switches.split(",")))
+    if unexpected:
+        raise SystemExit(f"{', '.join(sorted(unexpected))} set: unset, or name it in --switches if it is meant")
+    names = selected_cases(args.cases)
     projects = {name: case_project(name) for name in names}
     args.out.mkdir(parents=True, exist_ok=False)
     awake = subprocess.Popen(["caffeinate", "-dims", "-w", str(os.getpid())])
@@ -213,12 +254,14 @@ def run(args):
                     order = engines if repeat % 2 else engines[::-1]
                     for engine in order:
                         out = args.out / f"{name}__{engine.name}__r{repeat}.npz"
+                        reset_peak_memory(engine.process.pid)
                         row = {
                             "case": name,
                             "engine": engine.name,
                             "repeat": repeat,
                             **engine.solve(projects[name], out),
                         }
+                        row["peak_memory_gb"] = peak_memory_gb(engine.process.pid)
                         row.update(machine_state())
                         rows.append(row)
                         (args.out / "runs.json").write_text(json.dumps({"start": state, "rows": rows}, indent=1))
@@ -258,6 +301,7 @@ def summarize(rows):
                 "max": max(values),
                 "spread_pct": round(spread, 2),
             }
+        entry["peak_memory_gb"] = max((r["peak_memory_gb"] or 0 for r in warm), default=0)
         result.setdefault(case, {})[engine] = entry
     return result
 
@@ -266,30 +310,41 @@ def summarize(rows):
 
 
 def deviation(candidate, reference):
-    """Worst deviation per level band, over every output and frequency.
+    """Worst deviation per level band, over every output, frequency and excitation.
 
-    `complex_db` is 20 log10(1 + |x - y| / |y|): it bounds the level difference and also counts phase.
-    Levels are relative to the maximum of the same output at the same frequency.
+    `level_db` is the level difference. `complex_db` is 20 log10(1 + |x - y| / |y|) and also counts phase; it bounds
+    a rise in level but not a drop, so a check needs both. Levels are relative to the maximum of the same output at
+    the same frequency and excitation, so that a quiet excitation is not hidden behind a loud one.
     """
     if set(candidate) != set(reference) or not np.array_equal(candidate["freq_hz"], reference["freq_hz"]):
         raise SystemExit("Runs do not hold the same outputs and frequencies")
     worst = {f"-{band:g} dB": {"complex_db": 0.0, "level_db": 0.0} for band in BANDS}
     relative_l2 = 0.0
-    for name in sorted(set(reference) - {"freq_hz", "iterations"}):
-        for x, y in zip(candidate[name], reference[name], strict=True):
-            x, y = x.astype(complex).reshape(-1), y.astype(complex).reshape(-1)
-            if x.shape != y.shape or not np.isfinite(x).all():
-                raise SystemExit(f"{name}: wrong shape or not finite")
+    names = sorted(set(reference) - {"freq_hz", "iterations"})
+    for name in names:
+        if candidate[name].shape != reference[name].shape or not np.isfinite(candidate[name]).all():
+            raise SystemExit(f"{name}: wrong shape or not finite")
+        frequencies, excitations = reference[name].shape[:2]
+        shape = (frequencies * excitations, -1)
+        rows = zip(candidate[name].reshape(shape), reference[name].reshape(shape), strict=True)
+        for x, y in rows:
+            x, y = x.astype(complex), y.astype(complex)
             size = np.abs(y)
+            if not size.any():
+                if x.any():
+                    raise SystemExit(f"{name}: not zero where the reference is zero")
+                continue
             relative_l2 = max(relative_l2, float(np.linalg.norm(x - y) / np.linalg.norm(y)))
             for band in BANDS:
                 keep = size > size.max() * 10 ** (-band / 20)
                 entry = worst[f"-{band:g} dB"]
                 error = np.abs(x[keep] - y[keep]) / size[keep]
-                level = np.abs(20 * np.log10(np.abs(x[keep]) / size[keep]))
+                with np.errstate(divide="ignore"):  # a candidate of zero is infinitely far off
+                    level = np.abs(20 * np.log10(np.abs(x[keep]) / size[keep]))
                 entry["complex_db"] = max(entry["complex_db"], float(20 * np.log10(1 + error.max())))
                 entry["level_db"] = max(entry["level_db"], float(level.max()))
-    return {"bands": worst, "relative_l2": relative_l2}
+    exact = all(candidate[n].tobytes() == reference[n].tobytes() for n in names)
+    return {"bands": worst, "relative_l2": relative_l2, "exact": exact}
 
 
 def load(path):
@@ -299,7 +354,12 @@ def load(path):
 
 def worst_of(results):
     bands = {b: {m: max(r["bands"][b][m] for r in results) for m in v} for b, v in results[0]["bands"].items()}
-    return {"bands": bands, "relative_l2": max(r["relative_l2"] for r in results), "comparisons": len(results)}
+    return {
+        "bands": bands,
+        "relative_l2": max(r["relative_l2"] for r in results),
+        "comparisons": len(results),
+        "exact": all(r["exact"] for r in results),
+    }
 
 
 def noise(args):
@@ -311,7 +371,7 @@ def noise(args):
         if len(runs) > 1:
             pairs = [deviation(a, b) for a, b in itertools.combinations(runs, 2)]
             report[name] = {"runs": len(runs), **worst_of(pairs)}
-            report[name]["bitwise_equal_pairs"] = sum(p["relative_l2"] == 0 for p in pairs)
+            report[name]["bitwise_equal_pairs"] = sum(p["exact"] for p in pairs)
     print(json.dumps(report, indent=1))
 
 
@@ -343,22 +403,32 @@ def freeze(args):
 
 def check(args):
     manifest = json.loads((Path(__file__).parent / "reference.json").read_text())
-    failed = False
-    for name in CASES["cases"]:
-        files = sorted(args.dir.glob(f"{name}__{args.engine}__r*.npz"))
-        if not files:
+    names = selected_cases(args.cases)
+    runs = {name: sorted(args.dir.glob(f"{name}__{args.engine}__r*.npz")) for name in names}
+    missing = [name for name in names if not runs[name]]
+    failed = bool(missing)
+    for name in names:
+        if name in missing:
             continue
         reference_file = REFERENCE / f"{name}.npz"
         if sha256(reference_file) != manifest["files"][f"{name}.npz"]["sha256"]:
             raise SystemExit(f"{reference_file} is not the frozen reference")
         reference = load(reference_file)
-        result = worst_of([deviation(load(f), reference) for f in files])
+        result = worst_of([deviation(load(f), reference) for f in runs[name]])
         cells = []
-        for (band, entry), limit in zip(result["bands"].items(), LIMITS_DB, strict=True):
-            ok = entry["complex_db"] <= limit
+        for (band, entry), limit in zip(result["bands"].items(), LIMITS_DB[args.mode], strict=True):
+            value = max(entry.values())
+            ok = value <= limit
             failed |= not ok
-            cells.append(f"{band}: {entry['complex_db']:.5f} dB (limit {limit}) {'ok' if ok else 'FAIL'}")
-        print(f"{name:10} {len(files)} runs  " + "  ".join(cells) + f"  rel L2 {result['relative_l2']:.1e}")
+            cells.append(f"{band}: {value:.5f} dB (limit {limit}) {'ok' if ok else 'FAIL'}")
+        if args.mode == "exact":
+            failed |= not result["exact"]
+            cells = ["bitwise equal ok" if result["exact"] else "bitwise equal FAIL", *cells]
+        print(f"{name:10} {len(runs[name])} runs  " + "  ".join(cells) + f"  rel L2 {result['relative_l2']:.1e}")
+    if missing:
+        print(f"FAIL: no runs of {args.engine} for {', '.join(missing)} (narrow with --cases if that is meant)")
+    if args.cases:
+        print(f"Only {', '.join(names)} checked, not all of {', '.join(CASES['cases'])}")
     sys.exit(1 if failed else 0)
 
 
@@ -368,9 +438,8 @@ def main():
     sub.add_parser("serve")
     p = sub.add_parser("run")
     p.add_argument("--engines", default="original")
-    p.add_argument(
-        "--cases", help=f"comma-separated, of {', '.join(CASES['cases'])}; default without reference-only cases"
-    )
+    p.add_argument("--cases", help=f"comma-separated, default {','.join(CASES['cases'])}")
+    p.add_argument("--switches", default="", help="comma-separated BLAB_* variables that are set on purpose")
     p.add_argument("--repeats", type=int, default=5, help="timed sweeps per case and engine, after one warm-up")
     p.add_argument("--allow-battery", action="store_true")
     p.add_argument("--out", type=Path, required=True)
@@ -382,6 +451,8 @@ def main():
     p = sub.add_parser("check")
     p.add_argument("dir", type=Path)
     p.add_argument("--engine", default="fork")
+    p.add_argument("--cases", help="comma-separated, default all; a case without runs is a failure")
+    p.add_argument("--mode", choices=LIMITS_DB, default="accuracy")
     args = parser.parse_args()
     {"serve": lambda _: serve(), "run": run, "noise": noise, "freeze": freeze, "check": check}[args.command](args)
 

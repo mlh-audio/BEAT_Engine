@@ -23,7 +23,6 @@
    }
   },
   "cram": {
-   "reference_only": true,
    "project": "examples/2x12_CRAM/2x12_CRAM.blab.json",
    "sha256": {
     "examples/2x12_CRAM/2x12_CRAM.blab.json": "291840ed8db6cb6182b555e4934bc1ddf284e236a9fc5159b0656e959d16d001",

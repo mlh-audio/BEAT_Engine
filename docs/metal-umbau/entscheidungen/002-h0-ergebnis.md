@@ -11,13 +11,14 @@ Was bremst die Engine auf dem M1 Max, und in welcher Reihenfolge lohnt sich der 
 | Fall | Was bremst | Beleg |
 |---|---|---|
 | viertel | Rechnen im Paar-Kernel | 74 % der Assemblierung, ALU-Limiter 83 % bei Bild 1 |
-| voll | Speicheradressierung (TLB), dazu Rechnen | Paar- und Sammel-Kernel je rund 40 %, TLB-Fehlrate 80 %, MMU-Limiter 51 % |
+| voll | Sammel-Kernels und Paar-Kernel | Sammel-Kernels 55 % (`lhs` 39, `rhs` 16), Paar-Kernel 40 % mit TLB-Fehlrate 80 % |
 | druckhorn | GMRES auf der CPU | 220 von 232 s, GPU 44 % im Leerlauf |
 
-- **TLB:** Die 24 Werte eines Paares liegen in 24 Strömen mit Megabyte-Abstand. Bei großen Netzen findet die GPU die
-  Speicherseiten nicht mehr im Adress-Cache. Liegen sie beieinander, läuft derselbe Verkehr 2 bis 3,5× schneller.
-- **Register:** Der Paar-Kernel erlaubt nur 512 statt 1024 Threads je Gruppe, die Occupancy liegt bei 17 %. Mehr
-  Zustand je Thread kostet Tempo, das zeigt der Prototyp.
+- **Speicheranordnung:** Die 24 Werte eines Paares liegen in 24 Strömen mit Megabyte-Abstand. Ein reiner Speichertest
+  läuft 2 bis 3,5× schneller, wenn sie beieinander liegen. In der ganzen Assemblierung bleiben davon nur 1,02 bis
+  1,09× übrig, weil die Sammel-Kernels nichts gewinnen.
+- **Register, Vermutung:** Der Paar-Kernel erlaubt 512 statt 1024 Threads je Gruppe, die Occupancy liegt bei 17 %. Ob
+  das bremst, ist nicht belegt: Der Prototyp hat in allen Fällen 384 und ist bei x trotzdem schneller.
 - **Druckhorn:** 152 Iterationen je Frequenz statt 32 beim vollen Solana, keine LU-Rückfälle. Das erklärt den
   Unterschied bei der Lösungszeit. Warum es so viele sind, ist nicht untersucht. Auffällig sind sehr schmale Dreiecke
   (kleinste Güte 0,011 statt 0,162) und ein Flächenverhältnis von 971 statt 64.
@@ -26,16 +27,23 @@ Was bremst die Engine auf dem M1 Max, und in welcher Reihenfolge lohnt sich der 
 
 | Phase | Empfehlung | Warum |
 |---|---|---|
-| neu: Block-Layout | zuerst | Arithmetik und Reihenfolge bleiben gleich, Ergebnis sollte bitgleich sein. Hilft großen Netzen, bei viertel kaum |
-| H4, Matvec auf der GPU | vorziehen | Beim Druckhorn höchstens 1,7× (232 auf rund 135 s). Der Matvec belegt dann selbst GPU-Zeit, der echte Gewinn ist kleiner |
-| H3, Quadratur | danach | Einziger Punkt mit größerem Potenzial beim Viertelmodell, weil dort Rechnen bremst |
-| H1, Bilder zusammenlegen | zurückstellen | Prototyp bei xy 0,85×, also langsamer. Bei x 1,53×, aber ein Teil davon ist Speicherverkehr, den das Block-Layout auch spart. Danach neu messen, bei xy mit zwei mal zwei Bildern |
+| H4, Matvec auf der GPU | größter Hebel beim Druckhorn | Höchstens 1,7× (232 auf rund 135 s). Der Matvec belegt dann selbst GPU-Zeit, der echte Gewinn ist kleiner |
+| H3, Quadratur | größter Hebel beim Viertelmodell | Dort bremst das Rechnen. Ändert das Ergebnis, braucht also die Genauigkeitsprüfung und einen feineren Referenzfall |
+| Paar-Kernel in Metal Shading Language | Kandidat für alle Netze | Kernel allein 1,2 bis 1,4×, siehe Branch `kernel-tests`. Ganzer Lauf und Druck noch nicht geprüft |
+| Block-Layout | nicht zuerst | Sweep viertel 1,09×, Assemblierung voll 1,05× und druckhorn 1,02×, bitgleich. Beste Gruppengröße je Netz verschieden. Nur zusammen mit dem Paar-Kernel angehen |
+| H1, Bilder zusammenlegen | zurückstellen | Prototyp bei xy 0,85×, bei x 1,53×. Auch bei off 1,16×, obwohl es dort nichts zusammenzulegen gibt: Ein Teil des Gewinns kommt also aus der umgestellten Rechnung |
 | H2, mehrere Frequenzen | streichen | Prototyp 0,36 bis 0,65× |
 
-Das Modell im H1/H2-Entwurf (1,23× bei xy, 1,20× für H2) ist damit für diesen Prototyp widerlegt.
+Ob H3 oder H4 zuerst kommt, hängt davon ab, was Marvin rechnet: H3 für viele kleine Viertelmodelle, H4 für Netze wie
+das Druckhorn. Das entscheidet er.
 
-Kleiner Gewinn ohne Umbau: `BLAB_METAL_ATOMIC_TILE=32x8` spart beim vollen Netz 5 %, beim Viertel 1 %. Dass das Ergebnis
-bitgleich bleibt, ist zu erwarten, aber nicht geprüft.
+Die erste Fassung dieser Notiz empfahl das Block-Layout zuerst. Das war aus dem reinen Speichertest geschlossen und
+durch die Messung mit Sammel-Kernels nicht zu halten (Fund 4 im Review).
+
+Das Modell im H1/H2-Entwurf (1,23× bei xy, 1,20× für H2) ist für diesen Prototyp widerlegt.
+
+Kleiner Gewinn ohne Umbau: `BLAB_METAL_ATOMIC_TILE=32x8` macht den Sweep beim vollen Netz 1,06× schneller, beim Viertel
+die Assemblierung um 1 bis 2 %. Der Druck ist bitgleich (voll, druckhorn, cram).
 
 ## Gate
 
@@ -52,5 +60,5 @@ Vorschlag für viertel: immer Original und Umbau abwechselnd messen und Gewinne 
 
 - Zusätzlicher Referenzfall für H3: Viertel-Solana mit feinerem Netz bis 16 kHz. Kein heutiger Fall deckt einen
   Freiform-Waveguide über 8 kHz ab, und das Druckhorn-Netz ist dafür zu grob.
-- Sinus und Kosinus gemeinsam statt getrennt (Punkt 7 der Messliste) ist nicht gemessen.
-- Spitzenspeicher ist nicht gemessen.
+- Warum die Sammel-Kernels vom Layout nichts haben, ist nicht untersucht. Bei voll sind sie der größte Posten.
+- Das 60-W-Netzteil deckt die Last nicht: Der Akku sinkt trotz Netzteil. Vor langen Messreihen laden.

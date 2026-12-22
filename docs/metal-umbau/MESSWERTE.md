@@ -23,7 +23,7 @@ Anhaltspunkt und kein Vergleichswert für Gates.
 ## H0 (22.12.2026, Engine 0.10.0, Netzteil)
 
 Werkzeuge: `scripts/metal_umbau/bench.py` (Sweeps, Referenz, Vergleich) und `stages.jl` (eine Assemblierung im Detail).
-Rohdaten: `boundary-lab/lab/beat_h0/`. Referenz, schreibgeschützt: `boundary-lab/lab/beat_referenz/0.10.0/`,
+Rohdaten: `boundary-lab/lab/beat_h0/`, die Zeiten daraus auch in [rohdaten-h0/](rohdaten-h0/). Referenz, schreibgeschützt: `boundary-lab/lab/beat_referenz/0.10.0/`,
 Prüfsummen in `scripts/metal_umbau/reference.json`.
 
 ### Referenzfälle
@@ -96,6 +96,9 @@ Nur Speicher, aber die 24 Werte von je 32 Nachbarpaaren liegen beieinander (`nea
 | schreiben | 0,051 (1,04×) | 0,262 (2,0×) | 0,402 (3,1×) |
 | lesen, addieren, schreiben | 0,070 (1,04×) | 0,442 (2,2×) | 0,739 (3,5×) |
 
+Die Einzelzeiten des Paar-Kernels sind bei viertel etwas zu hoch: 0,114 + 3 × 0,146 = 0,552 s, alle Bilder am Stück
+brauchen aber 0,467 s. Vermutlich ist das fester Aufwand je Einzelmessung.
+
 `maxTotalThreadsPerThreadgroup`: Paar-Kernel 512, nur Rechnen 576, reine Speicher-Kernel 1024.
 
 ### Prototyp aus dem Entwurf H1/H2, Paar-Kernel allein, alle Bilder
@@ -106,6 +109,9 @@ Nur Speicher, aber die 24 Werte von je 32 Nachbarpaaren liegen beieinander (`nea
 | 1 Frequenz (H1) | 0,550 (0,85×) | 1,327 (1,53×) | 1,404 (1,16×) |
 | 2 Frequenzen (H2), je Frequenz | 1,290 (0,36×) | 3,130 (0,65×) | 3,019 (0,54×) |
 | Threads je Gruppe | 384 | 384 | 384 |
+
+Bei 2 Frequenzen war der Block-Puffer doppelt so groß (1 GB statt 512 MB). Verglichen wurden die Blöcke der ersten
+Frequenz im ersten Chunk.
 
 Blöcke gegen heute: relativ 2e-7. Der Prototyp ist nur in diesem Versuch gelaufen, nicht in der Engine.
 
@@ -136,6 +142,47 @@ von 4,6 s), in der die CPU löst. voll nicht aufgenommen.
 | 64x4 | | 3,86 |
 
 Kleinere Block-Puffer: viertel mit 32 MB 0,609, voll mit 64 MB 4,41. Größere: viertel mit 2 GB 0,727.
+
+32x8 im ganzen Sweep gegen das Original, je ein Lauf nach dem Übersetzen, Druck bitgleich (auch cram):
+
+| | Original s/Freq. | 32x8 s/Freq. | Faktor |
+|---|---:|---:|---:|
+| voll | 4,042 | 3,804 | 1,06× |
+| druckhorn | 5,707 | 5,637 | 1,01×, nicht vom Rauschen zu trennen |
+
+### Spitzenspeicher, Original 0.10.0
+
+Größter Speicherbedarf des Julia-Prozesses in einem Sweep, einschließlich Metal-Puffer: viertel 2,5 GB im ersten Lauf
+(warm 1,8 bis 2,1), druckhorn 13,7 GB, voll 19,0 GB, cram 1,2 GB. Bis auf viertel je ein Lauf. Beim Druckhorn brauchte
+der Lauf mit 32x8 17,0 GB. Vermutlich hängt der Wert davon ab, wie weit die Assemblierung der Lösung vorausläuft. Für
+Vergleiche also mehrere Läufe nehmen.
+
+### Block-Layout, ganze Assemblierung (4 kHz, Median aus 7, s)
+
+Kopie der Engine mit neuem Layout in Paar- und Sammel-Kernels. Skripte auf Branch `kernel-tests`,
+`docs/metal-umbau/entwurf-block-layout/`. „Gruppe“ ist die Zahl der Nachbarpaare, deren 24 Werte beieinander liegen.
+Matrix und rechte Seite sind in allen Fällen bitgleich.
+
+| | gesamt | Paare | `fused_lhs` | `fused_rhs` |
+|---|---:|---:|---:|---:|
+| viertel, heute | 0,623 | 0,486 | 0,093 | 0,043 |
+| viertel, Gruppe 1 | **0,574 (1,09×)** | 0,433 | 0,101 | 0,037 |
+| viertel, Gruppe 8 | 0,603 | 0,458 | 0,099 | 0,044 |
+| viertel, Gruppe 32 | 0,624 | 0,486 | 0,094 | 0,043 |
+| voll, heute | 4,079 | 1,717 | 1,679 | 0,702 |
+| voll, Gruppe 1 | 3,991 | 1,534 | 1,867 | 0,603 |
+| voll, Gruppe 8 | 3,997 | 1,518 | 1,787 | 0,724 |
+| voll, Gruppe 32 | **3,881 (1,05×)** | 1,510 | 1,689 | 0,703 |
+| druckhorn, heute | 3,251 | 2,131 | 0,804 | 0,359 |
+| druckhorn, Gruppe 1 | 3,280 | 1,930 | 1,008 | 0,338 |
+| druckhorn, Gruppe 8 | **3,191 (1,02×)** | 1,968 | 0,866 | 0,367 |
+| druckhorn, Gruppe 32 | 3,202 | 2,067 | 0,797 | 0,356 |
+
+Mit 32x8 dazu: voll heute 3,860, Gruppe 32 3,869. Viertel heute 0,613, Gruppe 1 0,582. Bei voll addieren sich
+Layout und Gruppenform also nicht.
+
+Ganzer Sweep, viertel, Gruppe 1 gegen Original, 5 warme Läufe abwechselnd: 25,20 s (2,0 %) gegen 27,57 s (6,2 %),
+**1,09×**, Bereiche ohne Überschneidung, Druck bitgleich.
 
 ### Netzübergabe
 

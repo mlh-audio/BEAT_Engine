@@ -26,6 +26,8 @@ Zahlen in `MESSWERTE.md`, Bewertung und vorgeschlagene Reihenfolge in [Notiz 002
 BL=~/Desktop/boundary-lab/.venv/bin/python
 $BL scripts/metal_umbau/bench.py run --engines original,fork --out DIR   # Tempo, abwechselnd
 $BL scripts/metal_umbau/bench.py check DIR --engine fork                 # Genauigkeit gegen die Referenz
+$BL scripts/metal_umbau/bench.py check DIR --engine fork --mode reorder  # Umbau, der nur umsortiert
+$BL scripts/metal_umbau/bench.py check DIR --engine fork --mode exact    # Umbau, der bitgleich sein muss
 ```
 
 Aufrufe für `stages.jl` stehen im Kopf der Datei.
