@@ -28,14 +28,15 @@ Was bremst die Engine auf dem M1 Max, und in welcher Reihenfolge lohnt sich der 
 | Phase | Empfehlung | Warum |
 |---|---|---|
 | H4, Matvec auf der GPU | größter Hebel beim Druckhorn | Höchstens 1,7× (232 auf rund 135 s). Der Matvec belegt dann selbst GPU-Zeit, der echte Gewinn ist kleiner |
-| H3, Quadratur | größter Hebel beim Viertelmodell | Dort bremst das Rechnen. Ändert das Ergebnis, braucht also die Genauigkeitsprüfung und einen feineren Referenzfall |
-| Paar-Kernel in Metal Shading Language | Kandidat für alle Netze | Kernel allein 1,2 bis 1,4×, siehe Branch `kernel-tests`. Ganzer Lauf und Druck noch nicht geprüft |
-| Block-Layout | nicht zuerst | Sweep viertel 1,09×, Assemblierung voll 1,05× und druckhorn 1,02×, bitgleich. Beste Gruppengröße je Netz verschieden. Nur zusammen mit dem Paar-Kernel angehen |
+| H3, Quadratur | möglicher Hebel beim Viertelmodell, **nicht gemessen** | Belegt ist nur, dass dort das Rechnen bremst. Ändert das Ergebnis und denselben Kernel, deshalb erst nach der MSL-Messung entscheiden |
+| Paar-Kernel in Metal Shading Language (MSL) | zuerst messen, vor allem für das Viertelmodell | Kernel allein 1,2 bis 1,4× (Branch `kernel-tests`). Daraus gerechnet: Assemblierung viertel 1,23 bis 1,28×, druckhorn 1,18 bis 1,22×, voll rund 1,08×. Im Sweep beim Druckhorn höchstens 1,05×. Ganzer Lauf und Druck noch nicht geprüft |
+| Block-Layout | nicht zuerst | Sweep viertel 1,04 bis 1,09× (gegen die schnelleren und die gleichzeitigen Läufe des Originals), Assemblierung voll 1,05× und druckhorn 1,02×, bitgleich. Beste Gruppengröße je Netz verschieden. Nur zusammen mit dem Paar-Kernel angehen |
 | H1, Bilder zusammenlegen | zurückstellen | Prototyp bei xy 0,85×, bei x 1,53×. Auch bei off 1,16×, obwohl es dort nichts zusammenzulegen gibt: Ein Teil des Gewinns kommt also aus der umgestellten Rechnung |
 | H2, mehrere Frequenzen | streichen | Prototyp 0,36 bis 0,65× |
 
-Ob H3 oder H4 zuerst kommt, hängt davon ab, was Marvin rechnet: H3 für viele kleine Viertelmodelle, H4 für Netze wie
-das Druckhorn. Das entscheidet er.
+Vorschlag: zuerst MSL in einer Kopie der Engine im ganzen Sweep messen, dazu eine Julia-Variante mit denselben zwei
+Rechendetails (Fast-Math im ganzen Kernel, Regelpunkte als Konstanten). Danach über H3 entscheiden. H4 lohnt sich
+unabhängig davon für Netze wie das Druckhorn. Die Reihenfolge entscheidet Marvin.
 
 Die erste Fassung dieser Notiz empfahl das Block-Layout zuerst. Das war aus dem reinen Speichertest geschlossen und
 durch die Messung mit Sammel-Kernels nicht zu halten (Fund 4 im Review).
