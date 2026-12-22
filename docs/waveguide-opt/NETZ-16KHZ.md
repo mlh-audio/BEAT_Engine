@@ -109,13 +109,13 @@ Die Vorprüfung hielt trotzdem an: Die drei benoteten Ebenen änderten sich um b
 Grenze stand nur im Skript und nahm an, dass mehr Messpunkte an den alten gar nichts ändern. `ebenen_ursache.py` zeigt, warum
 das nicht stimmt. Größte Abweichung in dB:
 
-| Vergleich | bis -6 dB | bis -20 dB | bis -40 dB | Impedanz (relativ) |
-|---|---:|---:|---:|---:|
-| zwei gleiche Läufe, 3 oder 7 Ebenen | 0 | 0 | 0 | 1e-16 |
-| 7 gegen 3 Ebenen | 0,00006 | 0,00013 | 0,0015 | 1e-16 |
-| 7 gegen 3 Ebenen, gleich viele Blöcke | 0 | 0 | 0 | 1e-16 |
-| 3 Ebenen gegen CPU (6 Oktaven) | 0,00071 | 0,00104 | 0,0064 | 4e-5 |
-| 7 Ebenen gegen CPU (6 Oktaven) | 0,00071 | 0,00106 | 0,0065 | 4e-5 |
+| Vergleich | bis -6 dB | bis -20 dB | bis -40 dB | komplex / Maximum | Impedanz (relativ) |
+|---|---:|---:|---:|---:|---:|
+| zwei gleiche Läufe, 3 oder 7 Ebenen | 0 | 0 | 0 | 0 | 1e-16 |
+| 7 gegen 3 Ebenen | 0,00006 | 0,00013 | 0,0015 | 1e-5 | 1e-16 |
+| 7 gegen 3 Ebenen, gleich viele Blöcke | 0 | 0 | 0 | 0 | 1e-16 |
+| 3 Ebenen gegen CPU (6 Oktaven) | 0,00071 | 0,00104 | 0,0064 | 1,4e-4 | 4e-5 |
+| 7 Ebenen gegen CPU (6 Oktaven) | 0,00071 | 0,00106 | 0,0065 | 1,4e-4 | 4e-5 |
 
 - **Ursache:** Metal teilt die Summe über alle Quellen in Blöcke, bei 219 Punkten 75, bei 511 Punkten 33
   (`_metal_field_chunk_count`). Dieselben float32-Zahlen werden in anderer Reihenfolge addiert und anders gerundet. Die Lösung
@@ -137,4 +137,5 @@ der Messung, aber nicht an sie angepasst: Der gemessene Wert liegt 30-mal darunt
 - [netz-16khz/ebenen_ursache.py](netz-16khz/ebenen_ursache.py): warum sich die Pegel dabei minimal ändern
 - [netz-16khz/start16.sh](netz-16khz/start16.sh): Schritt 1 des Trainingsplans auf dem Mac mit einem Befehl
 - [netz-16khz/mac.py](netz-16khz/mac.py): alle Mac-Messungen mit einem Befehl
+- [laeufe/start16/ebenen_ursache.npz](laeufe/start16/ebenen_ursache.npz): Rohwerte dazu vom Mac
 - Rohdaten (komplexer Druck, CPU-Zeiten): Projektordner `netz-16khz/rohdaten/`

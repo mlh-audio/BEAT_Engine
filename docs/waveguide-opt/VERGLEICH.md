@@ -59,7 +59,7 @@ Formen bis zum Ziel („–“ = nicht erreicht):
 |---|---|
 | Finder ohne Vorwissen vor und nach dem Umbau, 2 Suchen zu 30 Formen am Ersatzstrahler der Tests | dieselben Formen |
 | Runde Hörner bis 240 mm, tiefstes, engstes, weitestes, 31 Frequenzen, CPU, gegen doppelt so feines Netz | höchstens 0,05 dB bis -6 dB, 0,11 dB bis -20 dB, 0,05 Punkte |
-| Dasselbe mit einem Rechenersatz aus der Sammlung (bis 16 kHz und 240 mm), 8 Paare, 24 und 100 Muster | B jeweils in 8 von 8 schneller. Ergebnisse von B in ± 2 Standardabweichungen: 50 % mit 24, 100 % mit 100 Mustern |
+| Wege A und B an einem zweiten Rechenersatz, einem Modell mit 200 Mustern aus allen 440 Hörnern der Sammlung (bis 16 kHz und 240 mm), 8 Paare, einmal mit 24 und einmal mit 100 Mustern im Finder | B jeweils in 8 von 8 schneller. Ergebnisse von B in ± 2 Standardabweichungen: 50 % mit 24, 100 % mit 100 Mustern. Der Rechenersatz ist dieselbe Art Modell und kennt dieselben Hörner wie B, die 100 % sind deshalb **kein Beleg für den Mac** |
 | Startskript mit der echten Engine auf der CPU: 4-mal gröberes Netz, 13 + 2 + 5 Formen je Paar, 24 Endprüfungen, 25 der 300 runden Hörner echt gerechnet, die übrigen nur Platzhalter | läuft durch, zweiter Start rechnet nichts neu |
 
 Schritt 1 hat die Regel zur Treffsicherheit knapp verfehlt (122 von 144 Ergebnissen in ± 2 Standardabweichungen, 84,7 statt
@@ -73,7 +73,7 @@ Nicht geprüft: Metal und der volle Umfang.
 ## Zeit auf dem Mac
 
 1040 Formen zu etwa 11 s, 24 Endprüfungen zu 29 s, 300 runde Hörner zu 1,1 s: zusammen etwa 3,5 Stunden. Darin sind rund 15 Minuten,
-in denen B seine Vorschläge rechnet (3 bis 5 s je Form in der Cloud gemessen, mit 100 Mustern etwa 3 s mehr, zusammen rund 12 Minuten). Der Metal-Shader ist nicht eingerechnet, er sollte
+in denen B seine Vorschläge rechnet (3 bis 5 s je Form, in der Cloud mit 24 Mustern gemessen). Die 100 Muster kosten etwa 3 s je Form mehr, also rund 12 Minuten zusätzlich. Der Metal-Shader ist nicht eingerechnet, er sollte
 es schneller machen.
 
 Start erst, wenn `sammlung_1` fertig ist, in einer eigenen Kopie des geprüften Commits: `docs/waveguide-opt/vergleich.sh`. Der Befehl

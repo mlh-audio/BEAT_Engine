@@ -50,6 +50,10 @@ lief. Die Grenzen selbst sind die alten.
 Grad, 85 bis 99 % in ± 2 Standardabweichungen. Gerechnet wird mit 300 und mit 400 Lernhörnern, **beide müssen bestehen**.
 Sonst: anhalten und Marvin fragen. Die 40 Prüfhörner sind danach verbraucht. Mit 24 Mustern waren sie schon einmal angesehen.
 
+**Nachtrag aus dem Review:** Ganz unberührt waren die Prüfhörner nicht. In den Rechenersatz (200 Muster), an dem Suchen mit 24 und 100
+Mustern verglichen wurden, waren sie schon vor dieser Festlegung mit eingelernt. Das Modell, das hier geprüft wird, hat sie nie
+gelernt, und die Zahl 100 stammt aus der Kreuzprüfung ohne sie.
+
 ### 2. Drei neue Suchen auf dem Mac
 
 90 x 90, bisherige Note, 100 Muster, Startwerte 4, 5 und 6, je 60 Formen, alles andere wie in
