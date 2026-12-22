@@ -1,17 +1,20 @@
 # Rechnung bis 16 kHz: Netz und Zeit
 
-22.12.2026, Cloud, CPU, Engine 0.10.0 unverändert. Nichts davon lief auf Metal. Die Zeiten für den Mac sind hochgerechnet.
+22.12.2026, Engine 0.10.0 unverändert. Netzfehler in der Cloud auf der CPU gerechnet, Zeiten und Noten auf dem M1 Max gemessen.
 
 ## Ergebnis
 
 1. Zum Suchen reicht ein Netz mit 4,95 mm Kante im Horn (Hals 2,4, Front 6), wenn Seiten und Rückwand nach hinten
    gröber werden (bis 14 mm). Es hat rund 5.800 Dreiecke, das heutige 7.900.
-2. Hochgerechnet dauert eine Form damit bis 16 kHz (31 Frequenzen) **etwa 10 s**. Heute sind es 12,9 s bis 8 kHz.
-3. Die Sieger sollten auf dem Netz mit 3,3 mm nachgerechnet werden, etwa 26 bis 29 s je Form.
+2. Eine Form dauert damit auf dem Mac bis 16 kHz (31 Frequenzen) **10,7 s**. Heute sind es 12,7 s bis 8 kHz.
+3. Die Sieger sollten auf dem Netz mit 3,3 mm nachgerechnet werden, 27 bis 29 s je Form.
 4. Das heutige Netz taugt nicht bis 16 kHz: bis 1,0 dB und 1,9 Grad Fehler, bis 3 Punkte bei einer Frequenz.
 
 Der Grund für den Gewinn: 74 % der heutigen Dreiecke liegen auf Seiten und Rückwand, nicht im Horn. Bei hohen Frequenzen
 kommt dort vor dem Horn fast nichts mehr an.
+
+5. Metal rechnet bis 16 kHz dasselbe wie die CPU (höchstens 0,009 dB bis -40 dB). Bei 10 Formen aus `ga_1` bleibt die
+   Reihenfolge mit dem neuen Netz gleich, auch bei Bewertung bis 16 kHz.
 
 ## Fehler je Netz
 
@@ -50,21 +53,41 @@ S.75, alle 31 Frequenzen: **79,4 Punkte** statt 82,3 bis 8 kHz. Von 9 bis 16 kHz
 86 Grad breit, diagonal 86 bis 90. Er wird also etwas enger, bricht aber nicht ein. Ob bei Bewertung bis 16 kHz eine andere
 Form gewinnt, ist offen.
 
-## Zeit je Form auf dem Mac (hochgerechnet)
+## Gemessen auf dem Mac
 
-Die Assemblierung wächst mit der Zahl der Dreiecke im Quadrat. Mit den Messwerten aus H0 (viertel) und `ga_1` ergeben sich
-übereinstimmend 7,1 bis 7,4 ns je Dreieckspaar und Frequenz. Gerechnet mit 6,8 bis 7,5 ns und 1,9 s Vorlauf je Form.
+M1 Max, Netzteil, kein anderer GPU-Lauf, 5 Minuten insgesamt. Rohwerte: [mac.md](netz-16khz/mac/mac.md), `mac.json` daneben.
 
-| Netz | Dreiecke | s je Frequenz | bis 8 kHz, 25 Freq. | bis 16 kHz, 31 Freq. |
-|---|---:|---:|---:|---:|
-| heute | 7.862 | 0,42 bis 0,46 | 12 bis 14 s (gemessen 12,9) | 15 bis 16 s, zu ungenau |
-| S1 | 4.138 | 0,12 bis 0,13 | 5 s | zu ungenau |
-| **S.75** | 5.822 | 0,23 bis 0,25 | 8 s | **9 bis 10 s** |
-| **S.5** | 10.768 | 0,79 bis 0,87 | 22 bis 24 s | **26 bis 29 s** |
-| heutiger Aufbau, überall halb so große Kanten | 31.016 | 6,5 bis 7,2 | | 205 bis 226 s |
+**Zeit je Form**, Siegerhorn, warm, je 3 Läufe abwechselnd (S.5: je ein Lauf von 3 Formen):
 
-Damit etwa 10 Minuten für 60 Formen und 1,6 Stunden für 600. Unsicher ist vor allem, ob die GPU bei kleinen Netzen gleich gut
-ausgelastet ist und ob GMRES über 8 kHz mehr Schritte braucht.
+| Netz | Frequenzen | Median (Spanne) | vorher hochgerechnet |
+|---|---|---:|---:|
+| heute | 25, bis 8 kHz | 12,70 s (12,39 bis 13,36) | 12 bis 14 s |
+| S.75 | 25, bis 8 kHz | 9,22 s (8,92 bis 9,42) | 8 s |
+| **S.75** | 31, bis 16 kHz | **10,72 s** (10,21 bis 10,93) | 9 bis 10 s |
+| **S.5** | 31, bis 16 kHz | **29,1 s** (27,0 bis 29,3) | 26 bis 29 s |
+
+Damit etwa 11 Minuten für 60 Formen und 1,8 Stunden für 600. S.75 ist etwas langsamer als hochgerechnet: Die Assemblierung
+braucht dort 8,6 statt 7,4 ns je Dreieckspaar. Der heutige Aufbau mit überall halb so großen Kanten (31.016 Dreiecke) würde
+hochgerechnet 205 bis 226 s brauchen, das ist nicht gemessen.
+
+**Metal gegen CPU**, größte Abweichung bei 4 bis 16 kHz, alle Winkel, bis -6 / -20 / -40 dB: S.75 0,0002 / 0,0004 / 0,0059,
+S.5 0,0001 / 0,0003 / 0,0043, heutiges Netz 0,0003 / 0,0007 / 0,0086. Erlaubt sind 0,05 / 0,1 / 0,5.
+
+**Zehn Formen aus `ga_1`**, gleichmäßig von der besten bis zur schlechtesten Note:
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `ga_1`, bis 8 kHz | 82,4 | 78,2 | 74,1 | 69,9 | 65,7 | 61,4 | 57,4 | 53,2 | 48,8 | 44,9 |
+| S.75, bis 16 kHz | 79,4 | 76,2 | 73,5 | 67,0 | 64,4 | 60,1 | 57,5 | 52,2 | 48,7 | 45,0 |
+| S.5, bis 16 kHz | 79,4 | 76,2 | 73,5 | | | | | | | |
+
+- S.75 liegt bis 8 kHz höchstens 0,17 Punkte neben der alten Note, bis 16 kHz höchstens 0,06 Punkte neben S.5.
+- Die Formen liegen je etwa 4 Punkte auseinander. Ob sich unter fast gleich guten Formen die Reihenfolge ändert, sagt
+  der Test nicht. Dafür braucht es eine neue Suche mit Bewertung bis 16 kHz.
+
+**Löser:** S.75 löst die Engine direkt mit LU, das ist ihre normale Wahl bei kleinen Netzen. S.5 braucht mit GMRES meist 35 bis
+43 Schritte, 67 bis 70 nur bei 500 Hz. Über 8 kHz steigt die Zahl nicht. Einmal von 93 blieb GMRES knapp über der Toleranz
+stehen (16 kHz, Rest 1,24e-5), die Engine rechnete diese Frequenz mit LU zu Ende. Das kostet Zeit, nicht Genauigkeit.
 
 ## Grenze: der Treiber
 
@@ -72,18 +95,6 @@ Gerechnet wird eine flache Scheibe mit 12,8 mm Radius. Ein echter Treiber schick
 Hals können sich ab etwa 7,9 kHz seitlich schwappende Wellen ausbreiten, ab 13,0 kHz die nächste Art und ab 16,3 kHz
 ringförmige (1,841, 3,054 und 3,832 mal c / 2πa). Das feinere Netz macht also die Rechnung genau, nicht die Annahme über den
 Treiber. Über etwa 8 kHz sind die Werte ein Vergleich zwischen Hörnern, keine Vorhersage für einen bestimmten Treiber.
-
-## Messliste für den Mac
-
-Erst nach der laufenden Kernel-Messung, nie neben einem anderen Metal-Lauf. Geschätzt zusammen unter 20 Minuten.
-
-| Nr. | Messung | Frage, Erfolg |
-|---|---|---|
-| 1 | `probe.py run ORDNER S.75 S.5 orig --backend metal`, dann gegen die CPU-Dateien | gleicher Druck bis 16 kHz? 0,05 / 0,1 / 0,5 dB |
-| 2 | dieselben Läufe: GMRES-Schritte, Restfehler, Ausweichen auf LU | wird der Löser über 8 kHz langsamer? |
-| 3 | `orig` mit 25 gegen S.75 mit 25 und 31 Frequenzen, warm, abwechselnd, je 3 Läufe | stimmen 13, 8 und 10 s? |
-| 4 | 10 Formen aus `ga_1` von gut bis schlecht auf S.75, bis 16 kHz | bleibt die Reihenfolge bis 8 kHz? Wer gewinnt bis 16 kHz? |
-| 5 | die 3 besten aus Nr. 4 auf S.5 | hält der Sieger? |
 
 ## Was danach zu ändern wäre
 
@@ -94,4 +105,5 @@ S.5-Netz als Endprüfung. Alte und neue Noten sind nicht vergleichbar, weil sie 
 
 - [netz-16khz/gradmesh.py](netz-16khz/gradmesh.py): Prototyp des abgestuften Netzes
 - [netz-16khz/probe.py](netz-16khz/probe.py): alle Netze, Rechnen und Vergleichen. Braucht `waveguide_opt` aus PR 1
+- [netz-16khz/mac.py](netz-16khz/mac.py): alle Mac-Messungen mit einem Befehl
 - Rohdaten (komplexer Druck, CPU-Zeiten): Projektordner `netz-16khz/rohdaten/`
