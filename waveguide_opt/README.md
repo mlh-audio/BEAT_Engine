@@ -116,6 +116,24 @@ es nur einen Vergleichslauf.
 - Vorhersage und Unsicherheit stehen auf der Platte, bevor die Form gerechnet wird. Anhalten (`PAUSE`), Abbruch und
   Fortsetzen gehen wie bei der Evolution. Mehr Formen: denselben Befehl mit größerem `--budget` wiederholen.
 
+### Übungsplatz mit runden Hörnern
+
+Prüft Änderungen am Finder an runden Hörnern. Aufbau, Regeln und Kontrollen:
+[RUNDE-UEBUNGSBANK.md](../docs/waveguide-opt/RUNDE-UEBUNGSBANK.md). Aus dem Repo-Ordner:
+
+```sh
+export PYTHONPATH="$PWD/src:$PWD"
+rb() { caffeinate -i ~/Desktop/boundary-lab/lab/.venv/bin/python -m waveguide_opt.round_bench "$@"; }
+R=~/Desktop/boundary-lab/lab/waveguide_opt/rund_1
+LAB=~/Desktop/boundary-lab/lab/axibem
+
+rb control $R --lab $LAB && rb series $R --lab $LAB
+```
+
+`control` misst die Zeit je Form und vergleicht mit doppelt so feinem Netz und mit der CPU; passt etwas nicht, startet
+`series` nicht. `series` rechnet den bisherigen Stand und die Versuche a bis c und wendet die Regeln selbst an.
+Ergebnis: `$R/ergebnis.json`. Nach einem Abbruch denselben Befehl noch einmal starten.
+
 ### Später: Vergleich mit dem Zufall
 
 ```sh
