@@ -22,11 +22,11 @@ Ist eine Regel verletzt, bleibt es bei 12.
 
 ## Ergebnis
 
-Beste Note nach allen Formen, echte Engine auf der CPU:
+Beste Note nach allen Formen, echte Engine auf der CPU. Unterschiede aus ungerundeten Noten:
 
 | Paar | 12 Muster | 24 Muster | Unterschied |
 |---|---|---|---|
-| A, Start 21 | 82,31 | 82,13 | -0,18 |
+| A, Start 21 | 82,31 | 82,13 | -0,19 |
 | A, Start 22 | 83,19 | 83,06 | -0,13 |
 | A, Start 23 | 83,11 | 82,87 | -0,24 |
 | A, Start 24 | 81,97 | 82,40 | +0,43 |
@@ -46,10 +46,15 @@ Beste Note nach allen Formen, echte Engine auf der CPU:
 
 ## Was das nicht zeigt
 
-- 24 Muster finden keine besseren Formen. In 6 von 8 Paaren sind sie gleichauf oder etwas schlechter; der größte Rückstand
-  (0,24) liegt unter dem Netzrauschen von rund 0,4 Punkten. Gewonnen ist nur eine ehrlichere Vorhersage.
-- Bei 88 % ist die Streuung immer noch etwas zu eng, erwartet wären rund 95 %.
-- Alle Suchen liefen auf grobem Netz. Auf dem feinen Mac-Netz gibt es mit 24 Mustern noch keine echte Suche, nur eine
-  Nachrechnung mit den vorhandenen Mac-Läufen: 88 bis 96 % statt 38 bis 60 % in ±2 Standardabweichungen.
+- 24 Muster finden keine besseren Formen. In 6 von 8 Paaren sind sie gleichauf oder etwas schlechter, höchstens um
+  0,24 Punkte. Gewonnen ist nur eine ehrlichere Vorhersage.
+- Die Cloud-Suchen allein belegen die bessere Streuung nur schwach: 5 der 7 zusätzlichen Treffer in A kommen aus
+  Startwert 23, und der Fehler ist nur bei 2 von 4 Startwerten kleiner. In B ändert sich nichts, 188 von 192 mit 12 wie mit
+  24 Mustern. Grobe Netze verdecken den Effekt.
+- Der starke Beleg ist die Nachrechnung der 3 Mac-Läufe auf feinem Netz: 88, 96 und 88 % statt 38 bis 60 % in
+  ±2 Standardabweichungen. Eine echte Suche mit 24 Mustern gibt es dort noch nicht.
+- Am Anfang einer Suche ist das Modell weiter zu sicher. Mit höchstens 24 gelernten Formen liegen 43 von 52 (A) und 30 von 39
+  (Mac, aus dem Review) im Bereich, danach 56 von 60 und 100 von 105.
+- Geprüft ist die Zahl 24 nur bis 8 kHz.
 - Ein mit 12 Mustern begonnener Laufordner wird ohne Warnung mit 24 fortgesetzt. Für Vergleiche einen neuen Ordner nehmen.
   Wie viele Muster galten, steht je Vorschlag in `proposals.jsonl` (`components`).
