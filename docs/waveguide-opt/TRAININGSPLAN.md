@@ -205,11 +205,13 @@ Nach dem Review am 22.12.2026 festgeschrieben, bevor einer der Läufe begonnen h
 - **Schritt 1, „85 % der Ergebnisse“:** Noten aller gelernten Vorschläge der drei Läufe zusammen, Streuung `sd_result`, wie
   `bericht` sie zählt.
 - **Schritt 2, „gleiches Ziel“:** Endnote des bisherigen Stands im selben Paar minus 0,5 Punkte. Versuch (d) entfällt: Er
-  spart Wartezeit, aber keine Formen, und kann die Regel deshalb kaum erfüllen ([Übungsplatz](RUNDE-UEBUNGSBANK.md), PR 10).
+  spart Wartezeit, aber keine Formen, und kann die Regel deshalb kaum erfüllen (`RUNDE-UEBUNGSBANK.md`, kommt mit PR 10).
 - **Schritt 3, „85 bis 99 % der Ergebnisse“:** gemeint ist die Breite, wie im Satz davor. Die Abdeckung der Note wird daneben
-  angegeben, entscheidet aber nicht.
+  angegeben, entscheidet aber nicht. Die Streuung der Breite kommt aus Ziehungen des Modells samt gelerntem Netzrauschen,
+  jede Ziehung wie eine gerechnete Form ausgewertet.
 - **Schritt 4, „dort“:** die erste Form der Suche, Startformen mitgezählt, deren gerechnete Note das Ziel erreicht. Das gilt auch
-  für A. Wer das Ziel nicht erreicht, zählt mit Budget + 1, also A 61, B 31, C 41. Gleichstand zählt als nicht gewonnen.
+  für A. Wer das Ziel nicht erreicht, hat das Paar nicht gewonnen, auch wenn A mehr Formen brauchte. Nur für den Median zählt
+  dann Budget + 1, also A 61, B 31, C 41. Gleichstand zählt als nicht gewonnen.
 - **Schritt 4, Start von B und C:** keine Zufallsformen, schon die erste Form ist ein Vorschlag des Modells. Der Startwert
   lost aus, welche zwei Drittel der Sammlung das Modell kennt (200 von 300, bei B danach gespiegelt), und steuert den Zufall
   der Suche. Sonst wären zwei Startwerte fast dieselbe Suche. Ganz unabhängig sind die 8 Paare trotzdem nicht, weil sich
