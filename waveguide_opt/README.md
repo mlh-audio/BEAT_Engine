@@ -125,6 +125,7 @@ wg compare $R/ga_? $R/zufall_?
   [../docs/waveguide-opt/ZWEITE-NOTE.md](../docs/waveguide-opt/ZWEITE-NOTE.md).
 - `netzrauschen ORDNER` misst, ab welchem Abstand zwei Formen nach der zweiten Note wirklich verschieden sind: 8 Formen auf
   1,5-mal feinerem Netz. Nach `check` starten, dessen feine Druckwerte (`fine/`) werden wiederverwendet.
+  Für andere, gleich gerechnete Läufe: `zweitnote LAUF --noise-from ORDNER`.
 - Was jeder Lauf festhält und warum: [../docs/waveguide-opt/DOKUMENTATION.md](../docs/waveguide-opt/DOKUMENTATION.md). Alle
   Läufe stehen in `$R/versuchsbuch.md`.
 

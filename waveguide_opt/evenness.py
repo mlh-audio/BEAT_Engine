@@ -24,9 +24,11 @@ DIAGONAL = range(0, 61, 10)  # reported, not ranked
 WINDOW = (0, 10, 10, 20, 20, 30, 30)  # both sides of the axis
 FLOOR_DB = -20.0
 NOISE_APART = 0.1
+NOISE_SHAPES = 8
+NOISE_T = 2.365  # two-sided 95 % of the t distribution with NOISE_SHAPES - 1 degrees of freedom
 WIDTH_TOLERANCE_DEG = 10.0
-# Largest change of six shapes between mesh scale 3.0 and 1.8, rounded up. Used until `netzrauschen` has measured a run.
-NOISE_DB = {"unevenness_db": 0.05, "total_db": 0.15}
+# From eight distinct shapes at mesh scale 3.0 and 2.0. Used until `netzrauschen` has measured a run.
+NOISE_DB = {"unevenness_db": 0.17, "total_db": 0.15}
 # Two of the three directivity limits of ITU-R BS.1116-3 (its directivity index is not checked), meant for studio monitors: reported, never a reason to reject a 90 degree horn.
 MONITOR_LIMITS_DB = {10: 3.0, 30: 4.0}
 
@@ -122,7 +124,7 @@ def judge_run(folder, angles_deg) -> tuple[dict, list[dict], list[dict], int]:
     return setup, kept, results, skipped
 
 
-def noise_shapes(folder, angles_deg, count: int = 8) -> list[str]:
+def noise_shapes(folder, angles_deg) -> list[str]:
     """Keys of the shapes to solve again: in turn the next best by first score, unevenness and total.
 
     A search ends with many copies of its winner, which all change alike and would hide the noise. So each shape has
@@ -138,20 +140,24 @@ def noise_shapes(folder, angles_deg, count: int = 8) -> list[str]:
     chosen: dict[str, np.ndarray] = {}
     for i in queue:
         place = (np.array(list(kept[i]["shape"].values())) - LOWER) / (UPPER - LOWER)
-        if len(chosen) < count and all(np.linalg.norm(place - other) >= NOISE_APART for other in chosen.values()):
+        if len(chosen) < NOISE_SHAPES and all(
+            np.linalg.norm(place - other) >= NOISE_APART for other in chosen.values()
+        ):
             chosen[kept[i]["key"]] = place
+    if len(chosen) < NOISE_SHAPES:
+        raise SystemExit(f"Only {len(chosen)} distinct shapes in {folder}, the limits need {NOISE_SHAPES}.")
     return list(chosen)
 
 
 def noise_limits(folder, angles_deg, keys: list[str], refine: float) -> dict:
-    """Limit for ties per measure: 2 * sqrt(2) * standard deviation of the change on the finer mesh, rounded up.
+    """Limit for ties per measure: 2.365 * sqrt(2) * standard deviation of the change on the finer mesh, rounded up.
 
     A shift that all shapes share does not change their order, so it does not count. The difference of two shapes
-    scatters sqrt(2) times as much as one shape, and two standard deviations cover about 95 %.
+    scatters sqrt(2) times as much as one shape. 2.365 instead of 1.96 covers 95 % although eight shapes only estimate the deviation.
     The rule was written down before any shape of a Mac run was judged with it.
     """
-    if len(keys) < 5:
-        raise ValueError("The limits need at least five shapes.")
+    if len(keys) != NOISE_SHAPES:
+        raise ValueError(f"The limits need exactly {NOISE_SHAPES} shapes.")
     folder = Path(folder)
     setup, _, _ = read_run(folder)
 
@@ -163,11 +169,20 @@ def noise_limits(folder, angles_deg, keys: list[str], refine: float) -> dict:
     result = {"refine": refine, "keys": keys, "limits_db": {}, "changes_db": {}}
     for measure in NOISE_DB:
         change = np.array([fine[measure] - coarse[measure] for coarse, fine in pairs])
-        limit = 2 * np.sqrt(2) * change.std(ddof=1)
+        limit = NOISE_T * np.sqrt(2) * change.std(ddof=1)
         result["limits_db"][measure] = float(np.ceil(limit * 100 - 1e-9) / 100)
         result["changes_db"][measure] = change.tolist()
     (folder / "netzrauschen.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     return result
+
+
+def require_same_mesh_noise(setup: dict, noise_folder) -> None:
+    """Limits hold only for runs solved alike."""
+    other = json.loads((Path(noise_folder) / "setup.json").read_text())
+    keys = ("mesh_scale", "frequencies_hz", "backend", "engine_id", "model")
+    changed = [k for k in keys if setup.get(k) != other.get(k)]
+    if changed:
+        raise SystemExit(f"The limits of {noise_folder} do not fit this run: {', '.join(changed)} differ.")
 
 
 def write(folder, angles_deg, top: int = 5, noise_folder=None) -> str:
@@ -178,6 +193,8 @@ def write(folder, angles_deg, top: int = 5, noise_folder=None) -> str:
     measured = Path(noise_folder or folder) / "netzrauschen.json"
     if noise_folder and not measured.exists():
         raise SystemExit(f"{measured} is missing; run `netzrauschen` there first.")
+    if noise_folder:
+        require_same_mesh_noise(setup, noise_folder)
     limits = json.loads(measured.read_text())["limits_db"] if measured.exists() else NOISE_DB
     source = (
         f"gemessen mit `netzrauschen` in {measured.parent.name}" if measured.exists() else "vom groben Netz, vorläufig"

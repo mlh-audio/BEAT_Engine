@@ -24,10 +24,10 @@ senkrecht nur 10 Grad. Pegel unter -20 dB zählen als -20 dB. Diese Wahlen beweg
 nach beidem bei -15 dB auf Platz 53, ohne die 80-Grad-Richtung auf 46, mit Bezug Achse auf 171. Bei -25 und -30 dB bleibt er
 Erster.
 
-**Netzrauschen:** Bei 6 Formen (Netzfaktor 1,8 statt 3,0, Rechnung des Reviews) änderte sich die Unruhe um höchstens 0,04 dB
-und „beides“ um höchstens 0,13 dB; dabei überholte Platz 3 den Ersten. Formen bis 0,05 dB (Unruhe) oder 0,15 dB (beides)
-hinter dem Besten gelten deshalb als gleichwertig (=). Diese Werte sind vorläufig und gelten nur, bis `netzrauschen` die
-Grenze für einen Lauf gemessen hat.
+**Netzrauschen:** Bis `netzrauschen` die Grenze eines Laufs gemessen hat, gelten Formen bis 0,17 dB (Unruhe) oder 0,15 dB
+(beides) hinter dem Besten als gleichwertig (=). Die Werte stammen aus dem Review: 8 klar verschiedene Formen, Netzfaktor 2,0
+statt 3,0, ergaben nach der Regel unten 0,17 und 0,14 dB. Eine erste Schätzung von 0,05 dB für die Unruhe war zu klein, ihre
+sechs Formen waren sich zu ähnlich.
 
 **Regel für die Grenze** (festgelegt am 22.12.2026, bevor eine Form vom Mac mit der zweiten Note bewertet war;
 `noise_shapes` und `noise_limits`):
@@ -35,15 +35,20 @@ Grenze für einen Lauf gemessen hat.
 1. Auswahl: 8 Formen. Zuerst die Plätze 1 bis 3 der alten Note, dann reihum die nächsten Plätze nach alter Note, Unruhe und
    beidem. Eine Form zählt nur, wenn sie sich klar von den schon gewählten unterscheidet (Abstand 0,1 im auf 0 bis 1
    gestreckten Suchraum). Sonst bestünde die Auswahl aus Kopien des Siegers, die sich alle gleich ändern.
+   Findet sich keine achte Form, bricht der Befehl ab.
 2. Messung: jede Form auf 1,5-mal feinerem Netz, gleiche Frequenzen. Was `check` schon gerechnet hat, wird aus `fine/`
    übernommen.
-3. Rechnung: Änderung fein minus grob je Form, davon die Standardabweichung s (mit n - 1). Grenze = 2 x Wurzel 2 x s,
-   aufgerundet auf 0,01 dB, getrennt für Unruhe und beides. Wurzel 2, weil zwei Formen verglichen werden; 2, weil das bei
-   normalverteiltem Rauschen etwa 95 % abdeckt. Eine Verschiebung, die alle Formen gleich trifft, zählt nicht.
-4. Das Ergebnis gilt, wie es herauskommt. Weder Formen noch Faktor werden danach geändert.
+3. Rechnung: Änderung fein minus grob je Form, davon die Standardabweichung s (mit n - 1). Grenze = 2,365 x Wurzel 2 x s,
+   aufgerundet auf 0,01 dB, getrennt für Unruhe und beides. Wurzel 2, weil zwei Formen verglichen werden; 2,365
+   ist der t-Wert für 95 % bei 8 Formen und normalverteiltem Rauschen. Eine Verschiebung, die alle Formen gleich trifft, zählt nicht.
+4. Auf Rat des Reviews wurde der Faktor vor der Messung von 2 auf 2,365 geändert; 2 deckt bei 8 Formen nur rund 91 % ab.
+   Ab jetzt steht die Regel fest. Das Ergebnis gilt, wie es herauskommt. Weder Formen noch Faktor werden danach geändert.
 
-Grenzen der Regel: 8 Formen schätzen s nur grob, und auch das feinere Netz hat noch einen Fehler. Sie gilt für das Netz und die
-Frequenzen des Laufs, an dem sie gemessen ist. Für gleich gerechnete Läufe übernimmt `zweitnote LAUF --noise-from ORDNER` sie.
+Grenzen der Regel: Die 95 % gelten für ein einzelnes, vorher festgelegtes Paar, verglichen wird aber mit dem Besten von vielen.
+Auch das feinere Netz hat noch einen Fehler. Am groben Netz änderte sich s bis Netzfaktor 1,33 nur um den Faktor 1,15 (Unruhe)
+und 0,95 (beides), für das Mac-Netz ist das nicht nachgewiesen. Die Grenze gilt nur für den Lauf, an dem sie gemessen ist.
+`zweitnote LAUF --noise-from ORDNER` übernimmt sie für andere Läufe und bricht ab, wenn Netz, Frequenzen, Backend, Engine oder
+Modell nicht übereinstimmen.
 
 **Drift ist kein belegtes Gütezeichen.** Bei den 970 Formen mit passendem Winkel macht sie im Median 86 % der Quadratsumme von
 „beides“ aus. Sie zählt nur, wenn ein überall gleicher Winkel verlangt ist, zum Beispiel für PA. BS.1116-3 verlangt sogar eine
@@ -68,6 +73,7 @@ geführte gegen ungeführte Abstrahlung):
 Das belegt nicht, dass die zweite Note besser ist als die alte. Es prüft Bauarten, keine Hörurteile. Der Bezug auf den
 Mittelwert muss sich an neuen Daten bestätigen.
 
-**An den 1051 Formen:** 970 treffen den Winkel. Der alte Sieger liegt nach Unruhe auf Platz 201 (0,35 dB, bester Wert 0,29 dB),
-knapp außerhalb des Rauschens. Nach beidem liegt er auf Platz 157 (0,98 gegen 0,84 dB) und gilt damit als gleichwertig mit dem
-Besten, wie 180 weitere Formen.
+**An den 1051 Formen:** 970 treffen den Winkel. Der alte Sieger liegt nach Unruhe auf Platz 201 (0,35 dB, bester Wert 0,29 dB)
+und nach beidem auf Platz 157 (0,98 gegen 0,84 dB). Beides liegt innerhalb der vorläufigen Grenzen, er gilt also als
+gleichwertig mit dem Besten. Das gilt nach Unruhe für 610 der 970 Formen, nach beidem für 181: Auf dem groben Netz trennt die
+Unruhe die meisten Formen nicht.

@@ -218,7 +218,7 @@ def mesh_noise(args) -> None:
 
     setup, records = load(args.folder)
     require_same_code(setup)
-    chosen = noise_shapes(args.folder, ANGLES_DEG, args.shapes)
+    chosen = noise_shapes(args.folder, ANGLES_DEG)
     records = {r["key"]: r for r in records}
     missing = []
     for key in chosen:
@@ -383,7 +383,6 @@ def main(argv=None) -> None:
     sub.set_defaults(run=lambda a: print(second_score(a)))
     sub = commands.add_parser("netzrauschen", parents=[solving], help="limits for ties of the second score")
     sub.add_argument("folder", type=Path)
-    sub.add_argument("--shapes", type=int, default=8)
     sub.add_argument("--refine", type=float, default=1.5)
     sub.set_defaults(run=mesh_noise)
     sub = commands.add_parser("report")
