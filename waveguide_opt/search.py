@@ -15,7 +15,8 @@ import numpy as np
 
 from .engine import ANGLES_DEG
 from .geometry import LOWER, NAMES, UPPER, MeshSize, Shape, build_mesh, margin, mesh_quality, model_identity
-from .scoring import Target, score, scoring_identity
+from .scoring import Target, scoring_identity
+from .steady import score, steady_identity
 
 INFEASIBLE_COST = 1000.0
 MAX_TRIES = 3  # per shape, each with a fresh engine
@@ -55,7 +56,7 @@ class Setup:
 
     def describe(self) -> dict:
         """Written to `setup.json`; a folder is only continued, and runs only compared, when equal."""
-        identity = {"model": model_identity(), "scoring": scoring_identity()}
+        identity = {"model": model_identity(), "scoring": scoring_identity() + steady_identity(self.target)}
         bounds = {"lower": LOWER.tolist(), "upper": UPPER.tolist()}
         return json.loads(json.dumps({**asdict(self), **identity, "bounds": bounds}))
 

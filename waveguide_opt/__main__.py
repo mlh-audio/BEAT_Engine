@@ -17,8 +17,9 @@ import numpy as np
 from .engine import ANGLES_DEG
 from .geometry import NAMES, Mesh, MeshSize, Shape, build_mesh, model_identity, write_msh
 from .journal import session, write_logbook
-from .scoring import Target, level_difference, score, scoring_identity
+from .scoring import Target, level_difference, scoring_identity
 from .search import Setup, SolveError, Study, run_genetic, run_random, sixth_octaves
+from .steady import score, steady, stored_target
 
 
 @contextlib.contextmanager
@@ -84,7 +85,8 @@ def search(args) -> None:
         while True:  # ends: every failure is counted, see Study._fail
             try:
                 # Again on every start: a fresh engine loads the files as they are now.
-                setup = Setup(frequencies(args), args.mesh_scale, Target(), args.backend, engine_identity())
+                target = steady(Target()) if args.score == "steady" else Target()
+                setup = Setup(frequencies(args), args.mesh_scale, target, args.backend, engine_identity())
                 with open_engine(args) as engine:
                     study = Study(args.folder, setup, engine.solve)
                     run_search(args, study)
@@ -156,6 +158,8 @@ def write_report(folder, top: int = 5) -> str:
         "Hinten dB",
         "Diagonale Grad",
     ]
+    if "jumps" in ranked[0]["score"]["parts"]:
+        head.insert(head.index("Tiefe"), "Sprünge")
     lines = [f"# {Path(folder).name}: {len(records)} Formen", "", "| " + " | ".join(head) + " |"]
     lines.append("|" + "---:|" * len(head))
     for rank, record in enumerate(ranked[:top], 1):
@@ -247,7 +251,7 @@ def check(args) -> None:
             shape = Shape(**record["shape"])
             fine, pressure = solve_fine(engine, args.folder, setup, record, args.refine)
             coarse = np.load(Path(args.folder) / "pressure" / f"{record['key']}.npz")["pressure"]
-            result = score(pressure, setup["frequencies_hz"], ANGLES_DEG, Target(**setup["target"]))
+            result = score(pressure, setup["frequencies_hz"], ANGLES_DEG, stored_target(setup["target"]))
             difference = level_difference(coarse, pressure)
             rows.append({"rank": rank, "key": record["key"], "score": record["score"]["total"]})
             rows[-1] |= {"fine_score": result["total"], "difference": difference, "fine_nodes": len(fine.points)}
@@ -356,6 +360,8 @@ def main(argv=None) -> None:
         sub.add_argument("--budget", type=int, default=budget, help="simulated shapes")
         sub.add_argument("--seed", type=int, default=1)
         sub.add_argument("--mesh-scale", type=float, default=1.0, help="2 = edges twice as long, tests only")
+        text = "steady: also the diagonal angle and jumps of the angle, see steady.py"
+        sub.add_argument("--score", default="standard", choices=("standard", "steady"), help=text)
         sub.add_argument("--pause", type=float, default=10.0, help="seconds before a restart after a failed solve")
         if name == "ga":
             sub.add_argument("--population", type=int, default=30)

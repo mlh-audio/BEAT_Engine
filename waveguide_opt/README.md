@@ -149,6 +149,12 @@ wg compare $R/ga_? $R/zufall_?
 
 Nicht geprüft: Metal, das feine Netz über alle 25 Frequenzen und die echte Zeit je Form.
 
+## Abschaltbare zweite Suchnote
+
+`--score steady` bei `model`, `ga` und `random` sucht mit einer Note, die auch den Winkel der Diagonale zählt und Sprünge des Winkels
+über die Tonhöhe abzieht (`steady.py`). Ohne die Angabe gilt die bisherige Note, auch für alte Laufordner. Ein Ordner gehört immer zu
+einer Note, Punkte beider Noten sind nicht vergleichbar. Noch im Test: [Vorschlag](../docs/waveguide-opt/suchnote/README.md).
+
 ## Grenzen
 
 Flache Scheibe als Treiber, keine Öffnungen und Kammern, nur bis 8 kHz. Die Scheibe ist als 24-Eck 0,1 dB zu klein, bei allen
