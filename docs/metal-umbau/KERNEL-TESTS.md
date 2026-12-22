@@ -50,6 +50,25 @@ Noch zu klären, bevor MSL übernommen wird:
 - Einbau: Übersetzung beim Start oder fertige `.metallib`, dazu interne Funktionen von Metal.jl (Tabelle im Entwurf).
 - Zusammenspiel mit einem neuen Block-Layout. Beides ändert denselben Kernel und sollte zusammen geplant werden.
 
+## Block-Layout mit Sammel-Kernels
+
+Skripte: [entwurf-block-layout/](entwurf-block-layout/). `make_copy.py` erzeugt eine Kopie der Engine, in der die 24
+Werte von je 1, 8 oder 32 Nachbarpaaren beieinander liegen. `layout.jl` misst die ganze Assemblierung. Alle Stufen in
+`MESSWERTE.md` auf Branch `h0-messen`.
+
+| 4 kHz, beste Gruppengröße | viertel (1) | druckhorn (8) | voll (32) |
+|---|---:|---:|---:|
+| Paar-Kernel | 1,12× | 1,08× | 1,14× |
+| `fused_lhs` | 0,93× | 0,93× | 0,99× |
+| `fused_rhs` | 1,17× | 0,98× | 1,00× |
+| **ganze Assemblierung** | **1,09×** | **1,02×** | **1,05×** |
+| ganzer Sweep | 1,09×, gemessen | höchstens 1,02×, gerechnet | höchstens 1,05×, gerechnet |
+
+- Matrix, rechte Seite und Druck (viertel) sind bitgleich.
+- Die Sammel-Kernels gewinnen insgesamt nichts. Der reine Speichertest aus H0 (2 bis 3,5×) hat zu viel versprochen.
+- Beim Druckhorn wartet der Sweep auf die CPU-Lösung, dort bleibt von den 2 % vermutlich fast nichts.
+- Voll: Der vorhandene Schalter `BLAB_METAL_ATOMIC_TILE=32x8` bringt allein schon so viel, zusammen wird es nicht mehr.
+
 ## Änderungen an den Testdateien
 
 In `pair_kernel.metal` hieß eine Variable `vertex`, das ist in MSL ein Schlüsselwort. Sie heißt jetzt `corner`. Das

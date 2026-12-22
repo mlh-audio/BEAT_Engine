@@ -37,7 +37,11 @@ def replace(file, old, new):
 pair = "test_position + element_count * (trial_local - Int32(1))"
 replace("BeatEngineMetalFusedKernels.jl", f"base = {pair}\n", compact("base", pair))
 replace("BeatEngineMetalBurtonMiller.jl", f"pair = {pair}\n", compact("pair", pair))
-replace("BeatEngineMetalBurtonMiller.jl", "pair = test_position + column_base\n", compact("pair", "test_position + column_base"))
+replace(
+    "BeatEngineMetalBurtonMiller.jl",
+    "pair = test_position + column_base\n",
+    compact("pair", "test_position + column_base"),
+)
 allocation = "_METAL_FUSED_COMPONENTS * length(device_cache.element_indices) * tables.chunk_size"
 padded = f"_METAL_FUSED_COMPONENTS * (length(device_cache.element_indices) * tables.chunk_size + {group})"
 replace("BeatEngineMetalBurtonMiller.jl", allocation, padded)
