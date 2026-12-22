@@ -10,7 +10,7 @@ den Fork, ohne dass eine Rechnung scheitert, wenn er nicht läuft?
 ## Messwerte
 
 Aus dem Versuch mit Kopien der Engine (Branch `kernel-tests`, Commit `4688135`, `KERNEL-TESTS.md`), 40 Frequenzen, Median.
-**Der hier eingebaute Stand ist noch nicht gemessen**, siehe Prüfliste.
+Der eingebaute Stand ist darunter gemessen.
 
 | Fall | Original | MSL | Gewinn | größte Abweichung bis -40 dB |
 |---|---:|---:|---:|---:|
@@ -18,11 +18,27 @@ Aus dem Versuch mit Kopien der Engine (Branch `kernel-tests`, Commit `4688135`, 
 | voll | 172,8 s | 160,4 s | 1,08× | 0,0003 dB |
 | druckhorn | 229,7 s | 228,0 s | keiner | 0,0006 dB |
 
+### Eingebauter Stand auf dem M1 Max
+
+Commit `6a910c5`, 22.12.2026, `mac-pruefung-003.sh`, je 3 Läufe abwechselnd, Shader gegen Julia-Kernel im selben Stand.
+
+| Messung | Julia-Kernel | Shader | Ergebnis |
+|---|---:|---:|---|
+| Formenfinder, je Form (5 warme Formen) | 12,96 s (12,60 bis 13,34) | 10,89 s (10,56 bis 11,30) | **1,19×** |
+| davon Assemblierung | 11,53 s | 9,25 s | 1,25× |
+| Formenfinder, erste Form | 17,57 s | 15,71 s | 1,12× |
+| Start und erste Anfrage, neuer Prozess | 19,97 s | 19,64 s | gleich |
+
+- Übersetzung des Shaders: 0,20 s beim ersten Mal, danach 0,14 s je Prozess.
+- Noten der 6 Formen: höchstens 0,00001 Punkte Unterschied.
+- Alle 14 Prüfschritte bestanden. Shader gegen Julia-Kernel, größte relative Abweichung (06c75f9, Engine gleich): Matrix
+  3,4e-7, rechte Seite 2,8e-7, Druck 3,8e-6.
+
 ## Optionen
 
 - **Übersetzen beim ersten Gebrauch** (gewählt): Der Text liegt in `BeatEngineMetalPairShader.metal`, macOS übersetzt ihn
-  einmal je Prozess und Dreiecksregel. Kein Xcode nötig, passt immer zum installierten macOS. Kostet Startzeit, noch zu
-  messen.
+  einmal je Prozess und Dreiecksregel. Kein Xcode nötig, passt immer zum installierten macOS. Kostet 0,14 bis 0,20 s je
+  Prozess.
 - **Fertige `.metallib`:** spart einen Teil der Startzeit, braucht aber Xcode zum Bauen, eine Binärdatei im Repo und je
   Regel eine Variante. Erst sinnvoll, wenn die Startzeit stört.
 
