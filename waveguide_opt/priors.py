@@ -397,6 +397,7 @@ def main(argv=None) -> None:
     sub.add_argument("--frequencies", type=float, nargs="+", help="Hz; default 31 from 500 to 16000")
     sub.add_argument("--mesh-scale", type=float, default=1.0, help="2 = edges twice as long, tests only")
     sub.add_argument("--budgets", type=int, nargs=3, metavar=("A", "B", "C"), help="tests only")
+    sub.set_defaults(pair=False)  # `open_engine` asks for it; the comparison has the Mac to itself
     args = parser.parse_args(argv)
     if args.command == "round":
         with single_run("metal" if args.backend == "mlx" else "cpu"):
