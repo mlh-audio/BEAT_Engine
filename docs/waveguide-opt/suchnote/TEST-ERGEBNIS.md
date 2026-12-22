@@ -26,12 +26,12 @@ Für alle Ziele zusammen:
 
 | Nr. | Prüfung | Ergebnis | bestanden |
 |---|---|---|---|
-| 1 | alte Note unverändert | `scoring.py` dateigleich; 3628 gespeicherte Noten gleich bis 1e-14; alle 35 Ordner mit heutigem Geometrie-Stand fortsetzbar; alle 49 Ordner lehnen die andere Note ab | ja |
+| 1 | alte Note unverändert | `scoring.py` dateigleich; 3628 gespeicherte Noten gleich bis 1e-14; alle 35 Ordner mit gleichem Geometrie-Stand fortsetzbar (Stand ef83ffc, vor dem 16-kHz-Netz); alle 49 Ordner lehnen die andere Note ab | ja |
 | 2 | B-Note der neuen Sieger | in 14 von 14 Paaren höchstens 0,5 schlechter, Median +3,5 | ja |
 | 3 | Anteil in ± 2 Standardabweichungen, je 672 Vorhersagen | alt 93,0 %, neu 94,6 % | ja |
 
 14 ältere Ordner, darunter `B24_1` bis `B24_4`, tragen einen früheren Stand der Geometrie und lassen sich seither ohnehin nicht fortsetzen,
-unabhängig von dieser Änderung. Die 12 Startformen geben dort und in allen anderen Paaren genau dieselben Druckwerte.
+unabhängig von dieser Änderung. Seit dem 16-kHz-Netz (PR 11) gilt das für alle alten Ordner. Die 12 Startformen geben dort und in allen anderen Paaren genau dieselben Druckwerte.
 
 ## Was sich bei 90 x 90 ändert
 
@@ -50,7 +50,7 @@ Sieger auf dem feineren Netz, Bereiche ab 1 kHz waagerecht / senkrecht / diagona
 
 ## Warum enge Ziele durchfallen
 
-Kein Horn bis 160 mm Tiefe hält senkrecht 40 oder 60 Grad auch bei tiefen Tönen. Die alte Suche trifft das Ziel oben und geht unten weit
+Keines der gefundenen Hörner (bis 160 mm tief) hält senkrecht 40 oder 60 Grad auch bei tiefen Tönen. Die alte Suche trifft das Ziel oben und geht unten weit
 auf, das ist ein Sprung. Die neue Suche vermeidet den Abzug, indem sie überall zu breit bleibt: bei 60 x 40 ab 4 kHz rund 78 x 75 Grad. Das
 Horn ist ruhiger, verfehlt aber die Aufgabe. Eine andere Fassung für enge Ziele bräuchte neue, vorher festgelegte Regeln.
 
@@ -60,5 +60,7 @@ Horn ist ruhiger, verfehlt aber die Aufgabe. Eine andere Fassung für enge Ziele
   nicht geprüft, auch nicht auf dem Mac-Netz.
 - Regel 4 misst, was die neue Note belohnt. Dass die Diagonale besser wird, zeigt also, dass die Suche tut, was sie soll, nicht dass
   das Horn insgesamt besser ist. Zum Klang sagt der Test nichts.
+- Gegenprobe des zweiten Claude, 8 Sieger auf einem anderen, feineren Netz: Diagonale im Median 1,55 Grad genauer, bis 16 kHz
+  1,06 Grad. Nur ein Hinweis, denn gesucht wurde bis 8 kHz.
 
 Alle Läufe und Skripte: `/mnt/project-files/suchnote/test/`.

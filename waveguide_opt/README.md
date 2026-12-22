@@ -205,6 +205,10 @@ einer Note, Punkte beider Noten sind nicht vergleichbar. Nur für 90 x 90
 bestanden, bei engeren Zielen werden die Hörner zu breit, bis 16 kHz ungeprüft:
 [Ergebnis](../docs/waveguide-opt/suchnote/TEST-ERGEBNIS.md).
 
+- `rescore` und `vergleich.py` rechnen auch bei solchen Ordnern mit der bisherigen Note. Der Hinweis im Bericht, wo die meisten Punkte
+  fehlen, übergeht die Sprünge.
+- Während eines Laufs `steady.py` nicht ändern, auch nicht den Kopftext. Sonst lässt er sich nicht fortsetzen.
+
 ## Grenzen
 
 Flache Scheibe als Treiber, keine Öffnungen und Kammern. Über etwa 8 kHz vergleichen die Werte Hörner, sie sagen keinen
