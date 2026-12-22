@@ -152,13 +152,15 @@ def _candidates(best: np.ndarray, known: np.ndarray, avoid: np.ndarray, rng, cou
 def propose(units, levels, totals, frequencies_hz, target: Target, rng, avoid=(), theta=None) -> dict:
     """The next shape to solve, with the prediction it was chosen for."""
     model = CurveModel(units, levels, theta)
-    best = float(np.max(totals))
 
     def scores(latent):
         flat = model.levels(latent.reshape(-1, latent.shape[-1]))
         total, parts = batch_scores(flat, frequencies_hz, ANGLES_DEG, target)
         return total.reshape(latent.shape[:-1]), parts
 
+    # The model smooths mesh noise away, so it may promise more than was ever solved at the very same place.
+    # An improvement has to beat this promise too, otherwise the search would never leave that place.
+    best = float(max(np.max(totals), scores(model.latent(units)[0])[0].max()))
     pool = _candidates(units[int(np.argmax(totals))], units, np.reshape(avoid, (-1, len(LOWER))), rng)
     mean, sd = model.latent(pool)
     expected = scores(mean)[0]
@@ -184,7 +186,8 @@ def propose(units, levels, totals, frequencies_hz, target: Target, rng, avoid=()
         "unit": pool[chosen],
         "record": {
             "trained_on": len(units),
-            "best_so_far": best,
+            "best_so_far": float(np.max(totals)),
+            "to_beat": best,
             "reason": reason,
             "predicted": {
                 "total": float(total.mean()),

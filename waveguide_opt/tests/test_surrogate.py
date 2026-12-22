@@ -118,6 +118,26 @@ def test_search_looks_elsewhere_once_no_improvement_is_expected(tmp_path):
             assert distance > ELSEWHERE
 
 
+class RoughEngine(FakeEngine):
+    """Every mesh shifts the curves a little, as the real engine does from shape to shape."""
+
+    def solve(self, mesh, frequencies_hz):
+        pressure, info = super().solve(mesh, frequencies_hz)
+        rng = np.random.default_rng(int(1e6 * np.abs(mesh.points).sum()) % 2**32)
+        wave = np.cos(np.radians(ANGLES_DEG) * 8 + rng.uniform(0, 6, (*pressure.shape[:2], 1)))
+        return pressure * 10 ** (0.7 * wave / 20), info
+
+
+def test_mesh_noise_does_not_keep_the_search_at_one_spot(tmp_path):
+    """In a real run the smooth model promised 0.3 points more at the same spot for 15 solves in a row."""
+    study = Study(tmp_path, SETUP, RoughEngine().solve)
+    run_model(study, 40, 1, initial=10, report=quiet)
+    learned = proposals(tmp_path)[10:]
+    places = np.array([list(p["shape"].values()) for p in learned]) / (UPPER - LOWER)
+    crowded = [np.abs(places[:i] - places[i]).max(axis=1).min() < 0.05 for i in range(1, len(places))]
+    assert np.mean(crowded) < 0.4
+
+
 def test_shape_that_cannot_be_solved_is_skipped_and_its_surroundings_avoided(tmp_path):
     first = Study(tmp_path / "first", SETUP, FakeEngine().solve)
     run_model(first, 11, 1, initial=10, report=quiet)
