@@ -12,7 +12,14 @@ from beat_engine import EngineWorker, engine_paths
 
 DISTANCE_M = 3.0
 ANGLES_DEG = np.arange(0.0, 180.0 + 1e-9, 2.5)
-PLANES = {"horizontal": 0.0, "vertical": 90.0, "diagonal": 45.0}
+# Azimuths in degrees. The score reads the first three; the others are stored for later criteria.
+PLANES = {"horizontal": 0.0, "vertical": 90.0, "diagonal": 45.0, "15": 15.0, "30": 30.0, "60": 60.0, "75": 75.0}
+SCORED_PLANES = 3
+
+
+def scored(pressure: np.ndarray) -> np.ndarray:
+    """The planes the score is made of. Runs stored before 22 December 2026, 16:00 UTC, hold only these."""
+    return pressure[:, :SCORED_PLANES]
 
 
 def observation_points() -> np.ndarray:

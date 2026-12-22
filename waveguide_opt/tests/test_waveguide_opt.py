@@ -2,6 +2,7 @@
 
 import json
 import threading
+from dataclasses import astuple
 
 import numpy as np
 import pytest
@@ -11,7 +12,7 @@ from waveguide_opt import geometry, journal, search
 from waveguide_opt.__main__ import compare, load, read_msh, rescore, write_report
 from waveguide_opt.bericht import influence
 from waveguide_opt.bericht import write as write_readable
-from waveguide_opt.engine import ANGLES_DEG, PLANES, Engine, build_request, observation_points
+from waveguide_opt.engine import ANGLES_DEG, PLANES, SCORED_PLANES, Engine, build_request, observation_points, scored
 from waveguide_opt.geometry import (
     HALF_WIDTH,
     LOWER,
@@ -40,7 +41,7 @@ def linear_beam(half_angle, slope=0.2):
 
 
 def pressure_of(levels):
-    return 10 ** (np.broadcast_to(levels, (len(FREQUENCIES), len(PLANES), len(ANGLES_DEG))) / 20) + 0j
+    return 10 ** (np.broadcast_to(levels, (len(FREQUENCIES), SCORED_PLANES, len(ANGLES_DEG))) / 20) + 0j
 
 
 def test_wall_starts_at_throat_and_honours_both_angles():
@@ -59,7 +60,21 @@ def test_random_meshes_are_closed_and_well_shaped(seed, scale):
         assert quality["open_edges"] == quality["overused_edges"] == 0
         assert quality["consistent_orientation"]
         assert quality["min_angle_deg"] > 12
-        assert quality["max_edge_mm"] < 2 * MeshSize().box * scale
+        assert quality["max_edge_mm"] < 2 * MeshSize().scaled(scale).rear
+
+
+def test_mesh_is_fine_in_the_horn_and_coarse_only_far_from_it():
+    """Edges of mesh S.75 in docs/waveguide-opt/NETZ-16KHZ.md, and of S.5 for `check`."""
+    assert MeshSize() == MeshSize(2.4, 4.95, 6.0, 14.0)
+    assert astuple(MeshSize().scaled(1 / 1.5)) == pytest.approx((1.6, 3.3, 4.0, 14.0))
+    mesh = build_mesh(TYPICAL)
+    p = mesh.points[mesh.triangles]
+    longest = np.linalg.norm(p - np.roll(p, 1, axis=1), axis=2).max(axis=1)
+    depth = -p[:, :, 2].min(axis=1)
+    outside = np.isclose(p[:, :, :2].max(axis=2).min(axis=1), HALF_WIDTH) | (depth > 339)
+    assert longest[~outside].max() < 2 * MeshSize().box
+    assert longest[outside & (depth < 10)].max() < 2 * MeshSize().box
+    assert 5000 < len(mesh.triangles) < 6000
 
 
 def test_mesh_volume_source_area_and_normals():
@@ -67,8 +82,8 @@ def test_mesh_volume_source_area_and_normals():
     p = mesh.points[mesh.triangles]
     normal = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]) / 2
     source = mesh.tags == 2
-    # The disc is an inscribed 24-gon: 1.1 % (0.1 dB) small, but identical for every shape.
-    assert normal[source].sum(axis=0)[2] == pytest.approx(3 * THROAT_RADIUS**2 * np.sin(np.pi / 12), rel=1e-4)
+    # The disc is an inscribed 32-gon: 0.6 % (0.06 dB) small, but identical for every shape.
+    assert normal[source].sum(axis=0)[2] == pytest.approx(4 * THROAT_RADIUS**2 * np.sin(np.pi / 16), rel=1e-4)
     assert np.all(normal[source][:, 2] > 0)
     # Divergence theorem: enclosure minus waveguide, independently integrated.
     z = np.linspace(0, TYPICAL.depth, 4001)
@@ -96,9 +111,11 @@ def test_msh_round_trip(tmp_path):
 
 def test_request_and_observation_points():
     points = observation_points().reshape(len(PLANES), len(ANGLES_DEG), 3)
-    assert points[:, 0] == pytest.approx(np.tile([0, 0, 3], (3, 1)))
+    assert points[:, 0] == pytest.approx(np.tile([0, 0, 3], (len(PLANES), 1)))
     assert points[0, 36] == pytest.approx([3, 0, 0])
     assert points[1, 36] == pytest.approx([0, 3, 0])
+    assert points[2, 36] == pytest.approx([3 / 2**0.5, 3 / 2**0.5, 0])  # the score relies on this order
+    assert sorted(PLANES.values()) == [0, 15, 30, 45, 60, 75, 90]
     request = build_request(build_mesh(TYPICAL, MeshSize().scaled(3)), [500], "cpu")
     json.dumps(request)
     assert request["solver_options"]["symmetry"] == "xy"
@@ -132,7 +149,7 @@ def test_ideal_beam_scores_high_and_each_fault_hits_its_own_measure():
 
 def test_score_ignores_overall_level_and_never_gains_with_more_frequencies():
     rng = np.random.default_rng(3)
-    levels = linear_beam(40) + rng.normal(0, 1, (len(FREQUENCIES), len(PLANES), len(ANGLES_DEG)))
+    levels = linear_beam(40) + rng.normal(0, 1, (len(FREQUENCIES), SCORED_PLANES, len(ANGLES_DEG)))
     pressure = 10 ** (levels / 20) * np.exp(1j * rng.random(levels.shape))
     total = score(pressure, FREQUENCIES, ANGLES_DEG)["total"]
     assert score(pressure * 7, FREQUENCIES, ANGLES_DEG)["total"] == pytest.approx(total)
@@ -161,7 +178,8 @@ class FakeEngine:
         mouth = mesh.points[np.abs(mesh.points[:, 2]) < 1e-9]
         h = mouth[mouth[:, 1] == 0][:, 0].min()
         v = mouth[mouth[:, 0] == 0][:, 1].min()
-        levels = np.array([linear_beam(half) for half in (h / 3, v / 3, (h + v) / 6)])
+        halves = [h / 3, v / 3, (h + v) / 6] + [5.0] * (len(PLANES) - SCORED_PLANES)  # the rest must not count
+        levels = np.array([linear_beam(half) for half in halves])
         pressure = 10 ** (np.tile(levels, (len(frequencies_hz), 1, 1)) / 20) + 0j
         return pressure, {"solve_s": 0.0, "first_frequency_s": 0.0, "engine": {}}
 
@@ -401,7 +419,7 @@ def test_readable_report_has_text_and_pictures(tmp_path):
 
 def test_lost_points_add_up_to_the_missing_score():
     rng = np.random.default_rng(1)
-    levels = linear_beam(38) + rng.normal(0, 1.5, (len(FREQUENCIES), len(PLANES), len(ANGLES_DEG)))
+    levels = linear_beam(38) + rng.normal(0, 1.5, (len(FREQUENCIES), SCORED_PLANES, len(ANGLES_DEG)))
     result = score(10 ** (levels / 20) + 0j, FREQUENCIES, ANGLES_DEG)
     assert lost_points(result, Target()).sum() == pytest.approx(100 - result["total"])
 
@@ -475,6 +493,15 @@ def test_level_difference_windows():
 
 def test_sweep_and_bounds():
     sweep = sixth_octaves()
-    assert len(sweep) == 25
-    assert sweep[[0, -1]] == pytest.approx([500, 8000])
+    assert len(sweep) == 31
+    assert sweep[[0, 24, -1]] == pytest.approx([500, 8000, 16000])
     assert np.all(LOWER < UPPER)
+
+
+def test_all_planes_are_stored_and_only_three_scored(tmp_path):
+    study = Study(tmp_path, SETUP, FakeEngine().solve)
+    record = study.evaluate(TYPICAL)
+    stored = np.load(tmp_path / "pressure" / f"{record['key']}.npz")
+    assert stored["pressure"].shape == (len(FREQUENCIES), len(PLANES), len(ANGLES_DEG))
+    assert stored["planes_deg"].tolist() == list(PLANES.values())
+    assert record["score"] == score(scored(stored["pressure"]), FREQUENCIES, ANGLES_DEG)

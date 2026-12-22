@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .engine import ANGLES_DEG
+from .engine import ANGLES_DEG, PLANES, scored
 from .geometry import LOWER, NAMES, UPPER, MeshSize, Shape, build_mesh, margin, mesh_quality, model_identity
 from .scoring import Target, score, scoring_identity
 
@@ -30,7 +30,7 @@ class SolveError(RuntimeError):
     """One shape could not be solved. The search can go on with a fresh engine."""
 
 
-def sixth_octaves(low_hz: float = 500.0, high_hz: float = 8000.0) -> np.ndarray:
+def sixth_octaves(low_hz: float = 500.0, high_hz: float = 16000.0) -> np.ndarray:
     count = round(6 * np.log2(high_hz / low_hz)) + 1
     return np.geomspace(low_hz, high_hz, count)
 
@@ -178,7 +178,7 @@ class Study:
             "key": key,
             "finished_utc": now(),
             "shape": dict(zip(NAMES, shape.vector().tolist(), strict=True)),
-            "score": score(pressure, self.setup.frequencies_hz, ANGLES_DEG, self.setup.target),
+            "score": score(scored(pressure), self.setup.frequencies_hz, ANGLES_DEG, self.setup.target),
             "mesh": mesh_quality(mesh),
             "timings": {"mesh_s": mesh_s, "total_s": time.perf_counter() - started, **timings},
             "solver": info.get("solver", {}),
@@ -188,6 +188,7 @@ class Study:
             pressure=pressure,
             frequencies_hz=np.array(self.setup.frequencies_hz),
             angles_deg=ANGLES_DEG,
+            planes_deg=np.array(list(PLANES.values())),
             **({"impedance": info["impedance"]} if "impedance" in info else {}),
         )
         with self.log.open("a", encoding="utf-8") as handle:

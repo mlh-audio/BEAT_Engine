@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .engine import ANGLES_DEG
+from .engine import ANGLES_DEG, scored
 from .geometry import NAMES, Mesh, MeshSize, Shape, build_mesh, model_identity, write_msh
 from .journal import session, write_logbook
 from .scoring import Target, level_difference, score, scoring_identity
@@ -247,8 +247,8 @@ def check(args) -> None:
             shape = Shape(**record["shape"])
             fine, pressure = solve_fine(engine, args.folder, setup, record, args.refine)
             coarse = np.load(Path(args.folder) / "pressure" / f"{record['key']}.npz")["pressure"]
-            result = score(pressure, setup["frequencies_hz"], ANGLES_DEG, Target(**setup["target"]))
-            difference = level_difference(coarse, pressure)
+            result = score(scored(pressure), setup["frequencies_hz"], ANGLES_DEG, Target(**setup["target"]))
+            difference = level_difference(scored(coarse), scored(pressure))
             rows.append({"rank": rank, "key": record["key"], "score": record["score"]["total"]})
             rows[-1] |= {"fine_score": result["total"], "difference": difference, "fine_nodes": len(fine.points)}
             print(json.dumps(rows[-1]), flush=True)
@@ -295,7 +295,7 @@ def score_msh(args) -> None:
     wanted = frequencies(args)
     with single_run(args.backend), open_engine(args) as engine:
         pressure, timings = engine.solve(read_msh(args.mesh), wanted)
-    result = score(pressure, wanted, ANGLES_DEG)
+    result = score(scored(pressure), wanted, ANGLES_DEG)
     print(json.dumps({"mesh": str(args.mesh), **result, "timings": timings}, indent=1))
 
 
@@ -328,7 +328,7 @@ def rescore(args) -> None:
     with (target / "evaluations.jsonl").open("w", encoding="utf-8") as handle:
         for record in records:
             pressure = np.load(source / "pressure" / f"{record['key']}.npz")["pressure"]
-            record["score"] = score(pressure, setup["frequencies_hz"], ANGLES_DEG)
+            record["score"] = score(scored(pressure), setup["frequencies_hz"], ANGLES_DEG)
             handle.write(json.dumps(record) + "\n")
     print(write_report(target))
 
@@ -342,7 +342,7 @@ def main(argv=None) -> None:
     solving.add_argument("--threads", default="auto")
     choosing = argparse.ArgumentParser(add_help=False, parents=[solving])
     choosing.add_argument("--backend", default="cpu", choices=("cpu", "metal"))
-    choosing.add_argument("--frequencies", type=float, nargs="+", help="Hz; default 25 from 500 to 8000")
+    choosing.add_argument("--frequencies", type=float, nargs="+", help="Hz; default 31 from 500 to 16000")
 
     sub = commands.add_parser("pretest", parents=[solving], help="gate before the first long run")
     sub.add_argument("folder", type=Path)

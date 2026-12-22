@@ -5,8 +5,8 @@ Die Engine bleibt unverändert. Konzept: https://claude.ai/artifact/VBU5uPeCZaW9
 
 | Datei | Aufgabe |
 |---|---|
-| `geometry.py` | Form aus 5 Maßen, Baubarkeit, Viertelnetz (ohne Gmsh, etwa 0,1 s) |
-| `engine.py` | ein warmer BEAT-Worker, Netz im Speicher, Druck horizontal, vertikal und diagonal |
+| `geometry.py` | Form aus 5 Maßen, Baubarkeit, Viertelnetz (ohne Gmsh, etwa 0,1 s): fein im Horn, hinten am Gehäuse gröber |
+| `engine.py` | ein warmer BEAT-Worker, Netz im Speicher, Druck in 7 Ebenen (0 bis 90 Grad in 15er-Schritten). Die Note liest nur waagerecht, senkrecht und diagonal |
 | `scoring.py` | Abdeckung 50, Welligkeit 31, Schulter 19 Punkte; Nebenkeulen bis 90° ziehen bis zu 20 ab |
 | `evenness.py` | zweite Note in dB, ohne Gewichte: Unruhe und Drift. Steht daneben, die Suche benutzt sie nicht |
 | `pretest.py` | Vorabtest vor dem ersten langen Lauf |
@@ -14,6 +14,28 @@ Die Engine bleibt unverändert. Konzept: https://claude.ai/artifact/VBU5uPeCZaW9
 | `druckteil.py` | Druckdateien mit Wand, Front und Treiberanschluss, siehe `docs/waveguide-opt/druck/` |
 | `search.py` | Evolution, Zufallsvergleich, Protokoll, Wiederaufnahme |
 | `surrogate.py` | lernender Formenfinder: sagt die Abstrahlkurven voraus und rechnet nur die aussichtsreichste Form |
+
+## Bis 16 kHz (seit 22.12.2026)
+
+31 Frequenzen von 0,5 bis 16 kHz und ein abgestuftes Netz mit rund 5.800 statt 7.900 Dreiecken, gemessen 10,7 s je Form auf dem
+M1 Max. Netzfehler und Zeiten: [NETZ-16KHZ.md](../docs/waveguide-opt/NETZ-16KHZ.md).
+
+- **Alte und neue Noten sind nicht vergleichbar.** Das Siegerhorn aus `ga_1` hat bis 8 kHz 82,4 und bis 16 kHz 79,4 Punkte.
+  `compare` lehnt gemischte Läufe ab.
+- Ältere Laufordner lassen sich weiter lesen und neu benoten, aber nicht fortsetzen. Für `check` und `netzrauschen` braucht es
+  den Codestand, mit dem sie gerechnet sind.
+- Der Vorabtest benotet weiter bis 8 kHz, weil das Solana-Netz darüber zu grob ist. Die Zeit rechnet er auf 31 Frequenzen hoch.
+
+Ausgangspunkt für den [Trainingsplan](../docs/waveguide-opt/TRAININGSPLAN.md), Schritt 1. `wg`, `R` und die feste Kopie wie
+unter „Lernender Formenfinder“:
+
+```sh
+wg_py() { caffeinate -i ~/Desktop/boundary-lab/lab/.venv/bin/python "$@"; }
+wg_py docs/waveguide-opt/netz-16khz/ebenen.py --backend metal &&                          # 7 Ebenen höchstens 3 % teurer?
+for s in 1 2 3; do wg model $R/start16_$s --backend metal --seed $s || break; done        # 3 x 60 Formen
+for s in 1 2 3; do wg check $R/start16_$s --top 1; wg bericht $R/start16_$s; done         # Sieger auf dem Prüfnetz
+wg compare $R/start16_[123]
+```
 
 ## Auf dem Mac
 
@@ -151,7 +173,8 @@ Nicht geprüft: Metal, das feine Netz über alle 25 Frequenzen und die echte Zei
 
 ## Grenzen
 
-Flache Scheibe als Treiber, keine Öffnungen und Kammern, nur bis 8 kHz. Die Scheibe ist als 24-Eck 0,1 dB zu klein, bei allen
+Flache Scheibe als Treiber, keine Öffnungen und Kammern. Über etwa 8 kHz vergleichen die Werte Hörner, sie sagen keinen
+echten Treiber voraus ([Begründung](../docs/waveguide-opt/NETZ-16KHZ.md)). Die Scheibe ist als 32-Eck 0,06 dB zu klein, bei allen
 Formen gleich; die Note hängt davon nicht ab. Gewichte und Skalen in `scoring.py` sind ein Startvorschlag.
 
 ## Tests

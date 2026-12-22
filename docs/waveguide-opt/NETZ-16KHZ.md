@@ -95,14 +95,16 @@ Hals können sich ab etwa 7,9 kHz seitlich schwappende Wellen ausbreiten, ab 13,
 ringförmige (1,841, 3,054 und 3,832 mal c / 2πa). Das feinere Netz macht also die Rechnung genau, nicht die Annahme über den
 Treiber. Über etwa 8 kHz sind die Werte ein Vergleich zwischen Hörnern, keine Vorhersage für einen bestimmten Treiber.
 
-## Was danach zu ändern wäre
+## Übernommen
 
-Eigener PR, erst wenn PR 1, 3 und 4 entschieden sind: abgestuftes Netz in `geometry.py`, Frequenzen bis 16 kHz, Note auf dem
-S.5-Netz als Endprüfung. Alte und neue Noten sind nicht vergleichbar, weil sie andere Frequenzen enthalten.
+Das S.75-Netz und 31 Frequenzen sind seit 22.12.2026 der Standard in `waveguide_opt`, `check` rechnet mit dem S.5-Netz nach.
+Alte und neue Noten sind nicht vergleichbar, weil sie andere Frequenzen enthalten.
 
 ## Dateien
 
 - [netz-16khz/gradmesh.py](netz-16khz/gradmesh.py): Prototyp des abgestuften Netzes
-- [netz-16khz/probe.py](netz-16khz/probe.py): alle Netze, Rechnen und Vergleichen. Braucht `waveguide_opt` aus PR 1
+- [netz-16khz/probe.py](netz-16khz/probe.py): alle Netze, Rechnen und Vergleichen. `gradmesh.py`,
+  `probe.py` und `mac.py` brauchen `waveguide_opt` aus Commit 6399895, mit dem heutigen Stand rechnen sie andere Netze
+- [netz-16khz/ebenen.py](netz-16khz/ebenen.py): Zeit für 7 statt 3 Ebenen, mit dem heutigen Stand
 - [netz-16khz/mac.py](netz-16khz/mac.py): alle Mac-Messungen mit einem Befehl
 - Rohdaten (komplexer Druck, CPU-Zeiten): Projektordner `netz-16khz/rohdaten/`

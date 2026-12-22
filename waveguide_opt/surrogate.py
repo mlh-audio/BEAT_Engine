@@ -18,7 +18,7 @@ import numpy as np
 from scipy.linalg import cho_factor, cho_solve
 from scipy.optimize import minimize
 
-from .engine import ANGLES_DEG
+from .engine import ANGLES_DEG, scored
 from .geometry import LOWER, NAMES, UPPER, Shape, margin
 from .journal import _lines
 from .scoring import Target
@@ -241,7 +241,7 @@ class _Learner:
 
     def _curves(self, key: str) -> np.ndarray:
         if key not in self._levels:
-            pressure = np.load(self.study.folder / "pressure" / f"{key}.npz")["pressure"]
+            pressure = scored(np.load(self.study.folder / "pressure" / f"{key}.npz")["pressure"])
             levels = 20 * np.log10(np.maximum(np.abs(pressure), 1e-30))
             levels -= levels[..., :1]
             setup, total = self.study.setup, self.study.records[key]["score"]["total"]
