@@ -34,6 +34,30 @@ Commit `6a910c5`, 22.12.2026, `mac-pruefung-003.sh`, je 3 Läufe abwechselnd, Sh
 - Alle 14 Prüfschritte bestanden. Shader gegen Julia-Kernel, größte relative Abweichung (06c75f9, Engine gleich): Matrix
   3,4e-7, rechte Seite 2,8e-7, Druck 3,8e-6.
 
+### Ganze Sweeps gegen die Original-Engine 0.10.0
+
+Commit `6a910c5`, `bench.py`, 40 Frequenzen, warme Läufe abwechselnd (viertel 5, voll und druckhorn 3, cram 1), Median und
+Spanne in Sekunden.
+
+| Fall | Original | Einbau | Sweep | Assemblierung | Speicher |
+|---|---:|---:|---:|---:|---:|
+| viertel | 27,03 (26,96 bis 27,09) | 22,75 (22,46 bis 23,03) | **1,19×** | 1,23× | 2,42 / 2,63 GB |
+| voll | 171,84 (171,69 bis 171,86) | 160,20 (159,94 bis 160,34) | **1,07×** | 1,07× | 22,07 / 22,08 GB |
+| druckhorn | 218,89 (218,20 bis 220,81) | 217,84 (217,61 bis 218,41) | 1,00×, kein Gewinn | 1,19× | 19,15 / 19,63 GB |
+| cram, Kernel unverändert | 52,19 | 51,82 | nicht unterscheidbar | | 1,17 / 1,16 GB |
+
+| Größte Abweichung | bis -6 dB | bis -20 dB | bis -40 dB | GMRES-Schritte, Original und Einbau |
+|---|---:|---:|---:|---:|
+| viertel | 0,00001 | 0,00005 | 0,00028 | 1188, 1183 |
+| voll | 0,00001 | 0,00003 | 0,00030 | 1293, 1295 |
+| druckhorn | 0,00008 | 0,00013 | 0,00058 | 6083, 6112 |
+| cram | bitgleich | bitgleich | bitgleich | |
+
+Erlaubt sind 0,05 / 0,1 / 0,5 dB, für reines Umsortieren 0,0002 / 0,0005 / 0,003 dB. Beides ist eingehalten.
+
+Commit `e273a8b` ändert danach nur Warnungen, die Prüfung interner Funktionen, den Namen im Profiler und Tests, der
+Shader-Text ist gleich. Alle 14 Prüfschritte sind dort auf dem Mac erneut bestanden, die Zeiten nicht neu gemessen.
+
 ## Optionen
 
 - **Übersetzen beim ersten Gebrauch** (gewählt): Der Text liegt in `BeatEngineMetalPairShader.metal`, macOS übersetzt ihn
