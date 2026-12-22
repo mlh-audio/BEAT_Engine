@@ -1,4 +1,4 @@
-"""Command line: python -m waveguide_opt {pretest,ga,random,check,compare,score-msh,rescore,report}."""
+"""Command line: python -m waveguide_opt {pretest,ga,random,check,compare,score-msh,rescore,report,bericht,versuchsbuch}."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ import numpy as np
 
 from .engine import ANGLES_DEG
 from .geometry import NAMES, Mesh, MeshSize, Shape, build_mesh, model_identity, write_msh
+from .journal import session, write_logbook
 from .scoring import Target, level_difference, score, scoring_identity
 from .search import Setup, SolveError, Study, run_genetic, run_random, sixth_octaves
 
@@ -77,8 +78,9 @@ def open_engine(args):
 
 
 def search(args) -> None:
-    setup = Setup(frequencies(args), args.mesh_scale, Target(), args.backend, engine_identity())
-    with single_run(args.backend):
+    identity = engine_identity()
+    setup = Setup(frequencies(args), args.mesh_scale, Target(), args.backend, identity)
+    with single_run(args.backend), logbook(args.folder), session(args.folder, identity, args.julia):
         while True:  # ends: every failure is counted, see Study._fail
             try:
                 with open_engine(args) as engine:
@@ -91,6 +93,15 @@ def search(args) -> None:
         skipped = len(study.skipped())
         print(f"{study.new_solves} new solves since the last engine start, {skipped} shapes skipped")
         write_report(study.folder)
+
+
+@contextlib.contextmanager
+def logbook(folder):
+    """Refresh the table of all runs next to the run folder, however the run ends."""
+    try:
+        yield
+    finally:
+        write_logbook(Path(folder).resolve().parent)
 
 
 def run_search(args, study: Study) -> None:
@@ -162,6 +173,12 @@ def write_report(folder, top: int = 5) -> str:
     return text
 
 
+def readable_report(folder) -> str:
+    from .bericht import write
+
+    return write(folder, *load(folder))
+
+
 def check(args) -> None:
     """Solve the best shapes again on a finer mesh and report how much they change."""
     setup, records = load(args.folder)
@@ -225,11 +242,12 @@ def pretest(args) -> None:
     """Gate before the first long run. Exit code 0 = passed, 1 = do not start the run."""
     from .pretest import run_pretest
 
-    args.folder.mkdir(parents=True, exist_ok=True)
-    with single_run(args.backend), open_engine(args) as engine:
-        result = run_pretest(engine.solve, read_msh(args.solana), args.budget)
-    result |= {"backend": args.backend, "engine": engine_identity(), "model": model_identity()}
-    (args.folder / "pretest.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+    identity = engine_identity()
+    with single_run(args.backend), logbook(args.folder), session(args.folder, identity, args.julia):
+        with open_engine(args) as engine:
+            result = run_pretest(engine.solve, read_msh(args.solana), args.budget, args.folder)
+        result |= {"backend": args.backend, "engine": identity, "model": model_identity()}
+        (args.folder / "pretest.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     if not result["passed"]:
         raise SystemExit(1)
 
@@ -299,6 +317,12 @@ def main(argv=None) -> None:
     sub = commands.add_parser("report")
     sub.add_argument("folder", type=Path)
     sub.set_defaults(run=lambda a: print(write_report(a.folder)))
+    sub = commands.add_parser("bericht", help="readable report with pictures, needs matplotlib")
+    sub.add_argument("folder", type=Path)
+    sub.set_defaults(run=lambda a: print(readable_report(a.folder)))
+    sub = commands.add_parser("versuchsbuch", help="table of all runs below a folder")
+    sub.add_argument("folder", type=Path)
+    sub.set_defaults(run=lambda a: print(write_logbook(a.folder)))
     args = parser.parse_args(argv)
     args.run(args)
 

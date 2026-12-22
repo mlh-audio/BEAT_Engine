@@ -24,7 +24,7 @@ MIN_BACK_CLEARANCE = 20.0
 
 NAMES = ("depth", "angle_h", "angle_v", "flare", "squareness")
 LOWER = np.array([90.0, 30.0, 30.0, 0.2, 2.0])
-UPPER = np.array([160.0, 52.0, 52.0, 1.2, 5.0])
+UPPER = np.array([160.0, 52.0, 52.0, 2.0, 5.0])
 
 
 def model_identity() -> dict:

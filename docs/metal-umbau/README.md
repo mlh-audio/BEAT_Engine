@@ -18,4 +18,4 @@ Schnellere Metal-Engine (M1 Max) für 3D-Freiform-Waveguides, ohne Qualitätsver
   und Messliste für H0
 - [UPSTREAM-0.11-0.14.md](UPSTREAM-0.11-0.14.md): was Upstream seit 0.10.0 geändert hat und warum 0.10.0 Basis bleibt
 - [../../waveguide_opt/README.md](../../waveguide_opt/README.md): Testfall 0 der Waveguide-Optimierung, nutzt die Engine
-  unverändert; Start auf dem Mac erst nach H0 und den Kernel-Tests
+  unverändert. Läufe und Erkenntnisse: [../waveguide-opt/VERSUCHSBUCH.md](../waveguide-opt/VERSUCHSBUCH.md)

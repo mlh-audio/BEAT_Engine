@@ -52,7 +52,7 @@ def compare_reference(solve) -> dict:
     return {"level_db": difference, "complex_relative": relative, "passed": passed and relative <= 0.012}
 
 
-def run_pretest(solve, solana: Mesh, budget: int, say=print) -> dict:
+def run_pretest(solve, solana: Mesh, budget: int, folder=None, say=print) -> dict:
     result = {"reference": compare_reference(solve)}
     say(f"1 Referenz: {result['reference']}", flush=True)
     if not result["reference"]["passed"]:
@@ -62,12 +62,16 @@ def run_pretest(solve, solana: Mesh, budget: int, say=print) -> dict:
     wanted = tuple(sixth_octaves().tolist())
     scores, seconds = {}, []
     for name, shape in {"Solana": None, **BAD_SHAPES}.items():
-        pressure, timings = solve(solana if shape is None else build_mesh(shape), wanted)
+        pressure, info = solve(solana if shape is None else build_mesh(shape), wanted)
+        if folder is not None:
+            impedance = {"impedance": info["impedance"]} if "impedance" in info else {}
+            stored = {"pressure": pressure, "frequencies_hz": np.array(wanted), "angles_deg": ANGLES_DEG, **impedance}
+            np.savez_compressed(Path(folder) / f"{name.replace(' ', '_')}.npz", **stored)
         scores[name] = score(pressure, wanted, ANGLES_DEG)
         if shape is not None:
-            seconds.append(timings["solve_s"])
+            seconds.append(info["solve_s"])
         parts = ", ".join(f"{k} {v:.1f}" for k, v in scores[name]["parts"].items())
-        say(f"2 {name}: {scores[name]['total']:.1f} Punkte ({parts}), {timings['solve_s']:.1f} s", flush=True)
+        say(f"2 {name}: {scores[name]['total']:.1f} Punkte ({parts}), {info['solve_s']:.1f} s", flush=True)
     lead = scores["Solana"]["total"] - max(v["total"] for k, v in scores.items() if k != "Solana")
     per_shape = float(np.median(seconds))
     hours = budget * per_shape / 3600

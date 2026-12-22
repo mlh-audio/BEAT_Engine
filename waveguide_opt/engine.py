@@ -114,7 +114,9 @@ def build_request(mesh, frequencies_hz, backend: str) -> dict:
                 "quantity": "exterior_pressure",
                 "target_ids": [],
                 "options": {"points_m": observation_points().tolist()},
-            }
+            },
+            # Not scored yet: gives the radiated power, so level and directivity can be judged later.
+            {"id": "impedance", "quantity": "radiation_impedance", "target_ids": [], "options": {}},
         ],
         "solver_options": {
             "bem_backend": backend,
@@ -131,10 +133,29 @@ def build_request(mesh, frequencies_hz, backend: str) -> dict:
     }
 
 
-def _pressure(result: dict) -> np.ndarray:
-    values = next(q["values"] for q in result["quantities"] if q["quantity"] == "exterior_pressure")
+def _values(result: dict, quantity: str) -> np.ndarray:
+    values = next(q["values"] for q in result["quantities"] if q["quantity"] == quantity)
     raw = np.frombuffer(base64.b64decode(values["content_base64"]), dtype=np.dtype(values["dtype"]))
-    return raw.reshape(len(PLANES), len(ANGLES_DEG)).astype(np.complex128)
+    return raw.astype(np.complex128)
+
+
+def solver_summary(diagnostics: list[dict]) -> dict:
+    """What tells whether the solves can be trusted: one list entry per frequency."""
+
+    def column(name):
+        return [d.get(name) for d in diagnostics]
+
+    return {
+        "solver": sorted({str(d.get("linear_solver")) for d in diagnostics}),
+        "iterations": column("dense_solve_iterations"),
+        "residuals": column("dense_solve_relative_residuals"),
+        "ended": sorted(
+            {str(reason) for d in diagnostics for reason in d.get("dense_solve_termination_reasons") or []}
+        ),
+        "fell_back_to_lu": sum(bool(value) for value in column("dense_solve_fell_back")),
+        "fallback_reasons": sorted({str(v) for v in column("dense_solve_fallback_reason") if v}),
+        "kernel": sorted({str(d.get("metal_regular_kernel") or d.get("cpu_regular_kernel")) for d in diagnostics}),
+    }
 
 
 class Engine:
@@ -152,7 +173,7 @@ class Engine:
         )
 
     def solve(self, mesh, frequencies_hz) -> tuple[np.ndarray, dict]:
-        """Complex pressure (frequency, plane, angle) and wall-clock timings in seconds."""
+        """Complex pressure (frequency, plane, angle), and timings in seconds, impedance and solver record."""
         if self.time_limit_s is None:
             return self._solve(mesh, frequencies_hz)
         watchdog = threading.Timer(self.time_limit_s, self._worker.terminate)
@@ -165,14 +186,16 @@ class Engine:
 
     def _solve(self, mesh, frequencies_hz) -> tuple[np.ndarray, dict]:
         started = time.perf_counter()
-        rows, first, sections = [], None, {}
+        rows, impedance, diagnostics, first, sections = [], [], [], None, {}
         for event in self._worker.submit(build_request(mesh, frequencies_hz, self.backend)):
             if event["type"] == "failed":
                 raise RuntimeError(f"BEAT solve failed: {event.get('error')}")
             if event["type"] == "result":
                 first = first if first is not None else time.perf_counter() - started
                 result = event["result"]
-                rows.append(_pressure(result))
+                rows.append(_values(result, "exterior_pressure").reshape(len(PLANES), len(ANGLES_DEG)))
+                impedance.append(_values(result, "radiation_impedance").ravel()[0])
+                diagnostics.append(result.get("diagnostics") or {})
                 timings = result.get("timings") or (result.get("diagnostics") or {}).get("timings") or {}
                 for key, value in timings.items():
                     if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -182,7 +205,8 @@ class Engine:
         pressure = np.array(rows)
         if not np.all(np.isfinite(pressure)):
             raise RuntimeError("BEAT returned non-finite pressure")
-        return pressure, {"solve_s": time.perf_counter() - started, "first_frequency_s": first, "engine": sections}
+        info = {"solve_s": time.perf_counter() - started, "first_frequency_s": first, "engine": sections}
+        return pressure, info | {"impedance": np.array(impedance), "solver": solver_summary(diagnostics)}
 
     def close(self) -> None:
         self._worker.terminate()

@@ -1,13 +1,16 @@
 """Fast checks without Julia. The engine is replaced by a synthetic radiator."""
 
 import json
+import threading
 
 import numpy as np
 import pytest
 
 from waveguide_opt import __main__ as command_line
-from waveguide_opt import geometry, search
-from waveguide_opt.__main__ import compare, level_difference, load, read_msh, rescore, write_report
+from waveguide_opt import geometry, journal, search
+from waveguide_opt.__main__ import compare, load, read_msh, rescore, write_report
+from waveguide_opt.bericht import influence
+from waveguide_opt.bericht import write as write_readable
 from waveguide_opt.engine import ANGLES_DEG, PLANES, build_request, observation_points
 from waveguide_opt.geometry import (
     HALF_WIDTH,
@@ -22,8 +25,9 @@ from waveguide_opt.geometry import (
     radius,
     write_msh,
 )
-from waveguide_opt.scoring import Target, beamwidth, score
-from waveguide_opt.search import Setup, Study, random_shapes, run_genetic, run_random, sixth_octaves
+from waveguide_opt.pretest import MARGIN, REFERENCE, run_pretest
+from waveguide_opt.scoring import Target, beamwidth, level_difference, score
+from waveguide_opt.search import Setup, SolveError, Study, random_shapes, run_genetic, run_random, sixth_octaves
 
 TYPICAL = Shape(130, 42, 42, 0.8, 3)
 FREQUENCIES = (1000.0, 2000.0)
@@ -169,12 +173,37 @@ def quiet(_study):
 
 
 def test_genetic_run_stops_at_budget_and_beats_random(tmp_path):
-    ga = Study(tmp_path / "ga", SETUP, FakeEngine().solve)
-    run_genetic(ga, 120, seed=1, population=12, report=quiet)
-    rnd = Study(tmp_path / "random", SETUP, FakeEngine().solve)
-    run_random(rnd, 120, seed=1, report=quiet)
-    assert len(ga.order) == len(rnd.order) == ga.new_solves == 120
-    assert ga.ranking()[0]["score"]["total"] > rnd.ranking()[0]["score"]["total"]
+    """Single seeds can go either way, so the median of five pairs decides."""
+    best = {"ga": [], "random": []}
+    for seed in range(1, 6):
+        ga = Study(tmp_path / f"ga{seed}", SETUP, FakeEngine().solve)
+        run_genetic(ga, 120, seed=seed, population=12, report=quiet)
+        rnd = Study(tmp_path / f"random{seed}", SETUP, FakeEngine().solve)
+        run_random(rnd, 120, seed=seed, report=quiet)
+        assert len(ga.order) == len(rnd.order) == ga.new_solves == 120
+        best["ga"].append(ga.ranking()[0]["score"]["total"])
+        best["random"].append(rnd.ranking()[0]["score"]["total"])
+    assert np.median(best["ga"]) > np.median(best["random"])
+
+
+def test_pause_file_holds_the_run_and_changes_nothing(tmp_path):
+    plain = Study(tmp_path / "plain", SETUP, FakeEngine().solve)
+    run_genetic(plain, 30, seed=1, population=10, report=quiet)
+    held = Study(tmp_path / "held", SETUP, FakeEngine().solve)
+    held.pause_poll_s = 0.01
+    pause = tmp_path / "held" / "PAUSE"
+
+    def hold_after_five(study):
+        if len(study.order) == 5:
+            pause.touch()
+            threading.Timer(0.5, pause.unlink).start()
+
+    run_genetic(held, 30, seed=1, population=10, report=hold_after_five)
+    assert held.order == plain.order
+    entry = json.loads((tmp_path / "held" / "pauses.jsonl").read_text())
+    assert entry["after_shapes"] == 5
+    assert entry["seconds"] >= 0.4
+    assert max(r["timings"]["total_s"] for r in held.records.values()) < 0.4
 
 
 def test_interrupted_run_resumes_to_the_same_result(tmp_path):
@@ -257,6 +286,141 @@ def test_changed_scoring_code_is_noticed_and_rescored_folder_is_closed(tmp_path,
     assert len(again.records) == 3
     with pytest.raises(ValueError, match="another run"):
         again.claim(run)
+
+
+class BrokenShape(FakeEngine):
+    """Fails on the n-th new shape, or on every shape."""
+
+    def __init__(self, bad=None):
+        super().__init__()
+        self.bad = bad
+
+    def solve(self, mesh, frequencies_hz):
+        if self.bad is None or np.isclose(mesh.points[:, 2], self.bad).any():
+            raise RuntimeError("BEAT solve failed: test")
+        return super().solve(mesh, frequencies_hz)
+
+
+def test_generations_record_parents_and_state(tmp_path):
+    study = Study(tmp_path, SETUP, FakeEngine().solve)
+    run_genetic(study, 60, seed=2, population=12, report=quiet)
+    lines = [json.loads(line) for line in (tmp_path / "generations.jsonl").read_text().splitlines()]
+    assert {c["origin"] for c in lines[0]["children"]} == {"zufall"}
+    seen = {c["key"] for c in lines[0]["children"]}
+    for line in lines[1:]:
+        for child in line["children"]:
+            assert len(child["parents"]) == 2
+            assert set(child["parents"]) <= seen
+        seen |= {c["key"] for c in line["children"]}
+    solved = [c["key"] for line in lines for c in line["children"] if c["state"] == "gerechnet"]
+    assert solved == study.order
+    assert lines[-1]["best"] == pytest.approx(study.ranking()[0]["score"]["total"])
+    assert 0 < lines[0]["diversity"] < 1.5
+
+
+def test_tracing_parents_does_not_change_the_search(tmp_path, monkeypatch):
+    from pymoo.operators.crossover.sbx import SBX
+
+    traced = Study(tmp_path / "a", SETUP, FakeEngine().solve)
+    run_genetic(traced, 60, seed=3, population=12, report=quiet)
+    monkeypatch.setattr(search, "_traced_sbx", lambda **options: SBX(**options))
+    plain = Study(tmp_path / "b", SETUP, FakeEngine().solve)
+    run_genetic(plain, 60, seed=3, population=12, report=quiet)
+    assert traced.order == plain.order
+
+
+def test_logbook_lists_finished_and_broken_runs(tmp_path):
+    study = Study(tmp_path / "good", SETUP, FakeEngine().solve)
+    study.claim({"command": "random", "seed": 4})
+    with journal.session(tmp_path / "good", "engine", "no-julia-here"):
+        run_random(study, 3, seed=4, report=quiet)
+    with pytest.raises(RuntimeError), journal.session(tmp_path / "bad", "engine", "no-julia-here"):
+        raise RuntimeError("GPU weg")
+    text = journal.write_logbook(tmp_path)
+    assert "| good | random, Startwert 4 | 3 |" in text
+    assert "abgebrochen: RuntimeError: GPU weg" in text
+    start = json.loads((tmp_path / "good" / "sessions.jsonl").read_text().splitlines()[0])
+    assert start["commit"] is None or len(start["commit"]) == 40
+
+
+def test_influence_finds_the_dimension_that_matters():
+    vectors = LOWER + np.random.default_rng(0).random((200, 5)) * (UPPER - LOWER)
+    gain, explained = influence(vectors, 80 - ((vectors[:, 1] - 42) / 3) ** 2)
+    assert max(gain, key=gain.get) == "angle_h"
+    assert explained > 0.95
+    assert influence(vectors[:20], vectors[:20, 0]) is None
+
+
+def test_readable_report_has_text_and_pictures(tmp_path):
+    pytest.importorskip("matplotlib")
+    study = Study(tmp_path, SETUP, FakeEngine().solve)
+    study.claim({"command": "ga", "seed": 1, "population": 12})
+    run_genetic(study, 70, seed=1, population=12, report=quiet)
+    text = write_readable(tmp_path, *load(tmp_path))
+    assert "Beste Note" in text
+    assert "Hinweise für den nächsten Lauf" in text
+    assert {p.name for p in (tmp_path / "bericht").iterdir()} == {
+        "bericht.md",
+        "verlauf.png",
+        "masse.png",
+        "sieger.png",
+    }
+
+
+def test_failing_shape_is_retried_then_skipped_without_a_score(tmp_path):
+    third = random_shapes(3, np.random.default_rng(1))[2]
+    engine = BrokenShape(bad=-third.depth)
+    failures = 0
+    while True:
+        study = Study(tmp_path, SETUP, engine.solve)
+        try:
+            run_genetic(study, 30, seed=1, population=10, report=quiet)
+            break
+        except SolveError:
+            failures += 1
+    assert failures == 3
+    assert study.skipped() == {study.key(third)}
+    assert len(study.order) == 30
+    assert study.key(third) not in study.records
+
+
+def test_broken_engine_stops_the_run_and_a_restart_tries_again(tmp_path):
+    attempts = 0
+    with pytest.raises(RuntimeError, match="More than"):
+        while True:
+            try:
+                run_random(Study(tmp_path, SETUP, BrokenShape().solve), 10, seed=1, report=quiet)
+            except SolveError:
+                attempts += 1
+    assert attempts == 11
+    study = Study(tmp_path, SETUP, FakeEngine().solve)
+    run_random(study, 10, seed=1, report=quiet)
+    assert len(study.order) == 10
+
+
+@pytest.mark.parametrize(
+    ("gain", "seconds", "good", "passed"),
+    [
+        (1.0, 18.0, True, True),
+        (1.02, 18.0, True, False),
+        (1.0, 40.0, True, False),
+        (1.0, 18.0, False, False),
+    ],
+)
+def test_pretest_checks_physics_order_and_time(gain, seconds, good, passed):
+    solana = build_mesh(TYPICAL, MeshSize().scaled(3))
+
+    def solve(mesh, frequencies_hz):
+        if len(frequencies_hz) == 3:
+            return np.load(REFERENCE)["pressure"] * gain, {}
+        half = 45 if (mesh is solana) == good else 15
+        levels = np.broadcast_to(linear_beam(half), (25, len(PLANES), len(ANGLES_DEG)))
+        return 10 ** (levels / 20) + 0j, {"solve_s": seconds}
+
+    result = run_pretest(solve, solana, 600, say=lambda *_a, **_k: None)
+    assert result["passed"] is passed
+    if gain == 1:
+        assert (result["lead"] >= MARGIN) is good
 
 
 def test_level_difference_windows():

@@ -8,6 +8,8 @@ Die Engine bleibt unverändert. Konzept: https://claude.ai/artifact/VBU5uPeCZaW9
 | `geometry.py` | Form aus 5 Maßen, Baubarkeit, Viertelnetz (ohne Gmsh, etwa 0,1 s) |
 | `engine.py` | ein warmer BEAT-Worker, Netz im Speicher, Druck horizontal, vertikal und diagonal |
 | `scoring.py` | Abdeckung 50, Welligkeit 31, Schulter 19 Punkte; Nebenkeulen bis 90° ziehen bis zu 20 ab |
+| `pretest.py` | Vorabtest vor dem ersten langen Lauf |
+| `journal.py`, `bericht.py` | wer, wann, womit; Versuchsbuch und Bericht mit Bildern |
 | `search.py` | Evolution, Zufallsvergleich, Protokoll, Wiederaufnahme |
 
 ## Auf dem Mac
@@ -21,25 +23,51 @@ export PATH="$HOME/.juliaup/bin:$PATH" PYTHONPATH="$PWD/src:$PWD"
 wg() { caffeinate -i ~/Desktop/boundary-lab/lab/.venv/bin/python -m waveguide_opt "$@"; }
 R=~/Desktop/boundary-lab/lab/waveguide_opt
 
-wg score-msh ~/Desktop/boundary-lab/lab/solana3d/Solana_quarter_h6.msh --backend metal   # Solana mit derselben Note
-wg random $R/zeitprobe --backend metal --budget 5                                         # Zeit je Form messen
+S=~/Desktop/boundary-lab/lab/solana3d/Solana_quarter_h6.msh
+
+# Erster Lauf: Die Evolution startet nur, wenn der Vorabtest bestanden ist.
+wg pretest $R/vorabtest --solana $S --backend metal && wg ga $R/ga_1 --backend metal --seed 1 --budget 600
+wg check $R/ga_1 --top 3                                                                  # Sieger auf 1,5-mal feinerem Netz
+wg bericht $R/ga_1                                                                        # Bericht mit Bildern
+
+# Anhalten, zum Beispiel bei wenig Akku, und fortsetzen. Greift nach der laufenden Form, also nach etwa 20 s.
+touch $R/ga_1/PAUSE
+rm $R/ga_1/PAUSE
+```
+
+`caffeinate -i` verhindert den Ruhezustand nur bei offenem Deckel. Das Netzteil muss angeschlossen sein.
+
+### Wann der Vorabtest bestanden ist
+
+Die Regeln standen fest, bevor eine der Formen gerechnet war (`pretest.py`). Alle drei müssen erfüllt sein, sonst endet der
+Befehl mit Fehlercode 1 und der Lauf startet nicht:
+
+1. **Gleiches Ergebnis wie auf der CPU:** Ein mitgeliefertes Netz bei 700, 2000 und 5000 Hz weicht höchstens 0,05 / 0,1 /
+   0,5 dB ab (bis -6 / -20 / -40 dB), der komplexe Druck bis -20 dB höchstens 1,2 %.
+2. **Die Note urteilt sinnvoll:** Solana liegt mindestens 10 Punkte vor jeder von vier absichtlich schlechten Formen
+   (fast ohne Waveguide, enges Rohr, enger Trichter, vertikal viel zu eng).
+3. **Die Zeit passt:** 600 Formen dauern nach der gemessenen Zeit je Form höchstens 4,5 Stunden.
+
+### Später: Vergleich mit dem Zufall
+
+```sh
 for s in 1 2 3; do                                                                        # 3 Paare, je 2 x 600 Formen
   wg ga $R/ga_$s --backend metal --seed $s
   wg random $R/zufall_$s --backend metal --seed $s
 done
 wg compare $R/ga_? $R/zufall_?
-wg check $R/ga_1 --top 5                                                                  # 1,5-mal feineres Netz
 ```
 
-- Dauer, hochgerechnet mit 18 s je Form: 3 h je Lauf, 6 h je Paar, 18 h für alle drei. Nach jedem Paar kann man aufhören.
-- Evolution und Zufall mit gleichem Startwert beginnen mit denselben 30 Formen und werden als Paar verglichen. Drei von
-  drei gewonnenen Paaren kämen auch bei gleich guten Verfahren in 1 von 8 Fällen vor; es ist ein Hinweis, kein Beweis.
-- Ein Ordner gehört zu genau einem Lauf. Andere feste Maße, Grenzen, Engine oder ein anderer Startwert werden beim
-  Fortsetzen abgelehnt, ebenso jede Änderung an `geometry.py`, `engine.py` oder `scoring.py`.
 - Bricht ein Lauf ab, denselben Befehl noch einmal starten. Fertige Formen kommen aus dem Protokoll.
+  Das Budget zählt Formen, keine Uhrzeit. Anhalten, Beenden und Fortsetzen ändern das Ergebnis der Suche nicht.
+- Pausen stehen mit Beginn, Ende und Dauer in `pauses.jsonl`, getrennt von der Rechenzeit.
+- Scheitert eine Rechnung oder hängt sie über 15 Minuten, startet das Programm die Engine neu und versucht dieselbe Form bis
+  zu dreimal. Danach lässt es sie ohne Note aus und schreibt sie in `failures.jsonl`. Bei mehr als drei solchen Formen
+  stoppt der Lauf, weil dann die Engine kaputt ist und nicht die Form.
 - `rescore ALT NEU` bewertet gespeicherte Druckwerte mit geänderten Gewichten neu, ohne zu rechnen. Der Verlauf der Suche
   bleibt dabei der alte, deshalb lässt sich der neue Ordner nicht als Lauf fortsetzen.
-- Jeder Ordner enthält `report.md`, `evaluations.jsonl`, `pressure/` und nach `check` die Netze der Sieger (`best_N.msh`).
+- Was jeder Lauf festhält und warum: [../docs/waveguide-opt/DOKUMENTATION.md](../docs/waveguide-opt/DOKUMENTATION.md). Alle
+  Läufe stehen in `$R/versuchsbuch.md`.
 
 ## Geprüft in der Cloud (22.12.2026, CPU)
 
@@ -48,8 +76,10 @@ wg check $R/ga_1 --top 5                                                        
 - Horizontal und vertikal vertauscht ergibt auf dem 2,2-mal gröberen Netz dieselbe Form auf 0,02 dB (bis -6 dB).
 - Grober Probelauf (3-mal gröberes Netz, 4 Frequenzen, je 96 Formen, 1 Startwert): Evolution 89,0, Zufall 85,3 Punkte,
   mit der jetzigen Note nachgerechnet. Das zeigt nur, dass der Ablauf funktioniert. Nebenkeulen hatte dort keine der Formen.
-- Fällt auf: Der Sieger liegt bei Aufweitung (1,18 von 1,2) und Eckigkeit (4,83 von 5) fast am Rand des erlaubten
-  Bereichs. Bleibt das auf dem feinen Netz so, `UPPER` in `geometry.py` erweitern.
+- Im Probelauf und in der Recherche lag die beste Aufweitung an der alten Grenze 1,2. Der Bereich geht jetzt bis 2,0. Dort
+  passen 67 % der Zufallsformen in die Front, die Netze bleiben sauber (kleinster Winkel 25°).
+- Vorabtest vorab auf der CPU mit 9 Frequenzen (schlechte Formen auf 1,5-mal gröberem Netz): Solana 71,4 Punkte, die
+  schlechten Formen 33,8 bis 47,2.
 
 Nicht geprüft: Metal, das feine Netz über alle 25 Frequenzen und die echte Zeit je Form.
 
@@ -61,6 +91,6 @@ Formen gleich; die Note hängt davon nicht ab. Gewichte und Skalen in `scoring.p
 ## Tests
 
 ```sh
-pip install -e ".[dev]" numpy scipy pymoo==0.6.2
+pip install -e ".[dev]" numpy scipy matplotlib pymoo==0.6.2
 python -m pytest -q waveguide_opt/tests && ruff check waveguide_opt && ruff format --check waveguide_opt
 ```

@@ -7,6 +7,7 @@ import json
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +19,10 @@ from .scoring import Target, score, scoring_identity
 INFEASIBLE_COST = 1000.0
 MAX_TRIES = 3  # per shape, each with a fresh engine
 MAX_SKIPPED = 3  # more shapes than this failing for good means the engine is broken, not the shape
+
+
+def now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 class SolveError(RuntimeError):
@@ -64,6 +69,7 @@ class Study:
         self.order: list[str] = []  # distinct shapes in the order this run asked for them
         self.records: dict[str, dict] = {}
         self.new_solves = 0
+        self.pause_poll_s = 5.0
         self.failures = self.folder / "failures.jsonl"
         self._physics = setup.physics_key()
         description = setup.describe()
@@ -113,6 +119,7 @@ class Study:
 
     def _fail(self, key: str, shape: Shape, error: Exception) -> None:
         entry = {
+            "utc": now(),
             "key": key,
             "shape": dict(zip(NAMES, shape.vector().tolist(), strict=True)),
             "error": str(error)[-2000:],
@@ -138,26 +145,46 @@ class Study:
             self.order.append(key)
         return self.records[key]
 
+    def _wait_while_paused(self) -> None:
+        """A file named PAUSE in the run folder holds the run between two shapes, outside every timing."""
+        if not (self.folder / "PAUSE").exists():
+            return
+        started, clock = now(), time.perf_counter()
+        print("Angehalten: PAUSE liegt im Ordner des Laufs.", flush=True)
+        try:
+            while (self.folder / "PAUSE").exists():
+                time.sleep(self.pause_poll_s)
+        finally:
+            entry = {"start": started, "end": now(), "seconds": round(time.perf_counter() - clock, 1)}
+            with (self.folder / "pauses.jsonl").open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(entry | {"after_shapes": len(self.records)}) + "\n")
+            print("Weiter.", flush=True)
+
     def _compute(self, key: str, shape: Shape) -> dict:
+        self._wait_while_paused()
         started = time.perf_counter()
         try:
             mesh = build_mesh(shape, MeshSize().scaled(self.setup.mesh_scale))
             mesh_s = time.perf_counter() - started
-            pressure, timings = self._solve(mesh, self.setup.frequencies_hz)
+            pressure, info = self._solve(mesh, self.setup.frequencies_hz)
         except (RuntimeError, OSError) as error:
             self._fail(key, shape, error)
+        timings = {name: value for name, value in info.items() if name not in ("impedance", "solver")}
         record = {
             "key": key,
+            "finished_utc": now(),
             "shape": dict(zip(NAMES, shape.vector().tolist(), strict=True)),
             "score": score(pressure, self.setup.frequencies_hz, ANGLES_DEG, self.setup.target),
             "mesh": mesh_quality(mesh),
             "timings": {"mesh_s": mesh_s, "total_s": time.perf_counter() - started, **timings},
+            "solver": info.get("solver", {}),
         }
         np.savez_compressed(
             self.folder / "pressure" / f"{key}.npz",
             pressure=pressure,
             frequencies_hz=np.array(self.setup.frequencies_hz),
             angles_deg=ANGLES_DEG,
+            **({"impedance": info["impedance"]} if "impedance" in info else {}),
         )
         with self.log.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(record) + "\n")
@@ -187,6 +214,40 @@ def run_random(study: Study, budget: int, seed: int, report: Callable = print) -
         report(study)
 
 
+def diversity(vectors: np.ndarray) -> float:
+    """Mean distance between shapes with every dimension scaled to its range; random shapes give about 0.8."""
+    scaled = (np.asarray(vectors, float) - LOWER) / (UPPER - LOWER)
+    distance = np.linalg.norm(scaled[:, None] - scaled[None], axis=2)
+    count = len(scaled)
+    return float(distance.sum() / (count * (count - 1))) if count > 1 else 0.0
+
+
+def _origin(vector: np.ndarray, parents: np.ndarray | None, crossed: np.ndarray | None) -> str:
+    if parents is None:
+        return "zufall"
+    is_crossed = not any(np.array_equal(crossed, parent) for parent in parents)
+    is_mutated = not np.array_equal(crossed, vector)
+    return {(1, 1): "kreuzung+mutation", (1, 0): "kreuzung", (0, 1): "mutation", (0, 0): "kopie"}[
+        is_crossed, is_mutated
+    ]
+
+
+def _traced_sbx(**options):
+    """SBX that also notes the parents on every child. The random numbers drawn stay the same."""
+    from pymoo.operators.crossover.sbx import SBX
+
+    class TracedSBX(SBX):
+        def do(self, problem, pop, *args, **kwargs):
+            children = super().do(problem, pop, *args, **kwargs)
+            for i, child in enumerate(children):
+                mating = pop[i % len(pop)]
+                child.set("parents", np.array([parent.get("X") for parent in mating]))
+                child.set("crossed", child.get("X").copy())
+            return children
+
+    return TracedSBX(**options)
+
+
 def run_genetic(study: Study, budget: int, seed: int, population: int = 30, report: Callable = print) -> None:
     """pymoo GA with SBX crossover. Unbuildable children are never simulated and cost no budget.
 
@@ -195,27 +256,53 @@ def run_genetic(study: Study, budget: int, seed: int, population: int = 30, repo
     from pymoo.algorithms.soo.nonconvex.ga import GA
     from pymoo.core.evaluator import Evaluator
     from pymoo.core.problem import Problem
-    from pymoo.operators.crossover.sbx import SBX
     from pymoo.operators.mutation.pm import PM
     from pymoo.problems.static import StaticProblem
 
     problem = Problem(n_var=len(LOWER), n_obj=1, n_ieq_constr=1, xl=LOWER, xu=UPPER)
     start = np.array([s.vector() for s in random_shapes(population, np.random.default_rng(seed))])
-    algorithm = GA(pop_size=population, sampling=start, crossover=SBX(prob=0.9, eta=15), mutation=PM(eta=20))
+    algorithm = GA(pop_size=population, sampling=start, crossover=_traced_sbx(prob=0.9, eta=15), mutation=PM(eta=20))
     algorithm.setup(problem, termination=("n_gen", 100 * (budget // population + 1)), seed=seed, verbose=False)
+    generations = study.folder / "generations.jsonl"
+    generations.write_text("")  # a restart replays the run and writes the same lines again
+    number = 0
     while len(study.order) < budget and algorithm.has_next():
         children = algorithm.ask()
-        costs, limits = [], []
-        for vector in children.get("X"):
+        costs, limits, family = [], [], []
+        number += 1
+        for child in children:
+            vector, parents = child.get("X"), child.get("parents")
             shape = Shape.from_vector(vector)
             room = margin(shape)
-            wanted = room >= 0 and (len(study.order) < budget or study.key(shape) in study.order)
-            if wanted and study.key(shape) not in study.skipped():
-                costs.append(100.0 - study.evaluate(shape)["score"]["total"])
+            key = study.key(shape)
+            known = key in study.order
+            wanted = room >= 0 and (len(study.order) < budget or known)
+            state = (
+                "nicht baubar" if room < 0 else "budget zu ende" if not wanted else "bekannt" if known else "gerechnet"
+            )
+            if wanted and key in study.skipped():
+                state, wanted = "ausgelassen", False
+            costs.append(100.0 - study.evaluate(shape)["score"]["total"] if wanted else INFEASIBLE_COST)
+            if wanted:
                 report(study)
-            else:
-                costs.append(INFEASIBLE_COST)
             limits.append(-room)
+            entry = {"key": key, "origin": _origin(vector, parents, child.get("crossed")), "state": state}
+            entry["parents"] = [] if parents is None else [study.key(Shape.from_vector(p)) for p in parents]
+            family.append(entry | {"shape": vector.tolist(), "margin_mm": room})
         static = StaticProblem(problem, F=np.array(costs)[:, None], G=np.array(limits)[:, None])
         Evaluator().eval(static, children)
         algorithm.tell(infills=children)
+        _log_generation(generations, number, study, algorithm.pop, family)
+
+
+def _log_generation(path: Path, number: int, study: Study, population, family: list[dict]) -> None:
+    kept = [ind for ind in population if ind.F[0] < INFEASIBLE_COST]
+    scores = [100.0 - float(ind.F[0]) for ind in kept]
+    vectors = np.array([ind.X for ind in kept])
+    line = {"generation": number, "solved_so_far": len(study.order), "children": family}
+    line["kept"] = [study.key(Shape.from_vector(v)) for v in vectors]
+    if kept:
+        line |= {"best": max(scores), "median": float(np.median(scores)), "worst": min(scores)}
+        line |= {"diversity": diversity(vectors), "spread": dict(zip(NAMES, vectors.std(axis=0).tolist(), strict=True))}
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(line) + "\n")
