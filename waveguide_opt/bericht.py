@@ -289,10 +289,11 @@ def write(folder, setup: dict, records: list[dict]) -> str:
     lines += [f"Mund {width:.0f} × {height:.0f} mm. Reine Rechenzeit {hours:.1f} h, {setup['backend']}.", ""]
     lines += ["## Was gefunden wurde", "", "![Sieger](sieger.png)", ""]
     lines += ["Die besten deutlich verschiedenen Formen:", ""]
-    head = ["Note", *PARTS.values(), *LABELS.values()]
+    shown = PARTS | ({"jumps": "Sprünge"} if "jumps" in ranked[0]["score"]["parts"] else {})
+    head = ["Note", *shown.values(), *LABELS.values()]
     lines += ["| " + " | ".join(head) + " |", "|" + "---:|" * len(head)]
     for record in distinct(ranked):
-        values = [record["score"]["total"], *(record["score"]["parts"][p] for p in PARTS), *record["shape"].values()]
+        values = [record["score"]["total"], *(record["score"]["parts"][p] for p in shown), *record["shape"].values()]
         lines.append("| " + " | ".join(f"{v:.1f}" for v in values) + " |")
     lines += ["", "## Verlauf", "", "![Verlauf](verlauf.png)", "", "## Einfluss der Maße", "", "![Maße](masse.png)", ""]
     if model:

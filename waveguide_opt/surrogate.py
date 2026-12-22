@@ -23,6 +23,7 @@ from .geometry import LOWER, NAMES, UPPER, Shape, margin
 from .journal import _lines
 from .scoring import Target
 from .search import Study, random_shapes
+from .steady import SteadyTarget, replace_parts
 
 FLOOR_DB = -35.0  # the score ignores everything below -30 dB
 COMPONENTS = 24
@@ -33,20 +34,23 @@ AVOID = 0.03  # distance kept from shapes the engine cannot solve
 
 
 def batch_scores(levels_db, frequencies_hz, angles_deg, target: Target) -> tuple[np.ndarray, dict[str, np.ndarray]]:
-    """`scoring.score` for many shapes at once: totals and parts for levels (shape, frequency, plane, angle)."""
+    """`steady.score` for many shapes at once: totals and parts for levels (shape, frequency, plane, angle)."""
     angles = np.asarray(angles_deg, float)
     levels = levels_db - levels_db[..., :1]
     halves = (target.coverage_h / 2, target.coverage_v / 2, np.hypot(target.coverage_h, target.coverage_v) / 8**0.5)
     errors = {name: [] for name in target.weights}
+    steady, widths = isinstance(target, SteadyTarget), []
     for plane, half in enumerate(halves):
         level = levels[:, :, plane]
-        if plane < 2:
+        if plane < 2 or steady:
             below = level < -6.0
             i = np.maximum(below.argmax(axis=-1), 1)
             before, after = (np.take_along_axis(level, k[..., None], axis=-1)[..., 0] for k in (i - 1, i))
             found = below.any(axis=-1)
             fraction = (before + 6.0) / np.where(found, before - after, 1.0)
             width = np.where(found, 2 * (angles[i - 1] + fraction * (angles[i] - angles[i - 1])), 360.0)
+            widths.append(width)
+        if plane < 2:
             errors["coverage"].append(np.abs(width - 2 * half))
         high, low = np.percentile(level[..., angles <= half * 2 / 3 + 1e-9], [95, 5], axis=-1)
         errors["ripple"].append(np.maximum(0.0, high - low - target.ripple_free_db))
@@ -64,6 +68,8 @@ def batch_scores(levels_db, frequencies_hz, angles_deg, target: Target) -> tuple
     for name, weight in target.weights.items():
         lost = weight * (1 - np.exp(-np.mean(errors[name], axis=0) / target.scales[name])) @ share
         parts[name] = (0.0 if name == "lobes" else weight) - lost
+    if steady:
+        parts = replace_parts(parts, np.stack(widths, axis=-1), frequencies_hz, target)
     return sum(parts.values()), parts
 
 
