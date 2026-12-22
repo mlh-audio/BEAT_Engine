@@ -119,9 +119,10 @@ wg compare $R/ga_? $R/zufall_?
   stoppt der Lauf, weil dann die Engine kaputt ist und nicht die Form.
 - `rescore ALT NEU` bewertet gespeicherte Druckwerte mit geänderten Gewichten neu, ohne zu rechnen. Der Verlauf der Suche
   bleibt dabei der alte, deshalb lässt sich der neue Ordner nicht als Lauf fortsetzen.
-- `zweitnote ORDNER` bewertet alle gespeicherten Formen zusätzlich nach der zweiten Note und stellt beide Rangfolgen
-  nebeneinander (`zweitnote.md`, `zweitnote.jsonl`). Es ändert keine Datei des Laufs. Weniger dB ist besser. Unterschiede
-  unter etwa 0,1 dB liegen im Bereich des Netzrauschens und zählen nicht.
+- `zweitnote ORDNER` bewertet alle gespeicherten Formen zusätzlich nach der zweiten Note und stellt drei Rangfolgen
+  nebeneinander: alte Note, Unruhe, Unruhe und Drift (`zweitnote.md`, `zweitnote.jsonl`). Es ändert keine Datei des Laufs.
+  Weniger dB ist besser. Mit = markierte Plätze sind wegen des Netzrauschens nicht vom Besten zu unterscheiden, siehe
+  [../docs/waveguide-opt/ZWEITE-NOTE.md](../docs/waveguide-opt/ZWEITE-NOTE.md).
 - Was jeder Lauf festhält und warum: [../docs/waveguide-opt/DOKUMENTATION.md](../docs/waveguide-opt/DOKUMENTATION.md). Alle
   Läufe stehen in `$R/versuchsbuch.md`.
 

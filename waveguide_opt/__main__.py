@@ -189,7 +189,7 @@ def readable_report(folder) -> str:
 def second_score(folder) -> str:
     from .evenness import write
 
-    return write(folder, *load(folder), ANGLES_DEG)
+    return write(folder, ANGLES_DEG)
 
 
 def check(args) -> None:
