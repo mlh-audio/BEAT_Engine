@@ -63,6 +63,7 @@ def evenness(pressure, frequencies_hz, angles_deg, coverage=(90.0, 90.0)) -> dic
         uneven += rest
         drift += line
         widths.append(float(np.mean([min(beamwidth(row, angles), 180.0) for row in levels[:, plane]])))
+    diagonal = [min(beamwidth(row, angles), 180.0) for row in levels[:, 2]]
     monitor = all(
         max(np.abs(at(plane, a) - at(plane, 0)).max() for a in angles[angles <= angle]) <= limit
         for angle, limit in MONITOR_LIMITS_DB.items()
@@ -73,6 +74,7 @@ def evenness(pressure, frequencies_hz, angles_deg, coverage=(90.0, 90.0)) -> dic
         "drift_db": float(np.sqrt(np.mean(drift))),
         "total_db": float(np.sqrt(np.mean(uneven) + np.mean(drift))),
         "diagonal_unevenness_db": float(np.sqrt(np.mean(squares(2, DIAGONAL)[0]))),
+        "diagonal_width_deg": [float(min(diagonal)), float(max(diagonal))],
         "width_deg": widths,
         "width_ok": all(abs(w - c) <= WIDTH_TOLERANCE_DEG for w, c in zip(widths, coverage, strict=True)),
         "monitor_angles_ok": bool(monitor),
@@ -218,19 +220,20 @@ def write(folder, angles_deg, top: int = 5, noise_folder=None) -> str:
     lines += [f"{hits} Formen treffen den Winkel {coverage[0]:.0f} x {coverage[1]:.0f} Grad auf 10 Grad genau."]
     lines += [f"Vom Besten nicht zu unterscheiden (=): {equal[0]} Formen nach Unruhe, {equal[1]} nach beidem.", ""]
     head = ["Platz alt", "Platz Unruhe", "Platz beides", "alte Note", "Unruhe dB", "Drift dB", "beides dB"]
-    head += ["Diagonale dB", "Keulen", "Winkel H/V", "Winkel passt"]
+    head += ["Diagonale dB", "Winkel diagonal", "Keulen", "Winkel H/V", "Winkel passt"]
     lines += ["| " + " | ".join(head) + " |", "|" + "---:|" * len(head)]
     ranks = ("rank", "unevenness_rank", "total_rank")
     for row in sorted(rows, key=lambda r: r["rank"]):
         if min(row[k] for k in ranks) <= top:
             marks = ("", "=" * row["unevenness_equal_to_best"], "=" * row["total_equal_to_best"])
             cells = [f"{row[k]}{mark}" for k, mark in zip(ranks, marks, strict=True)] + [f"{row['score']:.1f}"]
-            measures = ("unevenness_db", "drift_db", "total_db", "diagonal_unevenness_db", "lobes")
-            cells += [f"{row[k]:.2f}" for k in measures]
+            cells += [f"{row[k]:.2f}" for k in ("unevenness_db", "drift_db", "total_db", "diagonal_unevenness_db")]
+            cells += ["{:.0f} bis {:.0f}".format(*row["diagonal_width_deg"]), f"{row['lobes']:.2f}"]
             cells += ["{:.0f}/{:.0f}".format(*row["width_deg"]), "ja" if row["width_ok"] else "nein"]
             lines.append("| " + " | ".join(cells) + " |")
     lines += ["", f"Gezeigt sind die ersten {top} Plätze jeder Rangfolge. Bei der zweiten Note ist weniger besser."]
     lines += ["Unruhe: Schwankung über der Tonhöhe ab 1 kHz. Drift: gleichmäßiges Enger- oder Weiterwerden."]
+    lines += ["Winkel diagonal: kleinster und größter -6-dB-Winkel auf der Diagonalen ab 1 kHz."]
     lines += [
         "= heißt: höchstens {unevenness_db} dB (Unruhe) oder {total_db} dB (beides) hinter dem Besten".format(**limits)
     ]

@@ -15,6 +15,7 @@ gleichmäßiger Strahl mit 75 Grad bekommt dort 54,1 Punkte, einer, der von Terz
 | beides | Wurzel aus der Summe der Quadrate; eigene Rangfolge |
 | Winkel passt | mittlere Breite höchstens 10 Grad neben dem Ziel, sonst ans Ende beider Rangfolgen |
 | Diagonale | Unruhe bis 60 Grad auf der Diagonalen, nur Anzeige |
+| Winkel diagonal | kleinster und größter -6-dB-Winkel der Diagonalen ab 1 kHz, nur Anzeige |
 | Keulen | Abzug der alten Note, nur Anzeige |
 | `monitor_angles_ok` | 3 dB bis 10 Grad, 4 dB bis 30 Grad nach ITU-R BS.1116-3, nur in der `.jsonl`; das Bündelungsmaß der Norm fehlt |
 
@@ -97,4 +98,5 @@ gleichauf mit dem Besten sind 6 nach Unruhe und 4 nach beidem.
 - **Diagonale des alten Siegers:** ab 1 kHz 80 bis 103 Grad (Streuung 6,0), waagerecht 87 bis 100 (3,2). Die 134 Grad liegen bei
   500 Hz, dort sind alle Ebenen etwa 132 Grad breit. Bei 45 Grad schwankt der Pegel diagonal um 3 dB, waagerecht um 1,6 dB
   (Nachrechnung, 5 Frequenzen). Die Diagonalzahl mittelt über 7 Winkel und zeigt das kaum, folgt der Winkelstreuung über
-  970 grobe Formen aber mit Rangkorrelation 0,75. Vorschlag: kleinsten und größten Winkel ab 1 kHz daneben anzeigen.
+  970 grobe Formen aber mit Rangkorrelation 0,75. Deshalb stehen kleinster und größter
+  Winkel ab 1 kHz seitdem daneben, ohne Einfluss auf Rang oder Gleichstand.

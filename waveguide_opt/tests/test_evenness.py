@@ -67,6 +67,12 @@ def test_diagonal_fault_is_reported_beside_the_score():
     result = evenness(pressure, HZ, ANGLES_DEG)
     assert result["total_db"] == pytest.approx(0, abs=1e-9)
     assert result["diagonal_unevenness_db"] > 1
+    low, high = result["diagonal_width_deg"]
+    assert low < 60 and high == pytest.approx(judge(45)["diagonal_width_deg"][1])
+    # Below 1 kHz every plane widens, which must not count.
+    pressure = beam(45)
+    pressure[HZ < 990] = 1
+    assert evenness(pressure, HZ, ANGLES_DEG)["diagonal_width_deg"] == pytest.approx(judge(45)["diagonal_width_deg"])
 
 
 def test_wrong_width_ranks_last_and_noise_makes_equal():
