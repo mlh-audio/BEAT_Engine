@@ -134,6 +134,18 @@ rb control $R --lab $LAB && rb series $R --lab $LAB
 `series` nicht. `series` rechnet den bisherigen Stand und die Versuche a bis c und wendet die Regeln selbst an.
 Ergebnis: `$R/ergebnis.json`. Nach einem Abbruch denselben Befehl noch einmal starten.
 
+### Sammlung eckiger Hörner
+
+Rechnet 300 Sammelhörner und 40 Prüfhörner, wendet die Regel aus dem Trainingsplan an und legt nur bei Bedarf bis zu
+zweimal 100 Formen nach. Einzelheiten: [SAMMLUNG.md](../docs/waveguide-opt/SAMMLUNG.md). `wg` und `R` wie oben:
+
+```sh
+wg collect $R/sammlung_1 --backend metal
+```
+
+Rückgabewert 0: Regel erfüllt, 1: verfehlt oder abgebrochen. Ergebnis: `$R/sammlung_1/sammlung.json`. Nach einem Abbruch
+denselben Befehl aus demselben Codestand noch einmal starten.
+
 ### Später: Vergleich mit dem Zufall
 
 ```sh

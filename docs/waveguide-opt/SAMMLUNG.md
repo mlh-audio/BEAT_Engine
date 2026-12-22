@@ -38,7 +38,7 @@ darüber, Notenfehler für 90 x 90 und 60 x 40.
 | Netzbau, 200 ausgeloste Formen und 5 Randformen bis 240 mm | keine Löcher, kleinster Winkel 24 Grad, höchstens 6.564 Dreiecke (bis 160 mm höchstens 5.891) |
 | Auswertung an echten Rechnungen: 300 Cloud-Formen lernen, 40 andere vorhersagen, 2 Auslosungen, grobes Netz, bis 8 kHz und 160 mm | Median 0,9 und 1,0 Grad, 90 % bis 3,6 Grad, 93 und 94 % in ± 2 Standardabweichungen: Die Regel ist erreichbar |
 | Ablauf mit der echten Engine, sehr grobes Netz, 14 + 4 + 3 Formen | läuft durch, zweiter Start rechnet nichts neu |
-@@NETZ@@
+| Netzfehler bei 235 mm Tiefe (30 und 20 Grad halb, Aufweitung 0,5, Eckigkeit 3), Suchnetz gegen 1,5-mal feineres, 1 bis 16 kHz | bis 8 kHz höchstens 0,05 / 0,10 dB, bei 16 kHz 0,12 / 0,24 dB (bis -6 / -20 dB), Breite höchstens 0,34 Grad daneben: nicht schlechter als bei flachen Hörnern |
 
 Nicht geprüft: Metal und die echte Trefferquote über 160 mm und über 8 kHz. Dort ist die Aufgabe schwerer als im Cloud-Test.
 
