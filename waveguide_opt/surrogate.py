@@ -141,20 +141,22 @@ class CurveModel:
         return self.levels(mean), np.sqrt(variance).reshape(len(mean), *self.shape)
 
 
-def _to_unit(vectors) -> np.ndarray:
-    return (np.asarray(vectors, float) - LOWER) / (UPPER - LOWER)
-
-
 class Space:
     """What the search may vary, as numbers 0..1, and how predicted curves become the three scored planes."""
 
-    names = NAMES
+    names, lower, upper = NAMES, LOWER, UPPER
+
+    def vector(self, unit) -> np.ndarray:
+        return self.lower + np.asarray(unit) * (self.upper - self.lower)
+
+    def unit(self, vectors) -> np.ndarray:
+        return (np.asarray(vectors, float) - self.lower) / (self.upper - self.lower)
 
     def random(self, count: int, rng) -> np.ndarray:
-        return _to_unit([s.vector() for s in random_shapes(count, rng)])
+        return self.unit([s.vector() for s in random_shapes(count, rng)])
 
     def buildable(self, units: np.ndarray) -> np.ndarray:
-        return np.array([margin(Shape.from_vector(LOWER + u * (UPPER - LOWER))) >= 0 for u in units], bool)
+        return np.array([margin(Shape.from_vector(self.vector(u))) >= 0 for u in units], bool)
 
     def planes(self, levels: np.ndarray) -> np.ndarray:
         return levels
@@ -175,10 +177,19 @@ def _candidates(best, known, avoid, rng, count: int = 300, space: Space = Space(
 
 
 def propose(
-    units, levels, totals, frequencies_hz, target: Target, rng, avoid=(), theta=None, space: Space = Space()
+    units,
+    levels,
+    totals,
+    frequencies_hz,
+    target: Target,
+    rng,
+    avoid=(),
+    theta=None,
+    space: Space = Space(),
+    learn: Callable = CurveModel,
 ) -> dict:
     """The next shape to solve, with the prediction it was chosen for."""
-    model = CurveModel(units, levels, theta)
+    model = learn(units, levels, theta)
 
     def scores(latent):
         flat = space.planes(model.levels(latent.reshape(-1, latent.shape[-1])))
@@ -259,10 +270,16 @@ def _read_lines(path: Path) -> list[dict]:
 
 
 class _Learner:
-    """Curves and scores of the shapes solved so far, read from the run folder."""
+    """Curves and scores of the shapes solved so far, read from the run folder. `priors.py` adds knowledge to it."""
+
+    space = Space()
 
     def __init__(self, study: Study):
         self.study, self._levels = study, {}
+
+    def start(self, count: int, seed: int) -> list[Shape]:
+        """Shapes to solve before the model takes over."""
+        return random_shapes(count, np.random.default_rng(seed))
 
     def _curves(self, key: str) -> np.ndarray:
         if key not in self._levels:
@@ -276,17 +293,25 @@ class _Learner:
             self._levels[key] = levels
         return self._levels[key]
 
-    def next(self, avoid: list[Shape], rng, theta) -> dict:
+    def solved(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Units, levels and scores of this run."""
         records = [self.study.records[key] for key in self.study.order]
-        units = _to_unit([list(r["shape"].values()) for r in records])
+        units = self.space.unit([list(r["shape"].values()) for r in records])
         levels = np.array([self._curves(r["key"]) for r in records])
-        totals = np.array([r["score"]["total"] for r in records])
+        return units, levels, np.array([r["score"]["total"] for r in records])
+
+    def propose(self, known, avoid: list[Shape], rng, theta, learn: Callable = CurveModel) -> dict:
         setup = self.study.setup
-        places = _to_unit([s.vector() for s in avoid]) if avoid else ()
-        return propose(units, levels, totals, setup.frequencies_hz, setup.target, rng, places, theta)
+        places = self.space.unit([s.vector() for s in avoid]) if avoid else ()
+        return propose(*known, setup.frequencies_hz, setup.target, rng, places, theta, self.space, learn)
+
+    def next(self, avoid: list[Shape], rng, theta) -> dict:
+        return self.propose(self.solved(), avoid, rng, theta)
 
 
-def run_model(study: Study, budget: int, seed: int, initial: int = 12, report: Callable = print) -> None:
+def run_model(
+    study: Study, budget: int, seed: int, initial: int = 12, report: Callable = print, learner: _Learner | None = None
+) -> None:
     """Solves `initial` random shapes, the first ones of the evolution with this seed, then learns.
 
     Every proposal is stored with its prediction before it is solved. A restart follows the stored proposals.
@@ -294,8 +319,8 @@ def run_model(study: Study, budget: int, seed: int, initial: int = 12, report: C
     path, curves = study.folder / "proposals.jsonl", study.folder / "prediction"
     curves.mkdir(exist_ok=True)
     stored = _read_lines(path)
-    start = random_shapes(initial, np.random.default_rng(seed))
-    learner, avoid, theta, step = _Learner(study), [], None, 0
+    learner = learner or _Learner(study)
+    start, avoid, theta, step = learner.start(initial, seed), [], None, 0
     while len(study.order) < budget:
         if step < len(stored):
             entry = stored[step]
@@ -310,7 +335,7 @@ def run_model(study: Study, budget: int, seed: int, initial: int = 12, report: C
                 clock = time.perf_counter()
                 proposal = learner.next(avoid, np.random.default_rng([seed, step]), theta)
                 proposal["record"]["model"]["seconds"] = round(time.perf_counter() - clock, 3)
-                shape = Shape.from_vector(LOWER + proposal["unit"] * (UPPER - LOWER))
+                shape = Shape.from_vector(learner.space.vector(proposal["unit"]))
                 kind, extra = "model", proposal["record"]
             key = study.key(shape)
             if proposal:
