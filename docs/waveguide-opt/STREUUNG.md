@@ -67,8 +67,11 @@ Nachträglich, ohne Regel: dieselbe Reihe mit 6 statt 3 Maßen (`a_sechs_masse`,
 ## Einordnung
 
 - An 48 Suchen, die mit der Auswahl nichts zu tun hatten, liegt der heutige Finder bei 90 bis 94 %, also in der verlangten Spanne.
-  Einen groben Fehler in seiner Streuung gibt es nicht. Runde Hörner sind aber einfacher als eckige.
-- Bei wenigen Formen ist er etwas zu sicher, mit mehr Maßen stärker. Bei eckigen Hörnern mit 5 Maßen ist das am deutlichsten.
+  Runde Hörner sind aber einfacher als eckige.
+- **Nachtrag, 19:44 UTC:** Die Sammlung eckiger Hörner zeigt etwas anderes. Dort lagen für die Breite nur 80,1 % (300 Formen) und
+  75,0 % (400 Formen) im Bereich. Mit mehr Formen wird es also schlechter, das erklärt diese Seite nicht. Die Ursache wird im
+  Schritt 3 des Trainingsplans gesucht. An eckigen Hörnern gilt die Streuung bis dahin als zu eng.
+- Bei runden Hörnern ist er bei wenigen Formen etwas zu sicher, mit mehr Maßen stärker. Bei eckigen Hörnern mit 5 Maßen ist das am deutlichsten.
 - Läge der wahre Anteil bei 88 %, kämen 122 oder weniger von 144 in rund 14 % der Fälle allein durch Zufall heraus. Bei
   90 % wären es rund 3 %. Vorhersagen einer Suche hängen zusammen, der Zufall ist also eher größer.
 - Ein Aufschlag, der bei den eckigen Hörnern passt, macht die Vorhersage bei den runden mit 3 Maßen schlechter. Weitere
