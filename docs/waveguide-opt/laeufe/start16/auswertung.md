@@ -68,6 +68,9 @@ auf dem Mac.
 Marvin hat am 22.12.2026 entschieden, den Plan trotz der verfehlten Regel mit unverändertem Finder fortzusetzen. Die Regel gilt
 weiter als verfehlt. Schritt 4 liefert neue Vorhersagen an eckigen Hörnern, an denen sich die Treffsicherheit noch einmal
 nachzählen lässt.
+Die Entscheidung fiel vor dem Ergebnis der Sammlung (Schritt 3, 80,1 und 75,0 %, Regel verfehlt) und
+gilt nur für die verfehlte Regel aus Schritt 1. Schritt 4 startet erst, wenn Marvin mit den neuen Zahlen noch einmal gefragt
+wurde.
 
 ## Die 2,8 dB zwischen feinem und normalem Netz
 
