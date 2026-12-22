@@ -26,16 +26,9 @@ M1 Max. Netzfehler und Zeiten: [NETZ-16KHZ.md](../docs/waveguide-opt/NETZ-16KHZ.
   den Codestand, mit dem sie gerechnet sind.
 - Der Vorabtest benotet weiter bis 8 kHz, weil das Solana-Netz darüber zu grob ist. Die Zeit rechnet er auf 31 Frequenzen hoch.
 
-Ausgangspunkt für den [Trainingsplan](../docs/waveguide-opt/TRAININGSPLAN.md), Schritt 1. `wg`, `R` und die feste Kopie wie
-unter „Lernender Formenfinder“:
-
-```sh
-wg_py() { caffeinate -i ~/Desktop/boundary-lab/lab/.venv/bin/python "$@"; }
-wg_py docs/waveguide-opt/netz-16khz/ebenen.py --backend metal &&                          # 7 Ebenen höchstens 3 % teurer?
-for s in 1 2 3; do wg model $R/start16_$s --backend metal --seed $s || break; done        # 3 x 60 Formen
-for s in 1 2 3; do wg check $R/start16_$s --top 1; wg bericht $R/start16_$s; done         # Sieger auf dem Prüfnetz
-wg compare $R/start16_[123]
-```
+Ausgangspunkt für den [Trainingsplan](../docs/waveguide-opt/TRAININGSPLAN.md), Schritt 1, mit einem Befehl aus einer festen
+Kopie des geprüften Commits: [start16.sh](../docs/waveguide-opt/netz-16khz/start16.sh). Es prüft zuerst, ob 7 Ebenen höchstens
+3 % mehr Zeit kosten, dann folgen 3 Suchen zu je 60 Formen, das Nachrechnen der Sieger und die Berichte.
 
 ## Auf dem Mac
 

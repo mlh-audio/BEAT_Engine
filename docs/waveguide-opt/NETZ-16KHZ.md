@@ -106,5 +106,6 @@ Alte und neue Noten sind nicht vergleichbar, weil sie andere Frequenzen enthalte
 - [netz-16khz/probe.py](netz-16khz/probe.py): alle Netze, Rechnen und Vergleichen. `gradmesh.py`,
   `probe.py` und `mac.py` brauchen `waveguide_opt` aus Commit 6399895, mit dem heutigen Stand rechnen sie andere Netze
 - [netz-16khz/ebenen.py](netz-16khz/ebenen.py): Zeit für 7 statt 3 Ebenen, mit dem heutigen Stand
+- [netz-16khz/start16.sh](netz-16khz/start16.sh): Schritt 1 des Trainingsplans auf dem Mac mit einem Befehl
 - [netz-16khz/mac.py](netz-16khz/mac.py): alle Mac-Messungen mit einem Befehl
 - Rohdaten (komplexer Druck, CPU-Zeiten): Projektordner `netz-16khz/rohdaten/`
