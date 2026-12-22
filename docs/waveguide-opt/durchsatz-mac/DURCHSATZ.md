@@ -66,6 +66,9 @@ Skript: `pair16.py`. Zählung wie oben, ohne Start und erste Form.
   so lange dauert.
 - `allein` und `paar_1` schlagen dieselben 20 Formen vor, die Noten weichen um höchstens 0,000014 Punkte ab. Die beiden
   Einzelläufe sind bitgleich.
+- Der Schalldruck von `paar_1` weicht um höchstens 1,5e-6 vom Maximum ab. Gerechnet je Form: größter Betrag der komplexen
+  Differenz über alle Frequenzen, Ebenen und Winkel, geteilt durch den größten Druckbetrag derselben Form in `allein`. Angegeben
+  ist der größte Wert der 20 Formen.
 - Während beide liefen, wurden ein dritter Start mit `--pair` und einer ohne nach 0,3 s abgelehnt, ohne Ordner anzulegen.
 - Mindestens 89 % Speicher frei, kein Auslagern, Julia zusammen höchstens 4,9 GB, keine Temperaturwarnung.
 - Das Paar lief einmal. Drei Läufe wurden nicht gemessen.
