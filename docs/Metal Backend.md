@@ -313,6 +313,20 @@ specialize point and part counts. Every frequency uses the full singular rule.
 These kernels and the packed Float32 field kernel originate in PR #15, commits
 `7c8491a` and `7e4a39e`, with packed helpers from `09388b9`.
 
+The regular pair kernel exists twice with the same formulas and block layout:
+`_metal_fused_pair_blocks_kernel!` in Julia and `BeatEngineMetalPairShader.metal`
+in Metal Shading Language. Exterior assembly runs the Metal one. Metal compiles
+its text, with the triangle rule as constants, at the first assembly of a process
+(`BeatEngineMetalPairShader.jl`); no `.metallib` is shipped, so building the
+engine needs no Xcode and the shader always matches the installed macOS. The
+launch is encoded into Metal.jl's open command batch between the gathers, using
+unexported Metal.jl functions; the exact Metal.jl pin protects them, and a missing
+one counts as a failed build. If the build fails, or the pipeline allows fewer
+threads than `BLAB_METAL_ATOMIC_TILE` asks for, the Julia kernel runs. Coupled
+assembly always uses the Julia kernel. A change to one kernel belongs in both:
+`tests/metal_pair_shader_tests.jl` compares them on the CPU, and
+`scripts/validate_metal_pair_kernel.jl` on the GPU.
+
 Pair blocks, singular values, field weights and reduction partials belong to
 each assembly or field call. Geometry tables are read-only after locked lazy
 initialization, and caches are released after their callers finish. The packed
@@ -827,6 +841,7 @@ Normal application use does not require these environment variables.
 | `BLAB_METAL_REGULAR_KERNEL_MODE` | `pair_gather` | Use `pair_atomic` for the fused atomic kernel, `pair_owned` for the deterministic colored kernels, or `entry_owned` as the correctness reference. |
 | `BLAB_METAL_SINGULAR_MODE` | `native` | Use `host` to compute the Duffy singular corrections on the CPU and add them to the device operators, separating kernel defects from rule defects. |
 | `BLAB_METAL_KERNEL_GROUPSIZE` | `256` | Threads per threadgroup for the one-dimensional assembly kernels. |
+| `BLAB_METAL_PAIR_KERNEL` | `auto` | Regular pair kernel of the fused exterior assembly: `auto` runs the Metal source kernel and falls back to the Julia kernel, warning once per reason, `msl` fails instead of falling back, `julia` never compiles the Metal kernel. Diagnostics report `metal_pair_kernel` and, on the compiled path, `metal_pair_kernel_reason`. |
 | `BLAB_METAL_ATOMIC_TILE` | `16x16` | Threadgroup shape (test, trial) of the two-dimensional pair kernels. |
 | `BLAB_METAL_GATHER_BUDGET_MB` | `512` | Device memory for the pair-block buffer; sets the trial chunk size of `pair_gather`. `BLAB_METAL_GATHER_CHUNK` overrides the chunk size directly. |
 | `BLAB_METAL_GATHER_TIMING` | `0` | Set to `1` to synchronize after each `pair_gather` stage and report `metal_native_gather_*` timings (slower). |
@@ -888,6 +903,7 @@ CPU-versus-Metal validation scripts:
 | Script | Coverage |
 |---|---|
 | `validate_metal_fused_burton_miller.jl` | Fused exterior system against the four-operator system, multi-drive. `BLAB_VALIDATE_SYMMETRY` is a comma-separated arm list; the default runs `off,x,xy,ground` and fails if any arm fails. |
+| `validate_metal_pair_kernel.jl` | The Metal source pair kernel against the Julia one: exterior system and pressure for `off,x,xy,ground` and 1/3/6-point rules, repeatability, and the fallback after a failed build. Prints the time to compile the shader. |
 | `validate_metal_singular_summation.jl` | The fused singular pair against the four-operator accumulation order, per pair, in Float32 against a Float64 reference: the two orders must agree in Float64, neither Float32 order may exceed the stated bound, and the fused order must not be systematically worse. |
 | `validate_gmres_burton_miller.jl` | GMRES against the dense LU on a real assembled operator across the frequency band: true residual, three-way agreement between Krylov variants, restart independence, and that the failure mode the remedies cover is reachable. |
 | `validate_metal_packed_exterior.jl` | Concurrent assemblies sharing geometry caches, multi-drive field parity through the eight-drive batch boundary, and input length validation. |

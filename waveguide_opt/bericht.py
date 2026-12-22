@@ -147,6 +147,12 @@ def _dimensions(plt, path, vectors, totals, gain) -> None:
     plt.close(figure)
 
 
+def log_ticks(axis, frequencies) -> None:
+    marks = [hz for hz in (500, 1000, 2000, 4000, 8000, 16000) if hz <= 1.01 * max(frequencies)]
+    axis.set_xticks(marks, [f"{hz // 1000}k" if hz >= 1000 else str(hz) for hz in marks])
+    axis.minorticks_off()
+
+
 def _winner(plt, path, record, stored) -> None:
     shape = Shape(**record["shape"])
     levels = 20 * np.log10(np.maximum(np.abs(stored["pressure"]), 1e-30))
@@ -162,8 +168,7 @@ def _winner(plt, path, record, stored) -> None:
         axis.axhline(45, color=INK, lw=1, ls=":")
         axis.set(title=f"{title}: Pegel gegen Achse (orange = -6 dB, Ziel 45°)", ylim=(0, 120), xscale="log")
         axis.set(xlabel="Frequenz (Hz)", ylabel="Winkel zur Seite (°)")
-        axis.set_xticks([500, 1000, 2000, 4000, 8000], ["500", "1k", "2k", "4k", "8k"])
-        axis.minorticks_off()
+        log_ticks(axis, frequencies)
         axis.grid(False)
         figure.colorbar(drawn, ax=axis, label="dB")
     z = np.linspace(0, shape.depth, 300)

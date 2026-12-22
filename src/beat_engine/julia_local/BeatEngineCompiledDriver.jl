@@ -1575,6 +1575,9 @@ function solve_exterior_request(request, system, unbounded_region; event_mode=fa
                 diagnostics["metal_pipeline_reason"] = String(overlap_plan.reason)
                 diagnostics["metal_overlap_saving_model_s"] = overlap_plan.saving_model_s
                 diagnostics["sweep_assembly_lookahead"] = assembly_lookahead
+                pair_kernel = BeatEngineCore.metal_pair_kernel_status()
+                diagnostics["metal_pair_kernel"] = pair_kernel.kernel
+                diagnostics["metal_pair_kernel_reason"] = pair_kernel.reason
             end
             result = Dict(
                 "schema_version" => 2,

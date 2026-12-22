@@ -56,14 +56,19 @@ class Shape:
 
 @dataclass(frozen=True)
 class MeshSize:
-    """Target edge lengths in mm. The defaults match the checked Solana quarter mesh."""
+    """Target edge lengths in mm. The defaults hold up to 16 kHz: docs/waveguide-opt/NETZ-16KHZ.md, mesh S.75.
 
-    throat: float = 3.2
-    waveguide: float = 6.6
-    box: float = 8.0
+    `box` is the front plate. Sides and back start with it and grow to `rear`, because little sound gets there.
+    """
+
+    throat: float = 2.4
+    waveguide: float = 4.95
+    box: float = 6.0
+    rear: float = 14.0
 
     def scaled(self, factor: float) -> MeshSize:
-        return MeshSize(self.throat * factor, self.waveguide * factor, self.box * factor)
+        """A finer mesh keeps `rear`: 8 instead of 14 mm changed the front by at most 0.14 dB down to -20 dB."""
+        return MeshSize(self.throat * factor, self.waveguide * factor, self.box * factor, self.rear * max(factor, 1.0))
 
 
 @dataclass(frozen=True)
@@ -135,7 +140,8 @@ def _stitch(a: np.ndarray, ta: np.ndarray, b: np.ndarray, tb: np.ndarray, offset
         elif (ta[i + 1] <= 1) != (tb[j + 1] <= 1):  # keep the diagonal nodes connected
             advance_a = ta[i + 1] <= 1
         else:
-            advance_a = np.linalg.norm(a[i + 1] - b[j]) < np.linalg.norm(a[i] - b[j + 1])
+            # The margin keeps equal diagonals from being decided by rounding, which differs between machines.
+            advance_a = np.linalg.norm(a[i + 1] - b[j]) < np.linalg.norm(a[i] - b[j + 1]) - 1e-6
         if advance_a:
             out.append((offset_a + i, offset_a + i + 1, offset_b + j))
             i += 1
@@ -256,6 +262,20 @@ def _front(mouth: np.ndarray, size: MeshSize) -> tuple[np.ndarray, np.ndarray]:
     return np.column_stack([xy, np.zeros(len(xy))]), triangulate()
 
 
+def _side(first: float, rear: float, growth: float = 0.25) -> tuple[np.ndarray, np.ndarray, int]:
+    """Side plate as stitched rows: points (along the front edge, depth), triangles, cells of the last row."""
+    rows, params = [], []
+    for depth in DEPTH * _graded(DEPTH, first, rear, growth):
+        count = max(2, round(HALF_WIDTH / min(rear, first + growth * depth)))
+        params.append(np.linspace(0, 1, count + 1))
+        rows.append(np.column_stack([HALF_WIDTH * params[-1], np.full(count + 1, depth)]))
+    starts = np.cumsum([0] + [len(row) for row in rows])
+    triangles = []
+    for k in range(len(rows) - 1):
+        triangles += _stitch(rows[k], params[k], rows[k + 1], params[k + 1], starts[k], starts[k + 1])
+    return np.vstack(rows), np.array(triangles), len(rows[-1]) - 1
+
+
 def _grid(corners_of, nu: int, nv: int) -> tuple[np.ndarray, np.ndarray]:
     u, v = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1), indexing="ij")
     points = corners_of(u.ravel(), v.ravel())
@@ -294,13 +314,16 @@ def build_mesh(shape: Shape, size: MeshSize = MeshSize()) -> Mesh:
 
     points, triangles = _front(mouth, size)
     parts.append((points, _orient(points, triangles, constant([0, 0, 1])), np.ones(len(triangles), int)))
-    n, m = max(2, round(b / size.box)), max(2, round(DEPTH / size.box))
-    for make, nu, nv, outward in (
-        (lambda u, v: np.column_stack([np.full_like(u, b), b * u, back * v]), n, m, [1, 0, 0]),
-        (lambda u, v: np.column_stack([b * u, np.full_like(u, b), back * v]), n, m, [0, 1, 0]),
-        (lambda u, v: np.column_stack([b * u, b * v, np.full_like(u, back)]), n, n, [0, 0, -1]),
+    side, side_triangles, cells = _side(b / max(2, round(b / size.box)), size.rear)
+    along, depth = side.T
+    rear_points, rear_triangles = _grid(
+        lambda u, v: np.column_stack([b * u, b * v, np.full_like(u, back)]), cells, cells
+    )
+    for points, triangles, outward in (
+        (np.column_stack([np.full_like(along, b), along, -depth]), side_triangles, [1, 0, 0]),
+        (np.column_stack([along, np.full_like(along, b), -depth]), side_triangles, [0, 1, 0]),
+        (rear_points, rear_triangles, [0, 0, -1]),
     ):
-        points, triangles = _grid(make, nu, nv)
         parts.append((points, _orient(points, triangles, constant(outward)), np.ones(len(triangles), int)))
 
     offsets = np.cumsum([0] + [len(p) for p, _, _ in parts[:-1]])

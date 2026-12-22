@@ -12,7 +12,14 @@ from beat_engine import EngineWorker, engine_paths
 
 DISTANCE_M = 3.0
 ANGLES_DEG = np.arange(0.0, 180.0 + 1e-9, 2.5)
-PLANES = {"horizontal": 0.0, "vertical": 90.0, "diagonal": 45.0}
+# Azimuths in degrees. The score reads the first three; the others are stored for later criteria.
+PLANES = {"horizontal": 0.0, "vertical": 90.0, "diagonal": 45.0, "15": 15.0, "30": 30.0, "60": 60.0, "75": 75.0}
+SCORED_PLANES = 3
+
+
+def scored(pressure: np.ndarray) -> np.ndarray:
+    """The planes the score is made of. Runs stored before 22 December 2026, 16:00 UTC, hold only these."""
+    return pressure[:, :SCORED_PLANES]
 
 
 def observation_points() -> np.ndarray:
@@ -154,6 +161,8 @@ def solver_summary(diagnostics: list[dict]) -> dict:
         ),
         "fell_back_to_lu": sum(bool(value) for value in column("dense_solve_fell_back")),
         "fallback_reasons": sorted({str(v) for v in column("dense_solve_fallback_reason") if v}),
+        # "msl" or "julia": the Metal shader falls back to the Julia kernel when it cannot be used.
+        "pair_kernel": sorted({str(v) for v in column("metal_pair_kernel") if v}),
         "kernel": sorted({str(d.get("metal_regular_kernel") or d.get("cpu_regular_kernel")) for d in diagnostics}),
     }
 

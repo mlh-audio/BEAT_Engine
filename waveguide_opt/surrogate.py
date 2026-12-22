@@ -18,7 +18,7 @@ import numpy as np
 from scipy.linalg import cho_factor, cho_solve
 from scipy.optimize import minimize
 
-from .engine import ANGLES_DEG
+from .engine import ANGLES_DEG, scored
 from .geometry import LOWER, NAMES, UPPER, Shape, margin
 from .journal import _lines
 from .scoring import Target
@@ -145,9 +145,24 @@ def _to_unit(vectors) -> np.ndarray:
     return (np.asarray(vectors, float) - LOWER) / (UPPER - LOWER)
 
 
-def _candidates(best: np.ndarray, known: np.ndarray, avoid: np.ndarray, rng, count: int = 300) -> np.ndarray:
+class Space:
+    """What the search may vary, as numbers 0..1, and how predicted curves become the three scored planes."""
+
+    names = NAMES
+
+    def random(self, count: int, rng) -> np.ndarray:
+        return _to_unit([s.vector() for s in random_shapes(count, rng)])
+
+    def buildable(self, units: np.ndarray) -> np.ndarray:
+        return np.array([margin(Shape.from_vector(LOWER + u * (UPPER - LOWER))) >= 0 for u in units], bool)
+
+    def planes(self, levels: np.ndarray) -> np.ndarray:
+        return levels
+
+
+def _candidates(best, known, avoid, rng, count: int = 300, space: Space = Space()) -> np.ndarray:
     """Buildable places: half anywhere, half around the best shape in three step sizes."""
-    pools = [_to_unit([s.vector() for s in random_shapes(count, rng)])]
+    pools = [space.random(count, rng)]
     for step in (0.15, 0.05, 0.015):
         moves = step * rng.normal(size=(count // 2, len(best))) * (rng.random((count // 2, len(best))) < 0.6)
         pools.append(np.clip(best + moves, 0, 1))
@@ -155,23 +170,27 @@ def _candidates(best: np.ndarray, known: np.ndarray, avoid: np.ndarray, rng, cou
     allowed = np.abs(pool[:, None] - known[None]).max(axis=2).min(axis=1) > SAME
     if len(avoid):
         allowed &= np.abs(pool[:, None] - avoid[None]).max(axis=2).min(axis=1) > AVOID
-    allowed &= [margin(Shape.from_vector(LOWER + u * (UPPER - LOWER))) >= 0 for u in pool]
+    allowed &= space.buildable(pool)
     return pool[allowed]
 
 
-def propose(units, levels, totals, frequencies_hz, target: Target, rng, avoid=(), theta=None) -> dict:
+def propose(
+    units, levels, totals, frequencies_hz, target: Target, rng, avoid=(), theta=None, space: Space = Space()
+) -> dict:
     """The next shape to solve, with the prediction it was chosen for."""
     model = CurveModel(units, levels, theta)
 
     def scores(latent):
-        flat = model.levels(latent.reshape(-1, latent.shape[-1]))
+        flat = space.planes(model.levels(latent.reshape(-1, latent.shape[-1])))
         total, parts = batch_scores(flat, frequencies_hz, ANGLES_DEG, target)
         return total.reshape(latent.shape[:-1]), parts
 
     # The model smooths mesh noise away, so it may promise more than was ever solved at the very same place.
     # An improvement has to beat this promise too, otherwise the search would never leave that place.
     best = float(max(np.max(totals), scores(model.latent(units)[0])[0].max()))
-    pool = _candidates(units[int(np.argmax(totals))], units, np.reshape(avoid, (-1, len(LOWER))), rng)
+    pool = _candidates(
+        units[int(np.argmax(totals))], units, np.reshape(avoid, (-1, len(space.names))), rng, space=space
+    )
     mean, sd = model.latent(pool)
     expected = scores(mean)[0]
     # Sampling is the slow part, so only the best and the least known candidates get there.
@@ -211,7 +230,7 @@ def propose(units, levels, totals, frequencies_hz, target: Target, rng, avoid=()
             "expected_improvement": float(np.maximum(total - best, 0).mean()),
             "model": {
                 "theta": model.theta.tolist(),
-                "lengths": dict(zip(NAMES, np.exp(model.theta[:-1]).tolist(), strict=True)),
+                "lengths": dict(zip(space.names, np.exp(model.theta[:-1]).tolist(), strict=True)),
                 "noise": float(np.exp(model.theta[-1])),
                 "components": len(model.directions),
                 "explained": model.explained,
@@ -247,7 +266,7 @@ class _Learner:
 
     def _curves(self, key: str) -> np.ndarray:
         if key not in self._levels:
-            pressure = np.load(self.study.folder / "pressure" / f"{key}.npz")["pressure"]
+            pressure = scored(np.load(self.study.folder / "pressure" / f"{key}.npz")["pressure"])
             levels = 20 * np.log10(np.maximum(np.abs(pressure), 1e-30))
             levels -= levels[..., :1]
             setup, total = self.study.setup, self.study.records[key]["score"]["total"]

@@ -5,8 +5,8 @@ Die Engine bleibt unverändert. Konzept: https://claude.ai/artifact/VBU5uPeCZaW9
 
 | Datei | Aufgabe |
 |---|---|
-| `geometry.py` | Form aus 5 Maßen, Baubarkeit, Viertelnetz (ohne Gmsh, etwa 0,1 s) |
-| `engine.py` | ein warmer BEAT-Worker, Netz im Speicher, Druck horizontal, vertikal und diagonal |
+| `geometry.py` | Form aus 5 Maßen, Baubarkeit, Viertelnetz (ohne Gmsh, etwa 0,1 s): fein im Horn, hinten am Gehäuse gröber |
+| `engine.py` | ein warmer BEAT-Worker, Netz im Speicher, Druck in 7 Ebenen (0 bis 90 Grad in 15er-Schritten). Die Note liest nur waagerecht, senkrecht und diagonal |
 | `scoring.py` | Abdeckung 50, Welligkeit 31, Schulter 19 Punkte; Nebenkeulen bis 90° ziehen bis zu 20 ab |
 | `evenness.py` | zweite Note in dB, ohne Gewichte: Unruhe und Drift. Steht daneben, die Suche benutzt sie nicht |
 | `pretest.py` | Vorabtest vor dem ersten langen Lauf |
@@ -14,6 +14,21 @@ Die Engine bleibt unverändert. Konzept: https://claude.ai/artifact/VBU5uPeCZaW9
 | `druckteil.py` | Druckdateien mit Wand, Front und Treiberanschluss, siehe `docs/waveguide-opt/druck/` |
 | `search.py` | Evolution, Zufallsvergleich, Protokoll, Wiederaufnahme |
 | `surrogate.py` | lernender Formenfinder: sagt die Abstrahlkurven voraus und rechnet nur die aussichtsreichste Form |
+
+## Bis 16 kHz (seit 22.12.2026)
+
+31 Frequenzen von 0,5 bis 16 kHz und ein abgestuftes Netz mit rund 5.800 statt 7.900 Dreiecken, gemessen 10,7 s je Form auf dem
+M1 Max. Netzfehler und Zeiten: [NETZ-16KHZ.md](../docs/waveguide-opt/NETZ-16KHZ.md).
+
+- **Alte und neue Noten sind nicht vergleichbar.** Das Siegerhorn aus `ga_1` hat bis 8 kHz 82,4 und bis 16 kHz 79,4 Punkte.
+  `compare` lehnt gemischte Läufe ab.
+- Ältere Laufordner lassen sich weiter lesen und neu benoten, aber nicht fortsetzen. Für `check` und `netzrauschen` braucht es
+  den Codestand, mit dem sie gerechnet sind.
+- Der Vorabtest benotet weiter bis 8 kHz, weil das Solana-Netz darüber zu grob ist. Die Zeit rechnet er auf 31 Frequenzen hoch.
+
+Ausgangspunkt für den [Trainingsplan](../docs/waveguide-opt/TRAININGSPLAN.md), Schritt 1, mit einem Befehl aus einer festen
+Kopie des geprüften Commits: [start16.sh](../docs/waveguide-opt/netz-16khz/start16.sh). Es prüft zuerst, ob 7 Ebenen höchstens
+3 % mehr Zeit kosten, dann folgen 3 Suchen zu je 60 Formen, das Nachrechnen der Sieger und die Berichte.
 
 ## Auf dem Mac
 
@@ -101,6 +116,39 @@ es nur einen Vergleichslauf.
 - Vorhersage und Unsicherheit stehen auf der Platte, bevor die Form gerechnet wird. Anhalten (`PAUSE`), Abbruch und
   Fortsetzen gehen wie bei der Evolution. Mehr Formen: denselben Befehl mit größerem `--budget` wiederholen.
 
+### Übungsplatz mit runden Hörnern
+
+Prüft Änderungen am Finder an runden Hörnern. Aufbau, Regeln und Kontrollen:
+[RUNDE-UEBUNGSBANK.md](../docs/waveguide-opt/RUNDE-UEBUNGSBANK.md). Aus dem Repo-Ordner:
+
+```sh
+export PYTHONPATH="$PWD/src:$PWD"
+rb() { caffeinate -i ~/Desktop/boundary-lab/lab/.venv/bin/python -m waveguide_opt.round_bench "$@"; }
+R=~/Desktop/boundary-lab/lab/waveguide_opt/rund_1
+LAB=~/Desktop/boundary-lab/lab/axibem
+
+rb control $R --lab $LAB && rb series $R --lab $LAB
+```
+
+`control` misst die Zeit je Form und vergleicht mit doppelt so feinem Netz und mit der CPU; passt etwas nicht, startet
+`series` nicht. `series` rechnet den bisherigen Stand und die Versuche a bis c und wendet die Regeln selbst an.
+Ergebnis: `$R/ergebnis.json`. Nach einem Abbruch denselben Befehl noch einmal starten.
+
+### Sammlung eckiger Hörner
+
+Rechnet 300 Sammelhörner und 40 Prüfhörner, wendet die Regel aus dem Trainingsplan an und legt nur bei Bedarf bis zu
+zweimal 100 Formen nach. Einzelheiten: [SAMMLUNG.md](../docs/waveguide-opt/SAMMLUNG.md). In einer eigenen Kopie des
+freigegebenen Commits, losgelöst, weil der Lauf 1 bis 1,7 Stunden dauert:
+
+```sh
+nohup caffeinate -i bash docs/waveguide-opt/sammlung.sh > /dev/null 2>&1 &
+tail -f ~/Desktop/boundary-lab/lab/waveguide_opt/sammlung_1.log
+```
+
+Das Skript richtet die Engine ein, prüft, dass sie aus dieser Kopie kommt, und startet `collect`. Ergebnis:
+`sammlung_1/sammlung.json`. Nach einem Abbruch denselben Befehl noch einmal starten. Anhalten: `PAUSE` im Ordner
+`sammlung_1`.
+
 ### Später: Vergleich mit dem Zufall
 
 ```sh
@@ -153,11 +201,14 @@ Nicht geprüft: Metal, das feine Netz über alle 25 Frequenzen und die echte Zei
 
 `--score steady` bei `model`, `ga` und `random` sucht mit einer Note, die auch den Winkel der Diagonale zählt und Sprünge des Winkels
 über die Tonhöhe abzieht (`steady.py`). Ohne die Angabe gilt die bisherige Note, auch für alte Laufordner. Ein Ordner gehört immer zu
-einer Note, Punkte beider Noten sind nicht vergleichbar. Noch im Test: [Vorschlag](../docs/waveguide-opt/suchnote/README.md).
+einer Note, Punkte beider Noten sind nicht vergleichbar. Nur für 90 x 90
+bestanden, bei engeren Zielen werden die Hörner zu breit, bis 16 kHz ungeprüft:
+[Ergebnis](../docs/waveguide-opt/suchnote/TEST-ERGEBNIS.md).
 
 ## Grenzen
 
-Flache Scheibe als Treiber, keine Öffnungen und Kammern, nur bis 8 kHz. Die Scheibe ist als 24-Eck 0,1 dB zu klein, bei allen
+Flache Scheibe als Treiber, keine Öffnungen und Kammern. Über etwa 8 kHz vergleichen die Werte Hörner, sie sagen keinen
+echten Treiber voraus ([Begründung](../docs/waveguide-opt/NETZ-16KHZ.md)). Die Scheibe ist als 32-Eck 0,06 dB zu klein, bei allen
 Formen gleich; die Note hängt davon nicht ab. Gewichte und Skalen in `scoring.py` sind ein Startvorschlag.
 
 ## Tests

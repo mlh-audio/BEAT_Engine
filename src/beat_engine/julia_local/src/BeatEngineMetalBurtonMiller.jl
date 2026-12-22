@@ -299,6 +299,8 @@ function _launch_metal_fused_pair_kernels!(lhs, rhs_partial, q_neumann, cache::M
     drive_count = Int32(size(q_neumann, 2))
     timed = get(ENV, "BLAB_METAL_GATHER_TIMING", "0") == "1"
     packed = _metal_packed_pair_tables_for(cache)
+    # `nothing` selects the Julia kernel, which computes the same blocks.
+    shader = _metal_pair_shader_for(k, packed.rule, (tile_x, tile_y))
     timed && Metal.synchronize()
     stamp = time()
     for chunk in 1:tables.chunk_count
@@ -307,15 +309,29 @@ function _launch_metal_fused_pair_kernels!(lhs, rhs_partial, q_neumann, cache::M
         for (transform_number, transform) in enumerate(transforms)
             (pair_offsets, singular_trial_indices, skip_mode, trial_sign_x, trial_sign_y, trial_sign_z,
              trial_curl_sign_x, trial_curl_sign_y, trial_curl_sign_z) = transform
-            Metal.@metal threads=(tile_x, tile_y) groups=(cld(element_count, tile_x), cld(chunk_count, tile_y)) _metal_fused_pair_blocks_kernel!(
-                blocks, packed.points4, packed.normals4, cache.areas, packed.curls4, cache.faces, tables.elements,
-                cache.rule_points, cache.rule_weights,
-                Int32(element_count), Int32(chunk_start), Int32(chunk_count), pair_stride,
-                k, inv(k), Int32(cache.face_count), Val(packed.rule), Val(rule_count),
-                pair_offsets, singular_trial_indices, skip_mode,
-                trial_sign_x, trial_sign_y, trial_sign_z, trial_curl_sign_x, trial_curl_sign_y, trial_curl_sign_z,
-                Val(transform_number > 1),
-            )
+            groups = (cld(element_count, tile_x), cld(chunk_count, tile_y))
+            if shader === nothing
+                Metal.@metal threads=(tile_x, tile_y) groups=groups _metal_fused_pair_blocks_kernel!(
+                    blocks, packed.points4, packed.normals4, cache.areas, packed.curls4, cache.faces, tables.elements,
+                    cache.rule_points, cache.rule_weights,
+                    Int32(element_count), Int32(chunk_start), Int32(chunk_count), pair_stride,
+                    k, inv(k), Int32(cache.face_count), Val(packed.rule), Val(rule_count),
+                    pair_offsets, singular_trial_indices, skip_mode,
+                    trial_sign_x, trial_sign_y, trial_sign_z, trial_curl_sign_x, trial_curl_sign_y, trial_curl_sign_z,
+                    Val(transform_number > 1),
+                )
+            else
+                _launch_metal_pair_shader!(
+                    transform_number > 1 ? shader.add : shader.write, (tile_x, tile_y), groups,
+                    (blocks, packed.points4, packed.normals4, cache.areas, packed.curls4, cache.faces, tables.elements,
+                     pair_offsets, singular_trial_indices),
+                    MetalPairShaderParameters(
+                        element_count, chunk_start, chunk_count, pair_stride, cache.face_count, skip_mode, k, inv(k),
+                        (trial_sign_x, trial_sign_y, trial_sign_z),
+                        (trial_curl_sign_x, trial_curl_sign_y, trial_curl_sign_z),
+                    ),
+                )
+            end
             stamp = _metal_fused_stage!(stage_timings, "fused_pairs", timed, stamp)
         end
         _metal_launch(

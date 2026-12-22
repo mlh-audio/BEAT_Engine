@@ -55,6 +55,19 @@ function metal_host_signatures()
     add(core._launch_metal_fused_pair_kernels!,
         (shared(ComplexF32, 2), private(ComplexF32, 3), private(ComplexF32, 2),
          regular, Float32, Vector{Any}, private(Float32, 1), Dict{String,Float64}))
+    # The Metal source pair kernel: compiled at first use, launched per chunk and image.
+    float4 = private(core._MetalFloat4, 1)
+    pipeline = Metal.MTL.MTLComputePipelineState
+    for points in (1, 3, 6)
+        packed_rule = NTuple{3points,Float32}
+        add(core._metal_pair_shader_for, (Float32, packed_rule, Tuple{Int,Int}))
+        add(core._build_metal_pair_shader, (packed_rule,))
+    end
+    add(core._launch_metal_pair_shader!,
+        (pipeline, Tuple{Int,Int}, Tuple{Int,Int},
+         Tuple{private(Float32, 1),float4,float4,private(Float32, 1),float4,private(Int32, 2),private(Int32, 1),
+               private(Int32, 1),private(Int32, 1)},
+         core.MetalPairShaderParameters))
     for args in ((shared(ComplexF32, 2), shared(ComplexF32, 2), private(ComplexF32, 2),
                   regular, singular, Float32),
                  (shared(ComplexF32, 2), shared(ComplexF32, 2), private(ComplexF32, 2),

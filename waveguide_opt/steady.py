@@ -5,7 +5,8 @@ of at most 100:
 - Coverage is the mean over horizontal, vertical and diagonal instead of the first two.
 - Up to `jump_weight` points off for jumps: each plane's angle from `low_frequency_hz` up, as the RMS distance from a
   straight line over the octaves, averaged over the planes. Growing evenly wider or narrower is no jump.
-Why, and for which targets it was tested: docs/waveguide-opt/suchnote/. Weight and scale are choices, not measured.
+Use it for 90 x 90 degrees only: at narrower targets it prefers horns that are too wide at every frequency, see
+docs/waveguide-opt/suchnote/TEST-ERGEBNIS.md. Weight and scale are choices, not measured.
 """
 
 from __future__ import annotations
