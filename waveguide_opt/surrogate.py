@@ -25,7 +25,7 @@ from .scoring import Target
 from .search import Study, random_shapes
 
 FLOOR_DB = -35.0  # the score ignores everything below -30 dB
-COMPONENTS = 12
+COMPONENTS = 24
 SAME = 0.005  # closer shapes, as a share of each range, teach nothing new
 WORTHWHILE = 0.1  # points; below this expected improvement the search looks elsewhere
 ELSEWHERE = 0.15  # least distance from the best shape when it does

@@ -3,9 +3,10 @@
 22.12.2026, nur in der Cloud an gespeicherten Rechnungen. Regeln und Kandidaten standen vorher fest: [REGELN.md](REGELN.md)
 (Commit 4eeed86). Danach wurde nichts angepasst. Rechenvorschrift: [note.py](note.py). `scoring.py` und die Suche sind unverändert.
 
-**Ergebnis:** Kandidat B besteht als einziger alle sieben Regeln und ist damit der Vorschlag. Er zählt den Winkel der Diagonale mit
-und zieht bis zu 20 Punkte ab, wenn der Winkel über die Tonhöhe springt. Zwei Regeln sind nur knapp bestanden, und bei 60 x 40 ist
-seine Wahl fragwürdig. Ob gewechselt wird, entscheidet Marvin.
+**Ergebnis:** Kandidat B besteht als einziger alle sieben Regeln. Er zählt den Winkel der Diagonale mit und zieht bis zu 20 Punkte ab,
+wenn der Winkel über die Tonhöhe springt. Vorgeschlagen wird er **nur für 90 x 90 und 90 x 60**. Bei 60 x 40 bevorzugt er ein viel zu
+breites Horn. Zwei Regeln sind nur knapp bestanden. Ob gewechselt wird, entscheidet Marvin nach dem Test mit echten Suchen
+([TEST-REGELN.md](TEST-REGELN.md)).
 
 ## Regeln
 
@@ -23,14 +24,17 @@ Note stimmt mit der gespeicherten überein.
 | 6 | Gruppen, in denen der neue Sieger die Lücken verkleinert (mindestens 3 von 4) | | **2, nein** | 3 | **höchstens 2, nein** |
 | 7 | Rangkorrelation bei jeder zweiten Frequenz (mindestens 0,98) | 0,986 | 0,993 | 0,993 | 0,995 |
 
-A scheitert an Regel 5 und 6, C an 4, 5 und 6. Der ideale Strahl bekommt mit jeder Note 90,8.
+A scheitert an Regel 5 und 6, C an 4, 5 und 6. Der ideale Strahl bekommt mit jeder Note 90,8. Der
+vernünftige OS-Waveguide, in Regel 2 ausgenommen, liegt mit B 27,2 statt 19,0 Punkte unter dem besten Horn.
 
 ### Wie sicher ist das?
 
 - **Regel 4 ist knapp.** Mit nur 31 Hörnern liegt das wahre Verhältnis etwa zwischen 1,08 und 1,35 (90 %, Hörner je Ziel neu
-  gezogen, nachträglich gerechnet). Über 1,25 ist also möglich. B rauscht mehr als die alte Note.
+  gezogen, nachträglich gerechnet), in rund 36 % der Ziehungen über 1,25. B rauscht mehr als die alte Note.
 - **Regel 5 ist kein Beleg für bessere Trennung.** Der Vorsprung von 6 % ist kleiner als diese Unsicherheit und kommt nur von
   60 x 40 (4,2 statt 3,1). Bei 90 x 90 (2,5 statt 2,8) und 90 x 60 (2,4 statt 2,8) trennt B etwas schlechter.
+- **Regel 6 ist schwächer, als 3 von 4 klingt.** Sie misst das, was B belohnt, und auf grobem Netz sind die Gewinne (diagonal 0,4 und
+  0,7 Grad, Sprünge 0,3 und 0,5) nicht größer als das Netzrauschen eines einzelnen Horns (0,3 bis 0,6 Grad).
 - **Regel 3 belegt keine Verbesserung.** 52 gegen 54 Paare ist zu wenig Unterschied, und die Diagonale ist dort nicht gemessen.
 - Belegt ist: B sieht beide Lücken, und der Preis dafür ist etwas mehr Rauschen.
 
@@ -52,8 +56,9 @@ Fehler und Sprünge in Grad ab 1 kHz, Bereiche waagerecht / senkrecht / diagonal
 - **90 x 90 und 90 x 60:** alter und neuer Sieger sind fast gleich. Die Abstände von 0,3 bis 0,5 Punkten liegen innerhalb des
   Netzrauschens auf grobem Netz. Die alten Sieger sind also nicht falsch.
 - **60 x 40:** B nimmt ein Horn, das ruhiger, aber überall zu breit ist (senkrecht nie unter 58 statt 40 Grad), statt eines, das
-  oben das Ziel trifft und unten weit aufgeht. Kein Horn dort erreicht das Ziel, vermutlich sind alle zu kurz. Ein
-  gleichmäßig verfehltes Ziel ist nicht klar besser. Hier hängt der Sieger auch am Gewicht (siehe unten).
+  oben das Ziel trifft und unten weit aufgeht. Ab 4 kHz ist es im Mittel 73 x 63 Grad breit, der alte Sieger 62 x 43. Nach der alten
+  Note liegt es auf Platz 657 von 1080. Kein Horn dort erreicht das Ziel, vermutlich sind alle zu kurz. Ein
+  gleichmäßig verfehltes Ziel ist nicht klar besser, deshalb gilt der Vorschlag hier nicht. Hier hängt der Sieger auch am Gewicht (siehe unten).
 
 ## Auf- und Absteiger
 
@@ -87,9 +92,11 @@ Verschiebung ist auf dem Mac-Netz im Median 21 von 768 Plätzen. Rangkorrelation
 
 ## Was ein Wechsel bedeutet
 
-1. Eigener PR: `scoring.py` und die schnelle Fassung `batch_scores` in `surrogate.py` gleich ändern, Tests für beide.
-2. Vor dem ersten Mac-Lauf in der Cloud mit B suchen, bei 90 x 90 und einem engen Ziel, und die Regeln dafür vorher festlegen.
+1. B kommt in eine eigene Datei und ist abschaltbar. `scoring.py` bleibt unverändert, sonst ließen sich alte Laufordner nicht fortsetzen.
+   Die schnelle Fassung für den Finder (`batch_scores` in `surrogate.py`) braucht dieselbe Rechnung.
+2. Vor dem ersten Mac-Lauf in der Cloud mit B suchen, Regeln vorher fest: [TEST-REGELN.md](TEST-REGELN.md).
 3. Neue Laufordner. Alte und neue Punkte sind nicht vergleichbar (B liegt bei guten 90 x 90-Hörnern etwa 7 Punkte tiefer). Weil
    die Druckwerte gespeichert sind, lassen sich alte Läufe ohne neue Rechnung mit B benoten.
 
+Unabhängig nachgerechnet durch einen zweiten Claude, ohne `note.py`: gleiche Werte (Skripte in `/mnt/project-files/suchnote/pruefung/`).
 Auswertung und Zwischenwerte: `/mnt/project-files/suchnote/` (Pfade darin zeigen auf entpackte Kopien der Rohdaten).
