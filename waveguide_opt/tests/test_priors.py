@@ -211,6 +211,9 @@ def test_whole_comparison_from_the_command_line(tmp_path, knowledge, monkeypatch
     p.main(["compare", str(tmp_path / "lauf"), *folders, *tests])
     result = json.loads((tmp_path / "lauf" / "ergebnis.json").read_text())
     assert len(result["pairs"]) == 8 and result["complete"] is False
+    counted = {way: found["of"] for way, found in result["forecasts"].items()}
+    assert counted == {"A": 8 * 2, "B": 8 * 2, "C": 8 * 1}  # proposals of the model, not the first shapes
+    assert all(0 <= found["inside"] <= found["of"] for found in result["forecasts"].values())
     assert len(list((tmp_path / "lauf").glob("*/fine/*.npz"))) == 24
     setups = [json.loads(f.read_text()) for f in (tmp_path / "lauf").glob("60x40_1_*/setup.json")]
     assert len(setups) == 3 and {s["target"]["coverage_v"] for s in setups} == {40}

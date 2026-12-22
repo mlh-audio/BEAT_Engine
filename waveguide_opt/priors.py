@@ -27,7 +27,7 @@ from .geometry import HALF_WIDTH, MIN_FRONT_MARGIN, Shape
 from .round_bench import CONTROL_DB, CONTROL_SCORE, RoundSolver, profile, scores
 from .scoring import Target, score
 from .search import SolveError, Study
-from .surrogate import FLOOR_DB, CurveModel, Space, _Learner, batch_scores, run_model
+from .surrogate import FLOOR_DB, CurveModel, Space, _Learner, batch_scores, forecasts, run_model
 
 TARGETS = ((90, 90), (90, 60), (60, 40), (75, 50))
 SEEDS = (1, 2)
@@ -297,6 +297,12 @@ def fine_score(engine, study: Study) -> float:
     return score(scored(pressure), setup.frequencies_hz, ANGLES_DEG, setup.target)["total"]
 
 
+def honest(studies: list[Study]) -> dict:
+    """How many results lie within two standard deviations of their prediction. Decides nothing in step 4."""
+    rows = [row for study in studies for row in forecasts(study.folder, list(study.records.values()))]
+    return {"inside": sum(abs(row["error"]) <= 2 * row["sd"] for row in rows), "of": len(rows)}
+
+
 def judge(rows: list[dict]) -> dict:
     """The rules of step 4. Each row holds the scores in search order and the fine score of the winner, per way."""
     if len(rows) != len(TARGETS) * len(SEEDS):
@@ -362,6 +368,7 @@ def run_comparison(args) -> dict:
             print(f"Solve failed, trying again with a fresh engine: {error}", flush=True)
             time.sleep(args.pause)
     result = {"pairs": [f"{h}x{v}, Startwert {seed}" for (h, v), seed in pairs()], **judge(rows)}
+    result["forecasts"] = {way: honest([row[way] for row in studies]) for way in BUDGETS}
     result["complete"] = budgets == BUDGETS and args.mesh_scale == 1.0  # anything else is only a trial of the code
     (folder / "verlauf.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
     (folder / "ergebnis.json").write_text(json.dumps(result, indent=1), encoding="utf-8")

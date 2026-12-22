@@ -61,10 +61,10 @@ Formen bis zum Ziel („–“ = nicht erreicht):
 | Runde Hörner bis 240 mm, tiefstes, engstes, weitestes, 31 Frequenzen, CPU, gegen doppelt so feines Netz | höchstens 0,05 dB bis -6 dB, 0,11 dB bis -20 dB, 0,05 Punkte |
 | Startskript mit der echten Engine auf der CPU: 4-mal gröberes Netz, 13 + 2 + 5 Formen je Paar, 24 Endprüfungen, 25 der 300 runden Hörner echt gerechnet, die übrigen nur Platzhalter | läuft durch, zweiter Start rechnet nichts neu |
 
-Der 16-kHz-Thread will die Streuung des Modells bei wenigen Formen vergrößern (Folge aus Schritt 1). Das trifft vor allem A
-und C, weil B von Anfang an viele Formen kennt. Mit einer nachgebildeten Fassung (geteilt durch n - 6 statt n) kam am
-Rechenersatz dasselbe heraus: B in 11 von 12 Paaren schneller, im Median 5 Formen, C in 7 statt 8. Alle drei Wege benutzen
-denselben Code; ein Neustart mit anderem Stand wird abgelehnt. **Der Vergleich läuft erst mit dem korrigierten Finder.**
+Schritt 1 hat die Regel zur Treffsicherheit knapp verfehlt (122 von 144 Ergebnissen in ± 2 Standardabweichungen, 84,7 statt
+85 %). Eine Korrektur der Streuung hat ihre Prüfung nicht bestanden, der Finder bleibt unverändert. Marvin hat am 22.12.2026 um 18:46 UTC
+entschieden, dass der Plan trotzdem weitergeht. Der Vergleich zählt deshalb die Treffsicherheit aller drei Wege mit (`forecasts` in
+`ergebnis.json`, für Schritt 1 zählt Weg A). An den Regeln oben ändert das nichts.
 
 Nicht geprüft: Metal und der volle Umfang.
 
