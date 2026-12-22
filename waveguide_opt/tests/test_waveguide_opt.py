@@ -11,7 +11,7 @@ from waveguide_opt import geometry, journal, search
 from waveguide_opt.__main__ import compare, load, read_msh, rescore, write_report
 from waveguide_opt.bericht import influence
 from waveguide_opt.bericht import write as write_readable
-from waveguide_opt.engine import ANGLES_DEG, PLANES, build_request, observation_points
+from waveguide_opt.engine import ANGLES_DEG, PLANES, Engine, build_request, observation_points
 from waveguide_opt.geometry import (
     HALF_WIDTH,
     LOWER,
@@ -25,7 +25,7 @@ from waveguide_opt.geometry import (
     radius,
     write_msh,
 )
-from waveguide_opt.pretest import MARGIN, REFERENCE, run_pretest
+from waveguide_opt.pretest import MARGIN, REFERENCES, run_pretest
 from waveguide_opt.scoring import Target, beamwidth, level_difference, score
 from waveguide_opt.search import Setup, SolveError, Study, random_shapes, run_genetic, run_random, sixth_octaves
 
@@ -329,6 +329,37 @@ def test_tracing_parents_does_not_change_the_search(tmp_path, monkeypatch):
     assert traced.order == plain.order
 
 
+def test_watchdog_frees_a_submit_that_is_stuck_writing():
+    """The lock order of WorkerProcess: submit writes while holding the lock terminate needs."""
+    lock, killed = threading.Lock(), threading.Event()
+
+    class Process:
+        kill = staticmethod(killed.set)
+
+    class Worker:
+        _process = Process()
+
+        def submit(self, _request):
+            with lock:
+                assert killed.wait(5), "never freed"
+                raise BrokenPipeError
+
+        def terminate(self):
+            with lock:
+                pass
+
+    engine = Engine.__new__(Engine)
+    engine._worker, engine.backend, engine.time_limit_s = Worker(), "cpu", 0.05
+    with pytest.raises(BrokenPipeError):
+        engine.solve(build_mesh(TYPICAL, MeshSize().scaled(4)), [1000.0])
+
+
+def test_half_a_line_in_the_failure_log_is_ignored(tmp_path):
+    study = Study(tmp_path, SETUP, FakeEngine().solve)
+    study.failures.write_text(('{"key": "a"}\n' * 3) + '{"key": "b')
+    assert study.skipped() == {"a"}
+
+
 def test_logbook_lists_finished_and_broken_runs(tmp_path):
     study = Study(tmp_path / "good", SETUP, FakeEngine().solve)
     study.claim({"command": "random", "seed": 4})
@@ -411,8 +442,10 @@ def test_pretest_checks_physics_order_and_time(gain, seconds, good, passed):
     solana = build_mesh(TYPICAL, MeshSize().scaled(3))
 
     def solve(mesh, frequencies_hz):
-        if len(frequencies_hz) == 3:
-            return np.load(REFERENCE)["pressure"] * gain, {}
+        if len(frequencies_hz) < 25:
+            # Only the mesh of normal size is wrong: the coarse one alone must not be enough.
+            name, factor = ("grob", 1.0) if len(frequencies_hz) == 3 else ("normal", gain)
+            return np.load(REFERENCES[name])["pressure"] * factor, {}
         half = 45 if (mesh is solana) == good else 15
         levels = np.broadcast_to(linear_beam(half), (25, len(PLANES), len(ANGLES_DEG)))
         return 10 ** (levels / 20) + 0j, {"solve_s": seconds}

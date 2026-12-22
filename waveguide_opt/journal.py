@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import os
 import platform
 import signal
 import subprocess
@@ -17,6 +18,7 @@ from pathlib import Path
 from .search import now
 
 HERE = Path(__file__).parent
+SWITCHES = ("BLAB_", "BEAT_", "JULIA_")  # they change solver, kernels, tolerances or threads
 
 
 def _output(*command: str) -> str | None:
@@ -44,6 +46,7 @@ def provenance(julia: str) -> dict:
         "python": platform.python_version(),
         "julia": _output(julia, "--version"),
         "packages": {name: _version(name) for name in ("numpy", "scipy", "pymoo")},
+        "engine_switches": {k: v for k, v in sorted(os.environ.items()) if k.startswith(SWITCHES)},
         "system": platform.platform(),
         "machine": _output("sysctl", "-n", "machdep.cpu.brand_string") or platform.machine(),
     }

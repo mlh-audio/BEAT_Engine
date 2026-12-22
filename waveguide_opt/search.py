@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import time
@@ -114,7 +115,10 @@ class Study:
         """Shapes given up after `MAX_TRIES` failures. They never get a score."""
         if not self.failures.exists():
             return set()
-        keys = [json.loads(line)["key"] for line in self.failures.read_text().splitlines()]
+        keys = []
+        for line in self.failures.read_text().splitlines():
+            with contextlib.suppress(json.JSONDecodeError):  # half a line after a hard stop
+                keys.append(json.loads(line)["key"])
         return {key for key in keys if keys.count(key) >= MAX_TRIES}
 
     def _fail(self, key: str, shape: Shape, error: Exception) -> None:

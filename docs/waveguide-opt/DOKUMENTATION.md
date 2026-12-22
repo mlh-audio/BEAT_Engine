@@ -17,7 +17,7 @@ ginge, wird immer gespeichert.
 | Kann man dem Ergebnis trauen? | Netzgröße, kleinster Winkel, GMRES-Schritte, Restfehler, Ausweichen auf LU | `evaluations.jsonl` |
 | Wie lange stand der Lauf still? | Beginn, Ende und Dauer jeder Pause | `pauses.jsonl` |
 | Was ging schief? | Fehlertext je Versuch, ausgelassene Formen | `failures.jsonl` |
-| Womit wurde gerechnet? | Commit, Hash des Codes, Engine, Julia, Pakete, Rechner, Befehl, Beginn, Ende, Ausgang | `sessions.jsonl` |
+| Womit wurde gerechnet? | Commit, Hash des Codes, Engine und ihre Schalter (`BLAB_*`), Julia, Pakete, Rechner, Befehl, Beginn, Ende, Ausgang | `sessions.jsonl` |
 | Wie waren Ziel und Grenzen? | Gewichte, Skalen, Frequenzen, Grenzen, feste Maße | `setup.json`, `run.json` |
 | Hält der Sieger auf feinerem Netz? | Note und dB-Abweichung | `check.json` |
 | War der Vorabtest in Ordnung? | alle Noten, Zeiten und das Urteil | `pretest.json` |
