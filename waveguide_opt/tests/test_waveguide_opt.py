@@ -29,7 +29,7 @@ from waveguide_opt.geometry import (
 from waveguide_opt.pretest import MARGIN, REFERENCES, run_pretest
 from waveguide_opt.scoring import Target, beamwidth, level_difference, score
 from waveguide_opt.search import Setup, SolveError, Study, random_shapes, run_genetic, run_random, sixth_octaves
-from waveguide_opt.vergleich import lost_points
+from waveguide_opt.vergleich import lost_points, write_comparison
 
 TYPICAL = Shape(130, 42, 42, 0.8, 3)
 FREQUENCIES = (1000.0, 2000.0)
@@ -388,6 +388,7 @@ def test_logbook_lists_finished_and_broken_runs(tmp_path):
         raise RuntimeError("GPU weg")
     text = journal.write_logbook(tmp_path)
     assert "| good | random, Startwert 4 | 3 |" in text
+    assert next(line for line in text.splitlines() if "| good |" in line).split(" | ")[5] == "2"  # up to 2 kHz
     assert "abgebrochen: RuntimeError: GPU weg" in text
     start = json.loads((tmp_path / "good" / "sessions.jsonl").read_text().splitlines()[0])
     assert start["commit"] is None or len(start["commit"]) == 40
@@ -505,3 +506,12 @@ def test_all_planes_are_stored_and_only_three_scored(tmp_path):
     assert stored["pressure"].shape == (len(FREQUENCIES), len(PLANES), len(ANGLES_DEG))
     assert stored["planes_deg"].tolist() == list(PLANES.values())
     assert record["score"] == score(scored(stored["pressure"]), FREQUENCIES, ANGLES_DEG)
+
+
+def test_comparison_refuses_a_reference_with_other_frequencies(tmp_path):
+    study = Study(tmp_path / "run", SETUP, FakeEngine().solve)
+    records = [study.evaluate(TYPICAL)]
+    path = tmp_path / "reference.npz"
+    np.savez(path, pressure=pressure_of(linear_beam(45))[:1], frequencies_hz=[1000.0], angles_deg=ANGLES_DEG)
+    with pytest.raises(ValueError, match="different frequencies"):
+        write_comparison(path, tmp_path / "out", folder=tmp_path / "run", records=records)

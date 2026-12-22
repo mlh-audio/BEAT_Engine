@@ -103,7 +103,12 @@ def write_comparison(
     if records:
         ranked = sorted(records, key=lambda r: -r["score"]["total"])
         for place, record in enumerate(distinct(ranked), 1):
-            shown[f"Form {place}"] = np.load(Path(folder) / "pressure" / f"{record['key']}.npz")["pressure"]
+            solved = np.load(Path(folder) / "pressure" / f"{record['key']}.npz")
+            if len(solved["frequencies_hz"]) != len(frequencies) or not np.allclose(
+                solved["frequencies_hz"], frequencies
+            ):
+                raise ValueError(f"{reference} and {folder} hold different frequencies and cannot be compared.")
+            shown[f"Form {place}"] = solved["pressure"]
     results = {n: score(scored(p), frequencies, angles, target) for n, p in shown.items()}
     losses = {n: lost_points(r, target) for n, r in results.items()}
     plt = _plt()

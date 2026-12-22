@@ -10,6 +10,7 @@ import sys
 import numpy as np
 
 from waveguide_opt import engine
+from waveguide_opt.__main__ import single_run
 from waveguide_opt.geometry import MeshSize, Shape, build_mesh
 from waveguide_opt.scoring import level_difference
 from waveguide_opt.search import sixth_octaves
@@ -28,7 +29,7 @@ every = engine.PLANES
 few = dict(list(every.items())[: engine.SCORED_PLANES])
 mesh, sweep = build_mesh(WINNER, MeshSize().scaled(args.mesh_scale)), sixth_octaves().tolist()
 seconds, pressure = {3: [], 7: []}, {}
-with engine.Engine(args.backend) as solver:
+with single_run(args.backend), engine.Engine(args.backend) as solver:
     for run in range(args.runs + 1):
         for planes in (few, every) if run % 2 else (every, few):
             engine.PLANES = planes

@@ -101,6 +101,9 @@ def _describe(folder: Path) -> dict:
     row["Stunden"] = f"{(sum(e['seconds'] for e in ends) - paused) / 3600:.2f}"
     row["Pausen (h)"] = f"{paused / 3600:.2f}"
     row["Commit"] = str(starts[-1]["commit"] or "")[:7] if starts else ""
+    setup = json.loads((folder / "setup.json").read_text()) if (folder / "setup.json").exists() else {}
+    top = max(setup.get("frequencies_hz") or [0])
+    row["Bis kHz"] = f"{top / 1000:g}" if top else ""  # scores up to different frequencies do not compare
     gate = folder / "pretest.json"
     if gate.exists():
         result = json.loads(gate.read_text())
@@ -129,6 +132,7 @@ def write_logbook(parent) -> str:
         "Art",
         "Formen",
         "Beste Note",
+        "Bis kHz",
         "Stunden",
         "Pausen (h)",
         "Starts",

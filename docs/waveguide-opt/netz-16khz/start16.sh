@@ -3,6 +3,7 @@
 #
 #   nohup caffeinate -i bash docs/waveguide-opt/netz-16khz/start16.sh > /dev/null 2>&1 &
 #
+# Mit NUR_EBENEN=1 davor läuft nur die Zeitprüfung, am besten schon tagsüber. Ist sie bestanden, wird sie nicht wiederholt.
 # Läuft aus einer eigenen Kopie des geprüften Commits, nie neben einem anderen Metal-Lauf. Alles steht in $R/start16.log.
 # Nach einem Abbruch denselben Befehl noch einmal starten: Fertige Formen werden nicht neu gerechnet.
 set -euo pipefail
@@ -41,6 +42,10 @@ echo "$commit" > "$R/start16.commit"
 if [ ! -e "$R/start16.ebenen" ]; then
   "$PY" docs/waveguide-opt/netz-16khz/ebenen.py --backend "$BACKEND" ${EBENEN:-} # endet mit Fehler bei mehr als 3 %
   touch "$R/start16.ebenen"
+fi
+if [ -n "${NUR_EBENEN:-}" ]; then
+  echo "=== Nur die Zeitprüfung war verlangt, $(date)"
+  exit 0
 fi
 for s in 1 2 3; do
   # shellcheck disable=SC2086
