@@ -57,7 +57,7 @@ mkdir -p "$E"
 for s in 1 2 3; do
   mkdir -p "$E/start16_$s"
   cp -R "$R/start16_$s/bericht/." "$E/start16_$s/"
-  for f in report.md check.json proposals.jsonl setup.json run.json sessions.jsonl; do
+  for f in report.md check.json proposals.jsonl setup.json run.json; do
     cp "$R/start16_$s/$f" "$E/start16_$s/"
   done
 done
