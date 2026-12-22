@@ -97,3 +97,11 @@ def score(pressure: np.ndarray, frequencies_hz, angles_deg, target: Target = Tar
         "parts": parts,
         "per_frequency": details,
     }
+
+
+def level_difference(a: np.ndarray, b: np.ndarray) -> dict[str, float]:
+    """Largest level difference in dB where the reference `b` is within 6, 20 and 40 dB of its maximum."""
+    peak = np.abs(b).max(axis=(1, 2), keepdims=True)
+    level = 20 * np.log10(np.maximum(np.abs(b), 1e-30) / peak)
+    difference = np.abs(20 * np.log10(np.maximum(np.abs(a), 1e-30) / np.maximum(np.abs(b), 1e-30)))
+    return {f"-{w}dB": float(difference[level >= -w].max()) for w in (6, 20, 40)}

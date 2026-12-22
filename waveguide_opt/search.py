@@ -16,6 +16,12 @@ from .geometry import LOWER, NAMES, UPPER, MeshSize, Shape, build_mesh, margin, 
 from .scoring import Target, score, scoring_identity
 
 INFEASIBLE_COST = 1000.0
+MAX_TRIES = 3  # per shape, each with a fresh engine
+MAX_SKIPPED = 3  # more shapes than this failing for good means the engine is broken, not the shape
+
+
+class SolveError(RuntimeError):
+    """One shape could not be solved. The search can go on with a fresh engine."""
 
 
 def sixth_octaves(low_hz: float = 500.0, high_hz: float = 8000.0) -> np.ndarray:
@@ -58,6 +64,7 @@ class Study:
         self.order: list[str] = []  # distinct shapes in the order this run asked for them
         self.records: dict[str, dict] = {}
         self.new_solves = 0
+        self.failures = self.folder / "failures.jsonl"
         self._physics = setup.physics_key()
         description = setup.describe()
         path = self.folder / "setup.json"
@@ -97,6 +104,27 @@ class Study:
         else:
             path.write_text(json.dumps(run))
 
+    def skipped(self) -> set[str]:
+        """Shapes given up after `MAX_TRIES` failures. They never get a score."""
+        if not self.failures.exists():
+            return set()
+        keys = [json.loads(line)["key"] for line in self.failures.read_text().splitlines()]
+        return {key for key in keys if keys.count(key) >= MAX_TRIES}
+
+    def _fail(self, key: str, shape: Shape, error: Exception) -> None:
+        entry = {
+            "key": key,
+            "shape": dict(zip(NAMES, shape.vector().tolist(), strict=True)),
+            "error": str(error)[-2000:],
+        }
+        with self.failures.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry) + "\n")
+        if len(self.skipped()) > MAX_SKIPPED:
+            # Set aside, so that a restart after the repair tries these shapes again.
+            self.failures.replace(self.folder / "failures_aborted.jsonl")
+            raise RuntimeError(f"More than {MAX_SKIPPED} shapes failed {MAX_TRIES} times each: {error}") from error
+        raise SolveError(str(error)) from error
+
     def key(self, shape: Shape) -> str:
         text = json.dumps([self._physics, shape.vector().tolist()])
         return hashlib.sha256(text.encode()).hexdigest()[:20]
@@ -112,9 +140,12 @@ class Study:
 
     def _compute(self, key: str, shape: Shape) -> dict:
         started = time.perf_counter()
-        mesh = build_mesh(shape, MeshSize().scaled(self.setup.mesh_scale))
-        mesh_s = time.perf_counter() - started
-        pressure, timings = self._solve(mesh, self.setup.frequencies_hz)
+        try:
+            mesh = build_mesh(shape, MeshSize().scaled(self.setup.mesh_scale))
+            mesh_s = time.perf_counter() - started
+            pressure, timings = self._solve(mesh, self.setup.frequencies_hz)
+        except (RuntimeError, OSError) as error:
+            self._fail(key, shape, error)
         record = {
             "key": key,
             "shape": dict(zip(NAMES, shape.vector().tolist(), strict=True)),
@@ -150,6 +181,8 @@ def random_shapes(count: int, rng: np.random.Generator) -> list[Shape]:
 
 def run_random(study: Study, budget: int, seed: int, report: Callable = print) -> None:
     for shape in random_shapes(budget, np.random.default_rng(seed)):
+        if study.key(shape) in study.skipped():
+            continue
         study.evaluate(shape)
         report(study)
 
@@ -176,7 +209,8 @@ def run_genetic(study: Study, budget: int, seed: int, population: int = 30, repo
         for vector in children.get("X"):
             shape = Shape.from_vector(vector)
             room = margin(shape)
-            if room >= 0 and (len(study.order) < budget or study.key(shape) in study.order):
+            wanted = room >= 0 and (len(study.order) < budget or study.key(shape) in study.order)
+            if wanted and study.key(shape) not in study.skipped():
                 costs.append(100.0 - study.evaluate(shape)["score"]["total"])
                 report(study)
             else:

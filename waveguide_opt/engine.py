@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import threading
 import time
 
 import numpy as np
@@ -141,6 +142,7 @@ class Engine:
 
     def __init__(self, backend: str = "cpu", julia: str = "julia", threads: str | int = "auto"):
         self.backend = backend
+        self.time_limit_s = 900.0 if backend == "metal" else None  # a hung GPU must not block a night
         paths = engine_paths(backend)
         self._worker = EngineWorker(
             julia_executable=julia,
@@ -151,6 +153,17 @@ class Engine:
 
     def solve(self, mesh, frequencies_hz) -> tuple[np.ndarray, dict]:
         """Complex pressure (frequency, plane, angle) and wall-clock timings in seconds."""
+        if self.time_limit_s is None:
+            return self._solve(mesh, frequencies_hz)
+        watchdog = threading.Timer(self.time_limit_s, self._worker.terminate)
+        watchdog.daemon = True
+        watchdog.start()
+        try:
+            return self._solve(mesh, frequencies_hz)
+        finally:
+            watchdog.cancel()
+
+    def _solve(self, mesh, frequencies_hz) -> tuple[np.ndarray, dict]:
         started = time.perf_counter()
         rows, first, sections = [], None, {}
         for event in self._worker.submit(build_request(mesh, frequencies_hz, self.backend)):

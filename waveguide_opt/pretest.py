@@ -1,0 +1,78 @@
+"""Gate before the first long run. The rules were written down before any of these shapes was solved.
+
+1. Same physics: a stored mesh gives the pressure of the CPU reference within `LEVEL_LIMITS_DB`.
+2. Same taste: Solana scores at least `MARGIN` points more than each deliberately bad shape.
+3. Time: the median time per shape lets the planned run finish within `MAX_HOURS`.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+
+from .engine import ANGLES_DEG
+from .geometry import Mesh, MeshSize, Shape, build_mesh
+from .scoring import level_difference, score
+from .search import sixth_octaves
+
+REFERENCE = Path(__file__).with_name("reference_cpu.npz")
+LEVEL_LIMITS_DB = {"-6dB": 0.05, "-20dB": 0.1, "-40dB": 0.5}
+MARGIN = 10.0
+MAX_HOURS = 4.5
+
+# All outside the search range on purpose, except that they fit the enclosure.
+BAD_SHAPES = {
+    "fast ohne Waveguide": Shape(20, 30, 30, 0.0, 2),
+    "enges Rohr": Shape(160, 10, 10, 0.0, 2),
+    "enger Trichter": Shape(160, 22, 22, 0.2, 2),
+    "vertikal viel zu eng": Shape(160, 45, 12, 0.2, 2),
+}
+
+
+def make_reference(solve) -> None:
+    """Written once with the unmodified engine on the CPU."""
+    mesh, wanted = build_mesh(Shape(130, 46, 38, 0.8, 3), MeshSize().scaled(2)), (700.0, 2000.0, 5000.0)
+    pressure, _ = solve(mesh, wanted)
+    arrays = {"points": mesh.points, "triangles": mesh.triangles, "tags": mesh.tags}
+    np.savez_compressed(REFERENCE, pressure=pressure, frequencies_hz=np.array(wanted), **arrays)
+
+
+def compare_reference(solve) -> dict:
+    stored = np.load(REFERENCE)
+    mesh = Mesh(stored["points"], stored["triangles"], stored["tags"])
+    pressure, _ = solve(mesh, tuple(stored["frequencies_hz"].tolist()))
+    reference = stored["pressure"]
+    difference = level_difference(pressure, reference)
+    peak = np.abs(reference).max(axis=(1, 2), keepdims=True)
+    passed = all(difference[k] <= limit for k, limit in LEVEL_LIMITS_DB.items())
+    # Level alone would miss a wrong phase; 0.1 dB corresponds to 1.2 % in the complex pressure.
+    strong = np.abs(reference) >= peak / 10
+    relative = float((np.abs(pressure - reference) / np.abs(reference))[strong].max())
+    return {"level_db": difference, "complex_relative": relative, "passed": passed and relative <= 0.012}
+
+
+def run_pretest(solve, solana: Mesh, budget: int, say=print) -> dict:
+    result = {"reference": compare_reference(solve)}
+    say(f"1 Referenz: {result['reference']}", flush=True)
+    if not result["reference"]["passed"]:
+        say("NICHT BESTANDEN: Das Ergebnis weicht von der CPU ab. Lauf nicht starten.", flush=True)
+        return {**result, "passed": False}
+
+    wanted = tuple(sixth_octaves().tolist())
+    scores, seconds = {}, []
+    for name, shape in {"Solana": None, **BAD_SHAPES}.items():
+        pressure, timings = solve(solana if shape is None else build_mesh(shape), wanted)
+        scores[name] = score(pressure, wanted, ANGLES_DEG)
+        if shape is not None:
+            seconds.append(timings["solve_s"])
+        parts = ", ".join(f"{k} {v:.1f}" for k, v in scores[name]["parts"].items())
+        say(f"2 {name}: {scores[name]['total']:.1f} Punkte ({parts}), {timings['solve_s']:.1f} s", flush=True)
+    lead = scores["Solana"]["total"] - max(v["total"] for k, v in scores.items() if k != "Solana")
+    per_shape = float(np.median(seconds))
+    hours = budget * per_shape / 3600
+    say(f"  Vorsprung von Solana: {lead:.1f} Punkte, nötig {MARGIN:.0f}", flush=True)
+    say(f"3 Zeit je Form: {per_shape:.1f} s, {budget} Formen etwa {hours:.1f} h, höchstens {MAX_HOURS} h", flush=True)
+    passed = lead >= MARGIN and hours <= MAX_HOURS
+    say("BESTANDEN: Der Lauf darf starten." if passed else "NICHT BESTANDEN: Lauf nicht starten.", flush=True)
+    return {**result, "scores": scores, "lead": lead, "seconds_per_shape": per_shape, "hours": hours, "passed": passed}

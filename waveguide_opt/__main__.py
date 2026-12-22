@@ -1,4 +1,4 @@
-"""Command line: python -m waveguide_opt {ga,random,check,compare,score-msh,rescore,report}."""
+"""Command line: python -m waveguide_opt {pretest,ga,random,check,compare,score-msh,rescore,report}."""
 
 from __future__ import annotations
 
@@ -8,14 +8,15 @@ import hashlib
 import json
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import numpy as np
 
 from .engine import ANGLES_DEG
 from .geometry import NAMES, Mesh, MeshSize, Shape, build_mesh, model_identity, write_msh
-from .scoring import Target, score, scoring_identity
-from .search import Setup, Study, run_genetic, run_random, sixth_octaves
+from .scoring import Target, level_difference, score, scoring_identity
+from .search import Setup, SolveError, Study, run_genetic, run_random, sixth_octaves
 
 
 @contextlib.contextmanager
@@ -65,14 +66,6 @@ def read_msh(path) -> Mesh:
     return Mesh(np.array([[float(v) for v in r[1:4]] for r in rows]), np.array(triangles), np.array(tags))
 
 
-def level_difference(a: np.ndarray, b: np.ndarray) -> dict[str, float]:
-    """Largest level difference in dB where the reference `b` is within 6, 20 and 40 dB of its maximum."""
-    peak = np.abs(b).max(axis=(1, 2), keepdims=True)
-    level = 20 * np.log10(np.maximum(np.abs(b), 1e-30) / peak)
-    difference = np.abs(20 * np.log10(np.maximum(np.abs(a), 1e-30) / np.maximum(np.abs(b), 1e-30)))
-    return {f"-{w}dB": float(difference[level >= -w].max()) for w in (6, 20, 40)}
-
-
 def frequencies(args) -> tuple[float, ...]:
     return tuple(args.frequencies or sixth_octaves().tolist())
 
@@ -85,27 +78,39 @@ def open_engine(args):
 
 def search(args) -> None:
     setup = Setup(frequencies(args), args.mesh_scale, Target(), args.backend, engine_identity())
-    with single_run(args.backend), open_engine(args) as engine:
-        study = Study(args.folder, setup, engine.solve)
-        run = {"command": args.command, "seed": args.seed}
-        study.claim(run | ({"population": args.population} if args.command == "ga" else {}))
-        best = [-np.inf]
-
-        def report(current):
-            record = current.records[current.order[-1]]
-            best[0] = max(best[0], record["score"]["total"])
-            print(
-                f"{len(current.order):4d}/{args.budget}  {record['score']['total']:6.2f}  best {best[0]:6.2f}"
-                f"  {record['timings']['total_s']:6.1f} s",
-                flush=True,
-            )
-
-        if args.command == "ga":
-            run_genetic(study, args.budget, args.seed, args.population, report)
-        else:
-            run_random(study, args.budget, args.seed, report)
-        print(f"{study.new_solves} new solves")
+    with single_run(args.backend):
+        while True:  # ends: every failure is counted, see Study._fail
+            try:
+                with open_engine(args) as engine:
+                    study = Study(args.folder, setup, engine.solve)
+                    run_search(args, study)
+                break
+            except SolveError as error:
+                print(f"Solve failed, trying again with a fresh engine: {error}", flush=True)
+                time.sleep(args.pause)
+        skipped = len(study.skipped())
+        print(f"{study.new_solves} new solves since the last engine start, {skipped} shapes skipped")
         write_report(study.folder)
+
+
+def run_search(args, study: Study) -> None:
+    run = {"command": args.command, "seed": args.seed}
+    study.claim(run | ({"population": args.population} if args.command == "ga" else {}))
+    best = [-np.inf]
+
+    def report(current):
+        record = current.records[current.order[-1]]
+        best[0] = max(best[0], record["score"]["total"])
+        print(
+            f"{len(current.order):4d}/{args.budget}  {record['score']['total']:6.2f}  best {best[0]:6.2f}"
+            f"  {record['timings']['total_s']:6.1f} s",
+            flush=True,
+        )
+
+    if args.command == "ga":
+        run_genetic(study, args.budget, args.seed, args.population, report)
+    else:
+        run_random(study, args.budget, args.seed, report)
 
 
 def load(folder) -> tuple[dict, list[dict]]:
@@ -216,6 +221,19 @@ def score_msh(args) -> None:
     print(json.dumps({"mesh": str(args.mesh), **result, "timings": timings}, indent=1))
 
 
+def pretest(args) -> None:
+    """Gate before the first long run. Exit code 0 = passed, 1 = do not start the run."""
+    from .pretest import run_pretest
+
+    args.folder.mkdir(parents=True, exist_ok=True)
+    with single_run(args.backend), open_engine(args) as engine:
+        result = run_pretest(engine.solve, read_msh(args.solana), args.budget)
+    result |= {"backend": args.backend, "engine": engine_identity(), "model": model_identity()}
+    (args.folder / "pretest.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+    if not result["passed"]:
+        raise SystemExit(1)
+
+
 def rescore(args) -> None:
     """Apply the current scoring to stored pressures without solving again."""
     source, target = Path(args.folder), Path(args.output)
@@ -247,12 +265,19 @@ def main(argv=None) -> None:
     choosing.add_argument("--backend", default="cpu", choices=("cpu", "metal"))
     choosing.add_argument("--frequencies", type=float, nargs="+", help="Hz; default 25 from 500 to 8000")
 
+    sub = commands.add_parser("pretest", parents=[solving], help="gate before the first long run")
+    sub.add_argument("folder", type=Path)
+    sub.add_argument("--solana", type=Path, required=True, help="quarter mesh of the Solana reference")
+    sub.add_argument("--backend", default="metal", choices=("cpu", "metal"))
+    sub.add_argument("--budget", type=int, default=600, help="shapes of the run that follows")
+    sub.set_defaults(run=pretest)
     for name in ("ga", "random"):
         sub = commands.add_parser(name, parents=[choosing])
         sub.add_argument("folder", type=Path)
         sub.add_argument("--budget", type=int, default=600, help="simulated shapes")
         sub.add_argument("--seed", type=int, default=1)
         sub.add_argument("--mesh-scale", type=float, default=1.0, help="2 = edges twice as long, tests only")
+        sub.add_argument("--pause", type=float, default=10.0, help="seconds before a restart after a failed solve")
         if name == "ga":
             sub.add_argument("--population", type=int, default=30)
         sub.set_defaults(run=search)
