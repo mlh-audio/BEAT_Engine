@@ -69,6 +69,17 @@ Werte von je 1, 8 oder 32 Nachbarpaaren beieinander liegen. `layout.jl` misst di
 - Beim Druckhorn wartet der Sweep auf die CPU-Lösung, dort bleibt von den 2 % vermutlich fast nichts.
 - Voll: Der vorhandene Schalter `BLAB_METAL_ATOMIC_TILE=32x8` bringt allein schon so viel, zusammen wird es nicht mehr.
 
+## Vorbereitet: ganzer Sweep mit anderem Paar-Kernel
+
+`entwurf-msl-sweep/make_kernel_copy.jl` erzeugt eine Kopie der Engine mit einem von zwei Kernels:
+
+- `msl`: der Metal-Kernel von oben.
+- `julia`: der heutige Kernel mit den zwei Dingen, die der Metal-Kernel zusätzlich hat: Fast-Math im ganzen Kernel
+  und die Punkte der äußeren Schleife als Konstanten. Erreicht er den Metal-Kernel, braucht es keine zweite Sprache.
+
+Beide lassen sich auf dem M1 Max übersetzen (Threads je Gruppe: 704 und 512). **Zeit und Druck sind noch nicht
+gemessen.** In den Tabellen oben fehlen die Spannen, sie kommen mit dieser Messung.
+
 ## Änderungen an den Testdateien
 
 In `pair_kernel.metal` hieß eine Variable `vertex`, das ist in MSL ein Schlüsselwort. Sie heißt jetzt `corner`. Das
