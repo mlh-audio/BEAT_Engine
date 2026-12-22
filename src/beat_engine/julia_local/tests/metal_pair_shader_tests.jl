@@ -16,8 +16,11 @@ module Shader
 include(joinpath(@__DIR__, "..", "src", "BeatEngineMetalPairShader.jl"))
 end
 
+# Windows checkouts have CRLF line ends.
+source_text(file) = replace(read(joinpath(SOURCES, file), String), "\r\n" => "\n")
+
 function function_source(file, name)
-    text = read(joinpath(SOURCES, file), String)
+    text = source_text(file)
     start = first(findfirst(Regex("(@inline )?function " * name * "\\("), text))
     return text[start:last(findnext("\nend\n", text, start))]
 end
@@ -26,8 +29,8 @@ end
 module JuliaKernel
 using StaticArrays
 end
-let packed = read(joinpath(SOURCES, "BeatEngineMetalPackedPairs.jl"), String),
-    fused = read(joinpath(SOURCES, "BeatEngineMetalFusedKernels.jl"), String)
+let packed = source_text("BeatEngineMetalPackedPairs.jl"),
+    fused = source_text("BeatEngineMetalFusedKernels.jl")
     text = join((
         "@inline _metal_fast_cos(x) = cos(x)",
         "@inline _metal_fast_sin(x) = sin(x)",

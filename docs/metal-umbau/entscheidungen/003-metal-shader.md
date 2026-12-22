@@ -39,7 +39,7 @@ Aus dem Versuch mit Kopien der Engine (Branch `kernel-tests`, Commit `4688135`, 
 
 ## Prüfliste für den Mac
 
-Eigener Worktree auf dem zu prüfenden Commit, ein Metal-Lauf gleichzeitig.
+Alles in einem Skript: `docs/metal-umbau/mac-pruefung-003.sh`. Eigene Worktrees, ein Metal-Lauf gleichzeitig.
 
 1. `metal_host_tests.jl`, `metal_kernel_coverage_tests.jl`, `validate_metal_fused_burton_miller.jl` (mit
    `BLAB_METAL_PAIR_KERNEL=msl`), `validate_metal_symmetry.jl`, `validate_metal_exterior_pipeline.jl`.
