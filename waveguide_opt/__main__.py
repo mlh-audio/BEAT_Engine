@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import hashlib
+import itertools
 import json
 import sys
 import tempfile
@@ -234,13 +235,14 @@ def compare(args) -> None:
         print(f"ga minus random, seed {seed} | " + " | ".join(cells))
     if pairs:
         print(f"ga ahead at {budget} shapes: {sum(ga[-1] > rnd[-1] for _, ga, rnd in pairs)} of {len(pairs)} pairs")
-    for (command, seed), totals in courses.items():
-        goal = courses.get(("ga", seed))
-        if command != "model" or goal is None:
-            continue
+    models = [(seed, totals) for (command, seed), totals in courses.items() if command == "model"]
+    goals = [(seed, totals) for (command, seed), totals in courses.items() if command == "ga"]
+    for (seed, totals), (ga_seed, goal) in itertools.product(models, goals):
         needed = next((i for i, total in enumerate(totals, 1) if total >= max(goal)), None)
         text = f"after {needed} shapes" if needed else f"not within {len(totals)} shapes"
-        print(f"model reaches {max(goal):.2f} (best of ga, {len(goal)} shapes) | {text}, seed {seed}")
+        note = "" if seed == ga_seed else ", other start shapes"
+        origin = f"best of ga, seed {ga_seed}, {len(goal)} shapes"
+        print(f"model, seed {seed}, reaches {max(goal):.2f} ({origin}) | {text}{note}")
 
 
 def score_msh(args) -> None:

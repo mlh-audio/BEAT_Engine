@@ -52,14 +52,42 @@ Befehl mit Fehlercode 1 und der Lauf startet nicht:
 
 ### Lernender Formenfinder
 
-Erst nach dem Evolutionslauf starten, mit demselben Stand von Engine, Geometrie und Note. Nur dann sind die Läufe
-vergleichbar, `compare` prüft das.
+Erst nach dem Evolutionslauf samt `check` starten, mit demselben Stand von Engine, Geometrie und Note. Nur dann sind die
+Läufe vergleichbar, `compare` prüft das. Der Code liegt in einer eigenen festen Kopie, `beat-engine-mod` bleibt unberührt
+(`COMMIT` = geprüfter Stand):
 
 ```sh
-for s in 1 2; do wg model $R/modell_$s --backend metal --seed $s; done                    # 2 Starts, je 60 Formen
-wg compare $R/ga_1 $R/modell_1 $R/modell_2                                                # wie viele Formen für dieselbe Note?
-for s in 1 2; do wg check $R/modell_$s --top 3; wg bericht $R/modell_$s; done
+K=~/Desktop/beat-engine-formenfinder
+git -C ~/Desktop/beat-engine-mod fetch origin && git -C ~/Desktop/beat-engine-mod worktree add --detach $K COMMIT
+cd $K
+export PATH="$HOME/.juliaup/bin:$PATH" PYTHONPATH="$K/src:$K"
+wg() { caffeinate -i ~/Desktop/boundary-lab/lab/.venv/bin/python -m waveguide_opt "$@"; }
+R=~/Desktop/boundary-lab/lab/waveguide_opt
+
+for s in 1 2 3; do wg model $R/modell_$s --backend metal --seed $s; done                  # 3 x 60 Formen
+for s in 2 3; do wg ga $R/ga_$s --backend metal --seed $s --budget 60; done               # Partner für Startwert 2 und 3
+wg compare $R/ga_[123] $R/modell_[123]
+for s in 1 2 3; do wg check $R/modell_$s --top 1; wg bericht $R/modell_$s; done
 ```
+
+Zusammen 300 Formen, bei 12,8 s je Form etwa 65 Minuten (hochgerechnet), dazu das Nachrechnen der Sieger.
+
+#### Was als Erfolg zählt
+
+Festgelegt am 22.12.2026, bevor eine Form des Formenfinders auf dem Mac gerechnet war und ohne das Ergebnis von `ga_1` zu
+kennen:
+
+1. **Gleich viele Formen:** `modell_1` bis `modell_3` liegen nach 60 Formen alle vor der Evolution mit gleichem Startwert
+   nach 60 Formen (Spalte „best of 60“).
+2. **Nützlich:** Der mittlere der drei Endwerte (Median) liegt höchstens 0,5 Punkte unter der Endnote von `ga_1` nach 600.
+3. **Hält auf feinerem Netz:** Dasselbe gilt für die `fine_score` der Sieger (Platz 1 je Lauf, aus `check`).
+
+Alle drei erfüllt: Der Formenfinder wird das normale Suchverfahren, mit 2 bis 3 Starts. Nur 1 erfüllt: dieselben Läufe mit
+`--budget 120` verlängern und neu bewerten. 1 nicht erfüllt: Die Evolution bleibt.
+
+Drei Starts, weil ein Paar fast nichts sagt: Wären beide Verfahren gleich gut, gewänne der Formenfinder ein Paar mit 50 %
+Wahrscheinlichkeit, alle drei mit 12,5 %. Auch drei Paare sind also ein Hinweis, kein Beweis. Zu `ga_1` mit 600 Formen gibt
+es nur einen Vergleichslauf.
 
 - Die ersten 12 Formen (`--initial`) sind dieselben Zufallsformen, mit denen die Evolution bei gleichem Startwert beginnt.
 - Danach lernt das Programm nach jeder Form neu: Es fasst die Kurven aller gerechneten Formen zu höchstens 12 Grundmustern
@@ -105,9 +133,10 @@ wg compare $R/ga_? $R/zufall_?
 - Vorabtest vorab auf der CPU mit 9 Frequenzen (schlechte Formen auf 1,5-mal gröberem Netz): Solana 71,4 Punkte, die
   schlechten Formen 33,8 bis 47,2.
 
-- Lernender Formenfinder gegen Evolution (3-mal gröberes Netz, 13 Frequenzen, gleiche Startformen): mit 60 Formen 82,5 bis
-  83,0 Punkte, die Evolution mit 240 Formen 79,6 bis 82,2. Deren Endnote war nach 13 bis 23 Formen erreicht. Das Modell
-  braucht je Vorschlag etwa 0,3 s. Einzelheiten: Versuche 8 bis 10 im [Versuchsbuch](../docs/waveguide-opt/VERSUCHSBUCH.md).
+- Lernender Formenfinder gegen Evolution (grobes Netz, wenige Frequenzen, gleiche Startformen): Mit je 60 Formen lag er in
+  allen 6 Paaren vorn. Die Endnote der Evolution nach 240 Formen erreichte er mit 60 in 5 von 6 Paaren. Die Evolution war
+  selbst erst nach 118 bis 172 Formen auf 0,5 Punkte an ihrem Endwert. Das Modell braucht je Vorschlag etwa 0,3 s.
+  Einzelheiten: Versuche 8 bis 12 im [Versuchsbuch](../docs/waveguide-opt/VERSUCHSBUCH.md).
 
 Nicht geprüft: Metal, das feine Netz über alle 25 Frequenzen und die echte Zeit je Form.
 

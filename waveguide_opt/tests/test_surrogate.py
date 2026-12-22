@@ -168,6 +168,17 @@ def test_changed_score_formula_stops_the_run(tmp_path, monkeypatch):
         run_model(study, 9, 1, initial=8, report=quiet)
 
 
+def test_expected_scatter_of_a_result_includes_mesh_noise(tmp_path):
+    """The review found results outside the stated range far too often: the learnt noise was left out."""
+    study = Study(tmp_path, SETUP, RoughEngine().solve)
+    run_model(study, 30, 2, initial=10, report=quiet)
+    rows = forecasts(tmp_path, list(study.records.values()))
+    learned = proposals(tmp_path)[10:]
+    assert all(p["predicted"]["sd_result"] >= p["predicted"]["sd"] for p in learned)
+    assert [row["sd"] for row in rows] == [p["predicted"]["sd_result"] for p in learned]
+    assert np.mean([abs(row["error"]) <= 2 * row["sd"] for row in rows]) >= 0.85
+
+
 def test_forecasts_join_prediction_and_result(tmp_path):
     study = Study(tmp_path, SETUP, FakeEngine().solve)
     run_model(study, 14, 1, initial=8, report=quiet)
@@ -202,7 +213,22 @@ def test_compare_counts_shapes_until_the_same_score(tmp_path, capsys):
     best = max(r["score"]["total"] for r in ga.records.values())
     totals = [study.records[k]["score"]["total"] for k in study.order]
     needed = next(i for i, t in enumerate(totals, 1) if t >= best)
-    assert f"model reaches {best:.2f} (best of ga, 60 shapes) | after {needed} shapes" in output
+    assert f"model, seed 1, reaches {best:.2f} (best of ga, seed 1, 60 shapes) | after {needed} shapes" in output
+
+
+def test_compare_marks_runs_with_other_start_shapes(tmp_path, capsys):
+    ga = Study(tmp_path / "ga", SETUP, FakeEngine().solve)
+    ga.claim({"command": "ga", "seed": 1, "population": 10})
+    run_genetic(ga, 20, 1, population=10, report=quiet)
+    for seed in (1, 2):
+        study = Study(tmp_path / f"model{seed}", SETUP, FakeEngine().solve)
+        study.claim({"command": "model", "seed": seed, "initial": 8})
+        run_model(study, 12, seed, initial=8, report=quiet)
+    compare(type("Args", (), {"folders": [tmp_path / n for n in ("ga", "model1", "model2")]}))
+    lines = [line for line in capsys.readouterr().out.splitlines() if " reaches " in line]
+    assert len(lines) == 2
+    assert "other start shapes" not in lines[0]
+    assert lines[1].endswith("other start shapes")
 
 
 def test_command_line_runs_the_learning_search(tmp_path, monkeypatch):

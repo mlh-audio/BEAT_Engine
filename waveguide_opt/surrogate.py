@@ -121,6 +121,10 @@ class CurveModel:
         free = np.maximum(1 - (kernel * cho_solve(self.factor, kernel.T).T).sum(axis=1), 1e-10)
         return self.scale * (kernel @ self.weights), self.scale * np.sqrt(free[:, None] * self.spread)
 
+    def noise(self) -> np.ndarray:
+        """Learnt standard deviation of every component from one mesh to the next."""
+        return self.scale * np.sqrt(np.exp(self.theta[-1]) * self.spread)
+
     def levels(self, latent: np.ndarray) -> np.ndarray:
         return (self.mean + latent @ self.directions).reshape(*latent.shape[:-1], *self.shape)
 
@@ -181,6 +185,9 @@ def propose(units, levels, totals, frequencies_hz, target: Target, rng, avoid=()
             optimistic = sampled.mean(axis=0) + 2 * sampled.std(axis=0)
             chosen = short[int(np.argmax(np.where(away[short], optimistic, -np.inf)))]
             total, parts = scores(mean[chosen] + draws * sd[chosen])
+    # A solved shape also carries mesh noise. It widens the expected scatter but must not enter the mean: random
+    # bumps only ever cost points, so the predicted score would come out too low.
+    rough = mean[chosen] + draws * np.hypot(sd[chosen], model.noise())
     curve, curve_sd = model.curves(pool[chosen])
     return {
         "unit": pool[chosen],
@@ -192,6 +199,7 @@ def propose(units, levels, totals, frequencies_hz, target: Target, rng, avoid=()
             "predicted": {
                 "total": float(total.mean()),
                 "sd": float(total.std()),
+                "sd_result": float(max(total.std(), scores(rough)[0].std())),
                 "parts": {name: float(values.mean()) for name, values in parts.items()},
             },
             "expected_improvement": float(np.maximum(total - best, 0).mean()),
@@ -305,7 +313,12 @@ def forecasts(folder, records: list[dict]) -> list[dict]:
         if entry["kind"] != "model" or entry["key"] not in scores:
             continue
         predicted, actual = entry["predicted"], scores[entry["key"]]
-        row = {"key": entry["key"], "reason": entry["reason"], "trained_on": entry["trained_on"], "sd": predicted["sd"]}
+        row = {
+            "key": entry["key"],
+            "reason": entry["reason"],
+            "trained_on": entry["trained_on"],
+            "sd": predicted["sd_result"],
+        }
         row |= {"predicted": predicted["total"], "actual": actual["total"]}
         row["error"] = row["actual"] - row["predicted"]
         row["part_errors"] = {name: actual["parts"][name] - value for name, value in predicted["parts"].items()}
