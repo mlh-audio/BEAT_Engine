@@ -115,8 +115,8 @@ LAB=~/Desktop/boundary-lab/lab/axibem
 rb control $R --lab $LAB && rb series $R --lab $LAB
 ```
 
-`control` misst die Zeit je Form und vergleicht mit doppelt so feinem Netz; weicht eine Note um mehr als 0,3 Punkte ab,
-startet `series` nicht. `series` rechnet den bisherigen Stand und die Versuche a bis c und wendet die Regeln selbst an.
+`control` misst die Zeit je Form und vergleicht mit doppelt so feinem Netz und mit der CPU; passt etwas nicht, startet
+`series` nicht. `series` rechnet den bisherigen Stand und die Versuche a bis c und wendet die Regeln selbst an.
 Ergebnis: `$R/ergebnis.json`. Nach einem Abbruch denselben Befehl noch einmal starten.
 
 ### Später: Vergleich mit dem Zufall

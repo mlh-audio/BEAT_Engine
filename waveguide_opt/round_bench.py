@@ -19,6 +19,7 @@ import json
 import os
 import sys
 import time
+import zipfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from multiprocessing import get_context
@@ -40,6 +41,8 @@ FIXED = np.array([np.nan, np.nan, np.nan, FLARE_EXPONENT, 0.0, 0.0])  # value of
 FREQUENCIES = sixth_octaves(high_hz=16000.0)
 SEEDS, BUDGET = 24, 60
 NEEDED_PAIRS = 17  # of 24; equal methods get there in 3 % of all cases
+CONTROL_SCORE = 0.3  # `control`: largest difference in points, and in dB down to -6 and -20 dB
+CONTROL_DB = {"fine_mesh": {6: 0.2, 20: 0.2}, "cpu": {6: 0.1, 20: 0.2}}
 GOAL_BELOW = 0.5  # points below the final score of the old method, as in step 4 of the plan
 
 
@@ -127,7 +130,8 @@ def _inner_points(vector, count: int = 60) -> np.ndarray:
 def field(nodes, pressure, velocity, frequency: float, distance: float, sound_speed: float, density: float):
     """Pressure at `distance` around the front centre from pressure and normal velocity on the outline.
 
-    Kirchhoff integral with e^(+iwt), one ring per element. The elements are at most 1/28 of a wavelength long.
+    Kirchhoff integral with e^(+iwt), one ring per element. The elements are at most 1/28 of a wavelength long in the
+    horn and on the front; on the side and the back of the enclosure they are 2.5 and 3 times longer.
     """
     a, b = nodes[:-1], nodes[1:]
     length = np.hypot(*(b - a).T)
@@ -161,9 +165,13 @@ class RoundSolver:
         import axibem_gpu
 
         self.lab, self.backend, self.frequencies = axibem_gpu, backend, np.asarray(frequencies, float)
+        self.folder = lab
         self.per_wave, self.largest = {"hq": (28, 0.003), "xq": (56, 0.0015)}[quality]
         axibem_gpu.ADAPT, axibem_gpu.SUB2 = (2.5, 2.5, 32, 64), True  # the settings of `hq` and `xq`
         self.identity = f"{hashlib.sha256(source.read_bytes()).hexdigest()[:12]} {backend} {quality}"
+
+    def variant(self, backend: str | None = None, quality: str = "hq") -> RoundSolver:
+        return RoundSolver(self.folder, backend or self.backend, quality, self.frequencies)
 
     def pressure(self, vectors) -> np.ndarray:
         """Complex pressure (horn, frequency, angle) at the distance used for the square horns."""
@@ -245,6 +253,14 @@ def code_identity() -> str:
     return hashlib.sha256(b"".join((here / n).read_bytes() for n in names)).hexdigest()[:12]
 
 
+def _load(path: Path) -> dict:
+    try:
+        with np.load(path) as data:
+            return dict(data)
+    except (EOFError, OSError, ValueError, zipfile.BadZipFile) as error:
+        raise SystemExit(f"{path} is damaged ({error}). Delete this one file and start again.") from None
+
+
 def run_trial(folder, solver, trial: Trial, seeds: int = SEEDS, budget: int = BUDGET, workers: int | None = None):
     """All seeds in step. Every finished step is one file, so a stopped run continues where it was."""
     folder = Path(folder)
@@ -265,7 +281,7 @@ def run_trial(folder, solver, trial: Trial, seeds: int = SEEDS, budget: int = BU
         for step in range(budget):
             stored = folder / f"step_{step:03d}.npz"
             if stored.exists():
-                data = np.load(stored)
+                data = _load(stored)
                 unit, level = data["units"], data["levels"]
                 thetas = [t.tolist() if np.isfinite(t).all() else None for t in data["thetas"]]
             else:
@@ -307,9 +323,27 @@ def courses(folder) -> np.ndarray:
     """Best score so far, (seed, shapes solved)."""
     folder = Path(folder)
     frequencies = json.loads((folder / "setup.json").read_text())["frequencies_hz"]
-    steps = [np.load(p)["levels"].astype(float) for p in sorted(folder.glob("step_*.npz"))]
+    steps = [_load(p)["levels"].astype(float) for p in sorted(folder.glob("step_*.npz"))]
     totals = np.array([scores(level, frequencies) for level in steps]).T
     return np.maximum.accumulate(totals, axis=1)
+
+
+def check_winners(folder, solver) -> np.ndarray:
+    """Score of the best horn of every seed on a mesh twice as fine. A search likes places where the solver errs."""
+    folder = Path(folder)
+    stored = folder / "winners_xq.npz"
+    if not stored.exists():
+        setup = json.loads((folder / "setup.json").read_text())
+        steps = [_load(p) for p in sorted(folder.glob("step_*.npz"))]
+        totals = np.array([scores(s["levels"].astype(float), setup["frequencies_hz"]) for s in steps])
+        space = RoundSpace(setup["dimensions"])
+        best = [space.vector(steps[i]["units"][seed]) for seed, i in enumerate(totals.argmax(axis=0))]
+        fine = scores(solver.variant(quality="xq").levels(best), solver.frequencies)
+        temporary = stored.with_suffix(".tmp")
+        with temporary.open("wb") as handle:
+            np.savez_compressed(handle, vectors=best, scores=fine, search_scores=totals.max(axis=0))
+        temporary.replace(stored)
+    return _load(stored)["scores"]
 
 
 def judge(old: np.ndarray, new: np.ndarray, rule: str) -> dict:
@@ -333,6 +367,10 @@ def judge(old: np.ndarray, new: np.ndarray, rule: str) -> dict:
 def run_series(folder, solver, workers=None) -> list[dict]:
     """Trials (a), (b) and (c) of step 2. What passes stays in for the next one; two failures in a row end it."""
     folder, current, rows, failed = Path(folder), Trial(), [], 0
+    path = folder / "kontrolle.json"
+    checked = json.loads(path.read_text()) if path.exists() else {}
+    if not checked.get("passed") or checked.get("identity") != [solver.identity, code_identity()]:
+        raise SystemExit(f"Run `control {folder}` first; it must pass with this solver and this code.")
     base = folder / "0_drei_masse"
     run_trial(base, solver, current, workers=workers)
     trials = [
@@ -344,6 +382,10 @@ def run_series(folder, solver, workers=None) -> list[dict]:
         trial = Trial(**(asdict(current) | change))
         run_trial(folder / name, solver, trial, workers=workers)
         result = judge(courses(base), courses(folder / name), rule)
+        if rule == "better":  # better horns count only if they are better on the fine mesh too
+            fine = [np.repeat(check_winners(f, solver)[:, None], BUDGET, axis=1) for f in (base, folder / name)]
+            result["fine_mesh"] = judge(*fine, rule)
+            result["passed"] = result["passed"] and result["fine_mesh"]["passed"]
         rows.append({"trial": name, "against": base.name, **result})
         print(json.dumps(rows[-1]), flush=True)
         (folder / "ergebnis.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
@@ -357,21 +399,27 @@ def run_series(folder, solver, workers=None) -> list[dict]:
     return rows
 
 
-def control(folder, solver, lab) -> dict:
-    """Is the search quality fine enough? Three horns against twice the resolution, and seconds per horn."""
+def control(folder, solver) -> dict:
+    """Is the search quality right? Three horns against twice the resolution and against the CPU, and seconds per horn.
+
+    The CPU path was checked in the cloud, see docs/waveguide-opt/RUNDE-UEBUNGSBANK.md.
+    """
     vectors = [np.array([140.0, 41.0, 1.3]), np.array([100.0, 50.0, 0.4]), np.array([150.0, 35.0, 1.5, 2.5, 0.1, -0.1])]
     batch = [RoundSpace(6).vector(u) for u in RoundSpace(6).random(SEEDS, np.random.default_rng(0))]
     solver.levels(batch[:2])  # compiles
     started = time.perf_counter()
     solver.levels(batch)
-    seconds = (time.perf_counter() - started) / len(batch)
-    coarse = solver.levels(vectors)
-    fine = RoundSolver(lab, solver.backend, "xq", solver.frequencies).levels(vectors)
-    front = np.asarray(ANGLES_DEG) <= 90
-    gaps = {f"-{w}dB": float(np.abs(coarse - fine)[..., front][fine[..., front] >= -w].max()) for w in (6, 20)}
-    total = np.abs(scores(coarse, solver.frequencies) - scores(fine, solver.frequencies))
-    result = {"seconds_per_horn": seconds, "difference": gaps, "score_difference": total.tolist()}
-    result["passed"] = bool(total.max() <= 0.3)
+    result = {"identity": [solver.identity, code_identity()]}
+    result["seconds_per_horn"] = (time.perf_counter() - started) / len(batch)
+    found, front, passed = solver.levels(vectors), np.asarray(ANGLES_DEG) <= 90, True
+    for name, other in (("fine_mesh", solver.variant(quality="xq")), ("cpu", solver.variant("numba"))):
+        expected = other.levels(vectors)
+        gap = np.abs(found - expected)[..., front]
+        gaps = {w: float(gap[expected[..., front] >= -w].max()) for w in CONTROL_DB[name]}
+        total = np.abs(scores(found, solver.frequencies) - scores(expected, solver.frequencies))
+        result[name] = {"db": {f"-{w}dB": g for w, g in gaps.items()}, "score": total.tolist()}
+        passed &= bool(total.max() <= CONTROL_SCORE) and all(gaps[w] <= limit for w, limit in CONTROL_DB[name].items())
+    result["passed"] = passed
     Path(folder).mkdir(parents=True, exist_ok=True)
     (Path(folder) / "kontrolle.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     print(json.dumps(result, indent=1), flush=True)
@@ -407,7 +455,7 @@ def main(argv=None) -> None:
     with single_run("metal" if args.backend == "mlx" else "cpu"):
         solver = RoundSolver(args.lab, args.backend)
         if args.command == "control":
-            if not control(args.folder, solver, args.lab)["passed"]:
+            if not control(args.folder, solver)["passed"]:
                 raise SystemExit(1)
         elif args.command == "series":
             run_series(args.folder, solver, args.workers)

@@ -24,10 +24,31 @@ noch nicht gelaufen.
 | c | 6 statt 12 Startformen | wie b |
 
 - Ziel in b und c: Endnote des bisherigen Stands im selben Paar minus 0,5 Punkte. Nie erreicht zählt als 61 Formen.
+- a zählt nur, wenn die Regel auch gilt, nachdem die 24 Sieger beider Seiten auf doppelt so feinem Netz nachgerechnet sind.
+  Eine Suche findet sonst leicht Stellen, an denen der Rechner ungenau ist.
+- Der Plan sagt zu b nur „dort rechnen, wo er für das Ziel unsicher ist“. Geprüft wird das allein für 8 der 12 Startformen.
+  Ein Fehlschlag gilt nur dafür.
+- „Nicht bestanden“ heißt: kein klarer Vorteil. Der bisherige Stand erreicht sein eigenes Ziel immer, die Regel ist also
+  streng gegen das Neue. Ein knappes Ergebnis bei c nicht überbewerten.
 - Was hilft, bleibt für den nächsten Versuch drin. Nach zwei Fehlschlägen hintereinander ist Schluss.
 - Der Halswinkel fehlt, weil er im Vorversuch nur 0,2 bis 0,6 Punkte brachte.
 - Der Plan nennt als vierten Versuch mehrere Vorschläge auf einmal. Er entfällt: Das spart Wartezeit, aber keine
-  Formen, und kann die Regel deshalb kaum erfüllen.
+  Formen, und kann die Regel deshalb kaum erfüllen. Er gilt als nicht geprüft, nicht als Fehlschlag.
+
+## Kontrolle auf dem Mac, vor den Versuchen
+
+`control` rechnet 3 Hörner auf der Grafik, auf doppelt so feinem Netz und noch einmal auf der CPU. Der CPU-Weg ist unten
+geprüft. Bestanden nur, wenn beide Vergleiche passen (0 bis 90 Grad):
+
+| Vergleich | Note | Pegel bis -6 dB | Pegel bis -20 dB |
+|---|---|---|---|
+| Grafik gegen CPU, gleiches Netz | 0,3 Punkte | 0,1 dB | 0,2 dB |
+| Netz gegen doppelt so feines | 0,3 Punkte | 0,2 dB | 0,2 dB |
+
+Festgelegt vor dem ersten Mac-Lauf. Die Netzgrenze bis -6 dB stand zuerst auch auf 0,1 dB. Der Cloud-Lauf mit allen 31
+Frequenzen lag bei einer einzigen darüber (0,13 dB bei 11,3 kHz, dritte Form), bei 0,02 bis 0,07 Punkten Notenunterschied.
+Für den Vergleich von Suchen ist das unerheblich, deshalb 0,2 dB. `series` startet nur mit einer bestandenen
+Kontrolle von genau diesem Rechner und Code.
 
 ## Kontrolle in der Cloud (CPU)
 
@@ -35,7 +56,7 @@ noch nicht gelaufen.
 |---|---|
 | Eigene Feldrechnung gegen exakte Lösung (pulsierende Kugel) | Fehler unter 0,2 % |
 | Eigene Feldrechnung in großem Abstand gegen Fernfeld des Rechners, 1, 4, 16 kHz | höchstens 0,03 dB bis -20 dB |
-| Netz gegen doppelt so feines, 2 Formen, 4 Frequenzen bis 16 kHz | höchstens 0,03 dB bis -6 dB, 0,06 dB bis -20 dB |
+| Netz gegen doppelt so feines, 3 Formen, 31 Frequenzen bis 16 kHz | höchstens 0,13 dB bis -6 dB, 0,16 dB bis -20 dB, Note höchstens 0,07 Punkte |
 | 5 fast runde Formen aus den Mac-Läufen, bis 8 kHz | Pegel im Mittel 0,4 bis 0,5 dB anders, höchstens 3,2 dB |
 
 Vergleich mit den fast runden Formen (Eckigkeit 2,05 bis 2,58, beide Winkel gemittelt; gegen das Mittel der drei
