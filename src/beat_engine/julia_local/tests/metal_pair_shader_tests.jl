@@ -59,8 +59,9 @@ typedef unsigned uint2 __attribute__((ext_vector_type(2)));
 namespace metal {
 inline float dot(float3 a, float3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 inline float rsqrt(float x) { return 1.0f / std::sqrt(x); }
-inline float sin(float x) { return std::sin(x); }
-inline float cos(float x) { return std::cos(x); }
+// The host's own overloads: libc++ also has sin(float) in the global namespace, so new ones would be ambiguous.
+using std::sin;
+using std::cos;
 }
 """
 const CPU_DRIVER = """
