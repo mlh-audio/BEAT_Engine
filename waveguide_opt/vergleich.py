@@ -7,7 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .bericht import BLUE, INK, MUTED, ORANGE, PARTS, _plt, distinct
+from .bericht import BLUE, INK, MUTED, ORANGE, PARTS, _plt, distinct, log_ticks
+from .engine import scored
 from .scoring import Target, score
 
 SHORT = {"coverage": "Abdeckung", "ripple": "Welligkeit", "shoulder": "Schulter", "lobes": "Nebenkeulen"}
@@ -26,10 +27,9 @@ def lost_points(result: dict, target: Target) -> np.ndarray:
     )
 
 
-def _tick(axis) -> None:
+def _tick(axis, frequencies) -> None:
     axis.set_xscale("log")
-    axis.set_xticks([500, 1000, 2000, 4000, 8000], ["500", "1k", "2k", "4k", "8k"])
-    axis.minorticks_off()
+    log_ticks(axis, frequencies)
 
 
 def _losses(plt, path, losses: dict[str, np.ndarray], frequencies) -> None:
@@ -38,7 +38,7 @@ def _losses(plt, path, losses: dict[str, np.ndarray], frequencies) -> None:
         for (name, table), color in zip(losses.items(), (INK, ORANGE), strict=False):
             axis.plot(frequencies, table[:, i], color=color, lw=2, marker="o", ms=4, label=name)
         axis.set(title=f"{SHORT[measure]}: verlorene Punkte je Frequenz")
-        _tick(axis)
+        _tick(axis, frequencies)
     axes[0].set_ylim(0)
     axes[0].legend(loc="upper right")
     axes[-1].set_xlabel("Frequenz (Hz)")
@@ -61,7 +61,7 @@ def _maps(plt, path, shown: dict[str, np.ndarray], frequencies, angles) -> None:
             axis.axhline(45, color=INK, lw=1, ls=":")
             axis.set(title=f"{name}, {title}", ylim=(0, 120))
             axis.grid(False)
-            _tick(axis)
+            _tick(axis, frequencies)
         row[0].set_ylabel("Winkel (°)")
     figure.tight_layout(rect=(0, 0, 0.91, 1))
     figure.colorbar(drawn, cax=figure.add_axes((0.925, 0.12, 0.012, 0.76)), label="dB")
@@ -71,7 +71,7 @@ def _maps(plt, path, shown: dict[str, np.ndarray], frequencies, angles) -> None:
 
 def _curves(plt, path, shown: dict[str, np.ndarray], frequencies, angles) -> None:
     """Horizontal level curves at a few frequencies: reference against the winner."""
-    wanted = (1000, 2000, 3000, 4000, 6000, 8000)
+    wanted = (1000, 2000, 4000, 8000, 11000, 16000) if max(frequencies) > 8100 else (1000, 2000, 3000, 4000, 6000, 8000)
     figure, axes = plt.subplots(2, 3, figsize=(11, 6), sharex=True, sharey=True)
     for axis, hz in zip(axes.flat, wanted, strict=True):
         k = int(np.argmin(np.abs(np.log(np.asarray(frequencies) / hz))))
@@ -103,8 +103,13 @@ def write_comparison(
     if records:
         ranked = sorted(records, key=lambda r: -r["score"]["total"])
         for place, record in enumerate(distinct(ranked), 1):
-            shown[f"Form {place}"] = np.load(Path(folder) / "pressure" / f"{record['key']}.npz")["pressure"]
-    results = {n: score(p, frequencies, angles, target) for n, p in shown.items()}
+            solved = np.load(Path(folder) / "pressure" / f"{record['key']}.npz")
+            if len(solved["frequencies_hz"]) != len(frequencies) or not np.allclose(
+                solved["frequencies_hz"], frequencies
+            ):
+                raise ValueError(f"{reference} and {folder} hold different frequencies and cannot be compared.")
+            shown[f"Form {place}"] = solved["pressure"]
+    results = {n: score(scored(p), frequencies, angles, target) for n, p in shown.items()}
     losses = {n: lost_points(r, target) for n, r in results.items()}
     plt = _plt()
     _losses(plt, output / "verluste.png", dict(list(losses.items())[:2]), frequencies)

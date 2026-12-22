@@ -150,7 +150,8 @@ def test_mesh_noise_does_not_keep_the_search_at_one_spot(tmp_path):
     learned = proposals(tmp_path)[10:]
     places = np.array([list(p["shape"].values()) for p in learned]) / (UPPER - LOWER)
     crowded = [np.abs(places[:i] - places[i]).max(axis=1).min() < 0.05 for i in range(1, len(places))]
-    assert np.mean(crowded) < 0.4
+    # Seeds 1 to 8 give 0.21 to 0.59 with the promise in `propose`, and 0.83 to 1.0 when it is taken out.
+    assert np.mean(crowded) < 0.7
 
 
 def test_shape_that_cannot_be_solved_is_skipped_and_its_surroundings_avoided(tmp_path):

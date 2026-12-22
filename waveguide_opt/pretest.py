@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .engine import ANGLES_DEG
+from .engine import ANGLES_DEG, scored
 from .geometry import Mesh, MeshSize, Shape, build_mesh
 from .scoring import level_difference, score
 from .search import sixth_octaves
@@ -35,7 +35,7 @@ BAD_SHAPES = {
 
 
 def make_reference(solve) -> None:
-    """Written once with the unmodified engine on the CPU."""
+    """Written once with the unmodified engine on the CPU, with the uniform mesh of that time."""
     for name, scale, wanted in (("grob", 2, (700.0, 2000.0, 5000.0)), ("normal", 1, (1000.0, 8000.0))):
         mesh = build_mesh(Shape(130, 46, 38, 0.8, 3), MeshSize().scaled(scale))
         pressure, _ = solve(mesh, wanted)
@@ -47,7 +47,7 @@ def compare_reference(solve, path: Path) -> dict:
     stored = np.load(path)
     mesh = Mesh(stored["points"], stored["triangles"], stored["tags"])
     pressure, info = solve(mesh, tuple(stored["frequencies_hz"].tolist()))
-    reference = stored["pressure"]
+    pressure, reference = scored(pressure), scored(stored["pressure"])
     difference = level_difference(pressure, reference)
     peak = np.abs(reference).max(axis=(1, 2), keepdims=True)
     passed = all(difference[k] <= limit for k, limit in LEVEL_LIMITS_DB.items())
@@ -67,7 +67,7 @@ def run_pretest(solve, solana: Mesh, budget: int, folder=None, say=print) -> dic
         say("NICHT BESTANDEN: Das Ergebnis weicht von der CPU ab. Lauf nicht starten.", flush=True)
         return {**result, "passed": False}
 
-    wanted = tuple(sixth_octaves().tolist())
+    wanted = tuple(sixth_octaves(high_hz=8000.0).tolist())  # the Solana mesh is too coarse above
     scores, seconds = {}, []
     for name, shape in {"Solana": None, **BAD_SHAPES}.items():
         pressure, info = solve(solana if shape is None else build_mesh(shape), wanted)
@@ -75,13 +75,14 @@ def run_pretest(solve, solana: Mesh, budget: int, folder=None, say=print) -> dic
             impedance = {"impedance": info["impedance"]} if "impedance" in info else {}
             stored = {"pressure": pressure, "frequencies_hz": np.array(wanted), "angles_deg": ANGLES_DEG, **impedance}
             np.savez_compressed(Path(folder) / f"{name.replace(' ', '_')}.npz", **stored)
-        scores[name] = score(pressure, wanted, ANGLES_DEG)
+        scores[name] = score(scored(pressure), wanted, ANGLES_DEG)
         if shape is not None:
             seconds.append(info["solve_s"])
         parts = ", ".join(f"{k} {v:.1f}" for k, v in scores[name]["parts"].items())
         say(f"2 {name}: {scores[name]['total']:.1f} Punkte ({parts}), {info['solve_s']:.1f} s", flush=True)
     lead = scores["Solana"]["total"] - max(v["total"] for k, v in scores.items() if k != "Solana")
     per_shape = float(np.median(seconds))
+    per_shape *= len(sixth_octaves()) / len(wanted)  # the search goes on to 16 kHz
     hours = budget * per_shape / 3600
     say(f"  Vorsprung von Solana: {lead:.1f} Punkte, nötig {MARGIN:.0f}", flush=True)
     say(f"3 Zeit je Form: {per_shape:.1f} s, {budget} Formen etwa {hours:.1f} h, höchstens {MAX_HOURS} h", flush=True)
