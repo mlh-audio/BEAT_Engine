@@ -4,6 +4,10 @@ Stand 22.12.2026. Verglichen: `v0.10.0` (`18e6e00`), `main` = `v0.14.0` (`63b199
 (`0a8afd0`). Aus Code, Commit-Texten und Probe-Merges, nichts gemessen und keine Tests gelaufen.
 Zeiten mit "laut Commit" sind Angaben der Autoren.
 
+## Entscheidung
+
+Marvin, 22.12.2026: Bis zum Ende des Umbaus (H4) bleibt 0.10.0 Basis und Referenz. Ein Wechsel ist danach möglich.
+
 ## Empfehlung
 
 **Während H0 bis H4 bei 0.10.0 bleiben und jetzt nichts übernehmen.** Die Basis erst vor einem Upstream-PR anheben.
