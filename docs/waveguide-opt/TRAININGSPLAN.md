@@ -152,6 +152,8 @@ neue Metal-Shader ist nicht eingerechnet. Die Regeln werden nicht mehr geändert
 - **Aufhören:** nach zwei Versuchen ohne Erfolg hintereinander, spätestens nach 6.
 - Was hier hilft, gilt für eckige erst nach Schritt 4.
 
+**Ergebnis (22.12.2026):** (a) und (b) verfehlt, damit nach der Regel Schluss. [Auswertung](laeufe/rund_1/AUSWERTUNG.md).
+
 ### 3 Sammlung eckiger Hörner
 
 - 300 Formen, gleichmäßig über den ganzen Bereich verteilt, unabhängig von einem Zielwinkel. Winkel 15 bis 52 Grad halb. Tiefe
@@ -190,6 +192,8 @@ neue Metal-Shader ist nicht eingerechnet. Die Regeln werden nicht mehr geändert
 - **Aufhören:** wenn nicht. Dann bleibt es bei 5 Maßen, und Freiform lohnt mit diesem Ziel nicht.
 - Ganz freie Formen (ab etwa 10 Maßen) brauchen vermutlich Ableitungen aus der Engine. Das wäre ein Engine-Umbau und braucht
   ein eigenes Ja.
+
+**Stand 22.12.2026:** entfällt in dieser Form, weil (a) in Schritt 2 die Regel verfehlt hat.
 
 ### 6 Prüfung per Simulation
 
