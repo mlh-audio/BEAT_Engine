@@ -302,7 +302,7 @@ def forecasts(folder, records: list[dict]) -> list[dict]:
         if entry["kind"] != "model" or entry["key"] not in scores:
             continue
         predicted, actual = entry["predicted"], scores[entry["key"]]
-        row = {"key": entry["key"], "trained_on": entry["trained_on"], "sd": predicted["sd"]}
+        row = {"key": entry["key"], "reason": entry["reason"], "trained_on": entry["trained_on"], "sd": predicted["sd"]}
         row |= {"predicted": predicted["total"], "actual": actual["total"]}
         row["error"] = row["actual"] - row["predicted"]
         row["part_errors"] = {name: actual["parts"][name] - value for name, value in predicted["parts"].items()}

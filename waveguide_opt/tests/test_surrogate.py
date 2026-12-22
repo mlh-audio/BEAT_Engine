@@ -165,6 +165,8 @@ def test_report_shows_how_good_the_predictions_were(tmp_path):
     text = write_readable(tmp_path, *load(tmp_path))
     assert "Lernender Formenfinder" in text
     assert "## Vorhersage gegen Rechnung" in text
+    elsewhere = sum(p.get("reason") == "umschauen" for p in proposals(tmp_path))
+    assert f"{elsewhere} von 6 Formen dienten dem Umschauen" in text
     assert (tmp_path / "bericht" / "vorhersage.png").exists()
 
 

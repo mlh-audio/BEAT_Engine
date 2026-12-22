@@ -65,6 +65,8 @@ for s in 1 2; do wg check $R/modell_$s --top 3; wg bericht $R/modell_$s; done
 - Danach lernt das Programm nach jeder Form neu: Es fasst die Kurven aller gerechneten Formen zu höchstens 12 Grundmustern
   zusammen (PCA), sagt sie mit einem Gauß-Prozess für neue Maße voraus und wendet die echte Note auf die Vorhersage an.
   Gerechnet wird die Form mit der größten erwarteten Verbesserung (Expected Improvement).
+- Verspricht keine Form mehr als 0,1 Punkte Gewinn, rechnet es die aussichtsreichste Form abseits der besten. Sonst würde
+  es nur noch dem Netzrauschen hinterherschleifen.
 - Zwei Starts, weil ein einzelner an einer mittelguten Form hängen bleiben kann.
 - Vorhersage und Unsicherheit stehen auf der Platte, bevor die Form gerechnet wird. Anhalten (`PAUSE`), Abbruch und
   Fortsetzen gehen wie bei der Evolution. Mehr Formen: denselben Befehl mit größerem `--budget` wiederholen.

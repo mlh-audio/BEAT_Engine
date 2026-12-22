@@ -12,7 +12,7 @@ ginge, wird immer gespeichert.
 | Wie sähe es mit einer anderen Note aus? | komplexer Druck (25 Frequenzen, 3 Ebenen, 73 Winkel), Strahlungsimpedanz | `pressure/<Form>.npz` |
 | Welches Maß bestimmt die Note? | alle Formen, auch die schlechten | `evaluations.jsonl` |
 | Was bringt Kreuzen, was Mutieren? | Eltern und Entstehung jedes Kindes, auch der nicht gerechneten | `generations.jsonl` |
-| Was hat der lernende Formenfinder erwartet, und wie sicher war er? | Note mit Teilnoten und Standardabweichung, erwartete Verbesserung, Modellwerte, Rechenzeit des Vorschlags | `proposals.jsonl` |
+| Was hat der lernende Formenfinder erwartet, und wie sicher war er? | Note mit Teilnoten und Standardabweichung, erwartete Verbesserung, Grund (verbessern oder umschauen), Modellwerte, Rechenzeit des Vorschlags | `proposals.jsonl` |
 | Wo lag die Vorhersage der Kurven daneben? | vorhergesagte Pegel und ihre Standardabweichung (alle Frequenzen, Ebenen, Winkel) | `prediction/<Form>.npz` |
 | Steckt die Suche fest? | Bestwert, Median und Vielfalt der behaltenen Formen je Generation | `generations.jsonl` |
 | Wo geht die Zeit hin? | Zeit für Netz, erste Frequenz, Gesamt und Engine-Stufen, Uhrzeit je Form | `evaluations.jsonl` |

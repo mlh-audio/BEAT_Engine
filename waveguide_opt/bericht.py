@@ -209,6 +209,8 @@ def _forecast_text(rows) -> list[str]:
     lines.append(f"- {inside.sum()} von {len(rows)} Ergebnissen lagen im Bereich von ± 2 Standardabweichungen.")
     if inside.mean() < 0.8:
         lines.append("- Das Modell war sich zu sicher. Zu erwarten wären etwa 95 %.")
+    elsewhere = sum(row["reason"] == "umschauen" for row in rows)
+    lines.append(f"- {elsewhere} von {len(rows)} Formen dienten dem Umschauen abseits der besten Form.")
     parts = {name: np.mean([abs(row["part_errors"][name]) for row in rows]) for name in PARTS}
     worst = max(parts, key=parts.get)
     lines.append(f"- Am schwersten vorherzusagen: {PARTS[worst]} (im Mittel {parts[worst]:.2f} Punkte daneben).")
