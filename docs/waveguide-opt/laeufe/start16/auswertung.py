@@ -20,7 +20,7 @@ from waveguide_opt.scoring import Target
 from waveguide_opt.surrogate import CurveModel, batch_scores
 
 START, EARLY = 12, 30  # shapes solved before the model starts; up to which the search counts as early
-ORIGINAL = surrogate.COMPONENTS
+ORIGINAL = 24  # what these searches used, today's finder has 100
 
 
 def load(folder: Path):
@@ -33,7 +33,7 @@ def load(folder: Path):
         pressure = scored(np.load(folder / "pressure" / f"{entry['key']}.npz")["pressure"])
         level = 20 * np.log10(np.maximum(np.abs(pressure), 1e-30))
         levels.append(level - level[..., :1])
-    units = surrogate._to_unit([list(e["shape"].values()) for e in entries])
+    units = surrogate.Space().unit([list(e["shape"].values()) for e in entries])
     return setup, entries, np.array([totals[e["key"]] for e in entries]), units, np.array(levels)
 
 
