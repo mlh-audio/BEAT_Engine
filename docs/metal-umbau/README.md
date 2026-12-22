@@ -16,6 +16,8 @@ Schnellere Metal-Engine (M1 Max) für 3D-Freiform-Waveguides, ohne Qualitätsver
 - [entscheidungen/](entscheidungen/): eine Notiz pro Phase, Vorlage in `VORLAGE.md`
 - [entscheidungen/003-metal-shader.md](entscheidungen/003-metal-shader.md): Paar-Kernel als Metal-Shader, Einbau,
   Messwerte und Prüfliste für den Mac
+- [entscheidungen/004-warteschlangen.md](entscheidungen/004-warteschlangen.md): Abbruch nach 415 Hörnern in einem
+  Prozess, Ursache und Vorschlag
 - [entwurf-h1-h2/ENTWURF.md](entwurf-h1-h2/ENTWURF.md): Entwurf für H1, H2 und den Metal-Kernel-Test, mit Prototypen
   und Messliste für H0
 - [UPSTREAM-0.11-0.14.md](UPSTREAM-0.11-0.14.md): was Upstream seit 0.10.0 geändert hat und warum 0.10.0 Basis bleibt
