@@ -69,8 +69,8 @@ Fork statt installierter Engine in Boundary Lab rechnen, ohne dort etwas zu inst
 ## Verbote
 
 - Die installierte Engine in Boundary Lab nicht ändern.
-- Nie zwei Metal-Läufe gleichzeitig. Metal nur auf dem Mac. Ausnahme, sobald die Messung bis 16 kHz den Gewinn bestätigt: zwei
-  Hornsuchen mit `--pair` (`docs/waveguide-opt/ZWEI-SUCHEN.md`). Zeitmessungen laufen immer allein.
+- Nie zwei Metal-Läufe gleichzeitig. Metal nur auf dem Mac. Einzige Ausnahme: zwei Hornsuchen, beide
+  mit `--pair` (`docs/waveguide-opt/ZWEI-SUCHEN.md`). Zeitmessungen laufen immer allein.
 - Referenzdaten, Baselines und Toleranzen nicht ändern, damit ein Test grün wird.
 - Kein float16, keine lockerere GMRES-Toleranz, keine gröberen Netze oder Regeln ohne Nachweis.
 - Änderungen am Rechenergebnis nie im selben PR wie Tempo-Arbeit.

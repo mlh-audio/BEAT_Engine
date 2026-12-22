@@ -79,7 +79,13 @@ def test_pairing_refuses_other_thread_counts(capsys):
 
 @pytest.mark.parametrize(
     "command",
-    [["pretest", "run", "--solana", "x.msh"], ["check", "run"], ["netzrauschen", "run"], ["score-msh", "x.msh"]],
+    [
+        ["pretest", "run", "--solana", "x.msh"],
+        ["collect", "run"],
+        ["check", "run"],
+        ["netzrauschen", "run"],
+        ["score-msh", "x.msh"],
+    ],
 )
 def test_controls_and_timings_always_run_alone(command, capsys):
     with pytest.raises(SystemExit) as stopped:
