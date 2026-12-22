@@ -9,12 +9,11 @@
 2. Eine Form dauert damit auf dem Mac bis 16 kHz (31 Frequenzen) **10,7 s**. Heute sind es 12,7 s bis 8 kHz.
 3. Die Sieger sollten auf dem Netz mit 3,3 mm nachgerechnet werden, 27 bis 29 s je Form.
 4. Das heutige Netz taugt nicht bis 16 kHz: bis 1,0 dB und 1,9 Grad Fehler, bis 3 Punkte bei einer Frequenz.
+5. Metal rechnet bis 16 kHz dasselbe wie die CPU (höchstens 0,009 dB bis -40 dB). Bei 10 Formen aus `ga_1` bleibt die
+   Reihenfolge mit dem neuen Netz gleich, auch bei Bewertung bis 16 kHz.
 
 Der Grund für den Gewinn: 74 % der heutigen Dreiecke liegen auf Seiten und Rückwand, nicht im Horn. Bei hohen Frequenzen
 kommt dort vor dem Horn fast nichts mehr an.
-
-5. Metal rechnet bis 16 kHz dasselbe wie die CPU (höchstens 0,009 dB bis -40 dB). Bei 10 Formen aus `ga_1` bleibt die
-   Reihenfolge mit dem neuen Netz gleich, auch bei Bewertung bis 16 kHz.
 
 ## Fehler je Netz
 
@@ -85,7 +84,7 @@ S.5 0,0001 / 0,0003 / 0,0043, heutiges Netz 0,0003 / 0,0007 / 0,0086. Erlaubt si
 - Die Formen liegen je etwa 4 Punkte auseinander. Ob sich unter fast gleich guten Formen die Reihenfolge ändert, sagt
   der Test nicht. Dafür braucht es eine neue Suche mit Bewertung bis 16 kHz.
 
-**Löser:** S.75 löst die Engine direkt mit LU, das ist ihre normale Wahl bei kleinen Netzen. S.5 braucht mit GMRES meist 35 bis
+**Löser:** S.75 löst die Engine direkt mit LU, das ist ihre normale Wahl bei kleinen Netzen. S.5 braucht mit GMRES 34 bis
 43 Schritte, 67 bis 70 nur bei 500 Hz. Über 8 kHz steigt die Zahl nicht. Einmal von 93 blieb GMRES knapp über der Toleranz
 stehen (16 kHz, Rest 1,24e-5), die Engine rechnete diese Frequenz mit LU zu Ende. Das kostet Zeit, nicht Genauigkeit.
 
