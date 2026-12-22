@@ -20,7 +20,9 @@ wg model $R/lauf_2 --backend metal --seed 2 --pair
 - Ohne `--pair` ändert sich nichts, weder die Sperre noch die Threads. Auch ältere Kopien des Codes werden erkannt.
 - Die Sperre kennt nur `waveguide_opt`, nicht Boundary Lab und keine anderen Messungen.
 - `--pair` begrenzt jeden Lauf selbst auf 4 Julia- und 4 OpenBLAS-Threads. `--threads` daneben wird abgelehnt.
-- Es gilt auch für `check` und `netzrauschen`. Alles, was Zeit misst, läuft allein; der Vorabtest lehnt `--pair` ab.
+  Im Protokoll der Engine sind 3 OpenBLAS-Threads zu erwarten, weil sie auf Metal einen Kern für die Assemblierung freihält.
+- Den Schalter gibt es nur bei den Suchen `ga`, `random` und `model`. Vorabtest, `check`, `netzrauschen` und `score-msh`
+  laufen immer allein, also erst nach beiden Suchen.
 - Ist der andere Lauf fertig, rechnet der übrige mit 4 Threads weiter.
 - Die Zeiten je Form in `report.md` sind bei zwei Läufen länger und nicht mit Einzelläufen vergleichbar. Ob ein Lauf
   `--pair` hatte, steht in `sessions.jsonl` unter `command`.

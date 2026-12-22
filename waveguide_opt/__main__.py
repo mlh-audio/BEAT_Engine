@@ -7,6 +7,7 @@ import contextlib
 import hashlib
 import itertools
 import json
+import os
 import sys
 import tempfile
 import time
@@ -95,9 +96,20 @@ def frequencies(args) -> tuple[float, ...]:
 def open_engine(args):
     from .engine import Engine
 
-    if args.pair:
-        return Engine(args.backend, julia=args.julia, threads=PAIR_THREADS, blas_threads=PAIR_THREADS)
-    return Engine(args.backend, julia=args.julia, threads=args.threads)
+    if not args.pair:
+        return Engine(args.backend, julia=args.julia, threads=args.threads)
+    # `threads` does not bound the CPU solve, and two unbounded ones fight for the cores. The worker copies the
+    # environment here. Not in engine.py: its hash is part of every run folder's setup.
+    name = "OPENBLAS_NUM_THREADS"
+    before = os.environ.get(name)
+    os.environ[name] = str(PAIR_THREADS)
+    try:
+        return Engine(args.backend, julia=args.julia, threads=PAIR_THREADS)
+    finally:
+        if before is None:
+            del os.environ[name]
+        else:
+            os.environ[name] = before
 
 
 def search(args) -> None:
@@ -250,7 +262,7 @@ def mesh_noise(args) -> None:
     print(f"{len(chosen)} shapes, {len(missing)} to solve", flush=True)
     args.backend = setup["backend"]
     if missing:
-        with single_run(args.backend, args.pair), open_engine(args) as engine:
+        with single_run(args.backend), open_engine(args) as engine:
             for key in missing:
                 solve_fine(engine, args.folder, setup, records[key], args.refine)
                 print(key, flush=True)
@@ -264,7 +276,7 @@ def check(args) -> None:
     require_same_code(setup)
     args.backend = setup["backend"]
     rows = []
-    with single_run(args.backend, args.pair), open_engine(args) as engine:
+    with single_run(args.backend), open_engine(args) as engine:
         for rank, record in enumerate(ranked, 1):
             shape = Shape(**record["shape"])
             fine, pressure = solve_fine(engine, args.folder, setup, record, args.refine)
@@ -315,7 +327,7 @@ def compare(args) -> None:
 def score_msh(args) -> None:
     """Score a foreign quarter mesh, for example the Solana reference."""
     wanted = frequencies(args)
-    with single_run(args.backend, args.pair), open_engine(args) as engine:
+    with single_run(args.backend), open_engine(args) as engine:
         pressure, timings = engine.solve(read_msh(args.mesh), wanted)
     result = score(scored(pressure), wanted, ANGLES_DEG)
     print(json.dumps({"mesh": str(args.mesh), **result, "timings": timings}, indent=1))
@@ -326,7 +338,7 @@ def pretest(args) -> None:
     from .pretest import run_pretest
 
     identity = engine_identity()
-    with single_run(args.backend, args.pair), logbook(args.folder), session(args.folder, identity, args.julia):
+    with single_run(args.backend), logbook(args.folder), session(args.folder, identity, args.julia):
         with open_engine(args) as engine:
             result = run_pretest(engine.solve, read_msh(args.solana), args.budget, args.folder)
         result |= {"backend": args.backend, "engine": identity, "model": model_identity()}
@@ -357,12 +369,12 @@ def rescore(args) -> None:
 
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="waveguide_opt", description=__doc__)
+    parser.set_defaults(pair=False)
     commands = parser.add_subparsers(dest="command", required=True)
 
     solving = argparse.ArgumentParser(add_help=False)
     solving.add_argument("--julia", default="julia")
     solving.add_argument("--threads", default="auto")
-    solving.add_argument("--pair", action="store_true", help="allow one other --pair run on Metal at the same time")
     choosing = argparse.ArgumentParser(add_help=False, parents=[solving])
     choosing.add_argument("--backend", default="cpu", choices=("cpu", "metal"))
     choosing.add_argument("--frequencies", type=float, nargs="+", help="Hz; default 31 from 500 to 16000")
@@ -380,6 +392,7 @@ def main(argv=None) -> None:
         sub.add_argument("--seed", type=int, default=1)
         sub.add_argument("--mesh-scale", type=float, default=1.0, help="2 = edges twice as long, tests only")
         sub.add_argument("--pause", type=float, default=10.0, help="seconds before a restart after a failed solve")
+        sub.add_argument("--pair", action="store_true", help="allow one other --pair search on Metal at the same time")
         if name == "ga":
             sub.add_argument("--population", type=int, default=30)
         if name == "model":
@@ -418,11 +431,8 @@ def main(argv=None) -> None:
     sub.add_argument("folder", type=Path)
     sub.set_defaults(run=lambda a: print(write_logbook(a.folder)))
     args = parser.parse_args(argv)
-    if getattr(args, "pair", False):
-        if args.command == "pretest":
-            parser.error("--pair: the pretest measures time and must run alone")
-        if args.threads != "auto":
-            parser.error(f"--pair sets the threads itself ({PAIR_THREADS} per run), leave out --threads")
+    if args.pair and args.threads != "auto":
+        parser.error(f"--pair sets the threads itself ({PAIR_THREADS} per run), leave out --threads")
     args.run(args)
 
 
