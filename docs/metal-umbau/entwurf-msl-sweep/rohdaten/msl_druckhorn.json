@@ -1,0 +1,250 @@
+{
+ "start": {
+  "on_mains": true,
+  "thermal": [],
+  "load": 8.17,
+  "switches": {}
+ },
+ "rows": [
+  {
+   "case": "druckhorn",
+   "engine": "fork",
+   "repeat": 0,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 115.26,
+    "cache_setup_s": 0.0,
+    "field_s": 3.208,
+    "mesh_setup_s": 0.044,
+    "solve_s": 209.128
+   },
+   "iterations_total": 6112,
+   "source_sha256": "950b083dff37053e98a8a04fea41ad97edd8487d6ca2dfe5bd337714f1fa00a6",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 224.602,
+   "first_s": 18.378,
+   "s_per_freq": 5.2873,
+   "peak_memory_gb": 17.46,
+   "on_mains": true,
+   "thermal": [],
+   "load": 11.24,
+   "switches": {}
+  },
+  {
+   "case": "druckhorn",
+   "engine": "original",
+   "repeat": 0,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 136.983,
+    "cache_setup_s": 0.0,
+    "field_s": 5.046,
+    "mesh_setup_s": 0.031,
+    "solve_s": 208.34
+   },
+   "iterations_total": 6083,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 226.096,
+   "first_s": 19.053,
+   "s_per_freq": 5.3083,
+   "peak_memory_gb": 19.12,
+   "on_mains": true,
+   "thermal": [],
+   "load": 9.07,
+   "switches": {}
+  },
+  {
+   "case": "druckhorn",
+   "engine": "original",
+   "repeat": 1,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 135.546,
+    "cache_setup_s": 0.0,
+    "field_s": 4.009,
+    "mesh_setup_s": 0.024,
+    "solve_s": 206.128
+   },
+   "iterations_total": 6083,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 217.159,
+   "first_s": 12.397,
+   "s_per_freq": 5.2502,
+   "peak_memory_gb": 14.06,
+   "on_mains": true,
+   "thermal": [],
+   "load": 8.49,
+   "switches": {}
+  },
+  {
+   "case": "druckhorn",
+   "engine": "fork",
+   "repeat": 1,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 113.62,
+    "cache_setup_s": 0.0,
+    "field_s": 3.684,
+    "mesh_setup_s": 0.023,
+    "solve_s": 208.675
+   },
+   "iterations_total": 6112,
+   "source_sha256": "950b083dff37053e98a8a04fea41ad97edd8487d6ca2dfe5bd337714f1fa00a6",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 218.914,
+   "first_s": 12.712,
+   "s_per_freq": 5.2872,
+   "peak_memory_gb": 14.13,
+   "on_mains": true,
+   "thermal": [],
+   "load": 9.68,
+   "switches": {}
+  },
+  {
+   "case": "druckhorn",
+   "engine": "fork",
+   "repeat": 2,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 113.061,
+    "cache_setup_s": 0.0,
+    "field_s": 3.151,
+    "mesh_setup_s": 0.024,
+    "solve_s": 218.28
+   },
+   "iterations_total": 6112,
+   "source_sha256": "950b083dff37053e98a8a04fea41ad97edd8487d6ca2dfe5bd337714f1fa00a6",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 228.04,
+   "first_s": 13.028,
+   "s_per_freq": 5.5131,
+   "peak_memory_gb": 15.56,
+   "on_mains": true,
+   "thermal": [],
+   "load": 8.67,
+   "switches": {}
+  },
+  {
+   "case": "druckhorn",
+   "engine": "original",
+   "repeat": 2,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 133.796,
+    "cache_setup_s": 0.0,
+    "field_s": 4.505,
+    "mesh_setup_s": 0.024,
+    "solve_s": 221.864
+   },
+   "iterations_total": 6083,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 233.64,
+   "first_s": 13.784,
+   "s_per_freq": 5.6373,
+   "peak_memory_gb": 14.03,
+   "on_mains": true,
+   "thermal": [],
+   "load": 13.04,
+   "switches": {}
+  },
+  {
+   "case": "druckhorn",
+   "engine": "original",
+   "repeat": 3,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 133.395,
+    "cache_setup_s": 0.0,
+    "field_s": 3.814,
+    "mesh_setup_s": 0.025,
+    "solve_s": 218.764
+   },
+   "iterations_total": 6083,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 229.685,
+   "first_s": 13.451,
+   "s_per_freq": 5.5444,
+   "peak_memory_gb": 14.03,
+   "on_mains": true,
+   "thermal": [],
+   "load": 9.27,
+   "switches": {}
+  },
+  {
+   "case": "druckhorn",
+   "engine": "fork",
+   "repeat": 3,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 115.044,
+    "cache_setup_s": 0.0,
+    "field_s": 3.261,
+    "mesh_setup_s": 0.025,
+    "solve_s": 224.993
+   },
+   "iterations_total": 6112,
+   "source_sha256": "950b083dff37053e98a8a04fea41ad97edd8487d6ca2dfe5bd337714f1fa00a6",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 234.909,
+   "first_s": 14.061,
+   "s_per_freq": 5.6627,
+   "peak_memory_gb": 14.05,
+   "on_mains": true,
+   "thermal": [],
+   "load": 8.58,
+   "switches": {}
+  }
+ ]
+}

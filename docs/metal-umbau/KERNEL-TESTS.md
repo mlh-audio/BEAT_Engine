@@ -5,11 +5,13 @@ Skript und Kernel: [entwurf-h1-h2/](entwurf-h1-h2/) (`compare_kernels_metal.jl`,
 
 ## Ergebnis
 
-1. **Metal Shading Language (MSL) lohnt sich.** Derselbe Paar-Kernel läuft 1,38× schneller als der heutige bei
+1. **Im ganzen Sweep bringt der MSL-Kernel 1,19× beim Viertelmodell, 1,08× beim vollen Modell und nichts beim
+   Druckhorn.** Der Druck bleibt im Umsortier-Rauschen. Die Julia-Variante mit denselben Rechendetails bringt nichts.
+2. **Für sich allein** läuft derselbe Paar-Kernel in Metal Shading Language (MSL) 1,38× schneller als der heutige bei
    Viertel-Solana und Druckhorn, 1,21× beim vollen Solana. Gegen die beste gleichartige Julia-Variante sind es 1,37×,
    1,36× und 1,13×. Die Schwelle aus dem Entwurf (10 %) ist in allen drei Fällen erreicht.
-2. **Sinus und Kosinus gemeinsam bringt nichts:** höchstens 2 %, in MSL 0 %. Punkt gestrichen.
-3. **FMA in Julia** bringt 1 % bei `xy` und `x`, 7 % bei `off`.
+3. **Sinus und Kosinus gemeinsam bringt nichts:** höchstens 2 %, in MSL 0 %. Punkt gestrichen.
+4. **FMA in Julia** bringt 1 % bei `xy` und `x`, 7 % bei `off`.
 
 ## Paar-Kernel allein, erster Chunk, alle Bilder
 
@@ -42,11 +44,10 @@ Ursache nicht. Es ist also offen, ob sich der Vorsprung auch in Julia erreichen 
 ## Was das für die Engine heißt
 
 Beim Viertelmodell macht der Paar-Kernel 74 bis 78 % der Assemblierung aus. Mit 1,31 bis 1,38× würde die Assemblierung
-dort rechnerisch 1,2 bis 1,3× schneller. **Das ist hochgerechnet, nicht im echten Lauf gemessen.**
+dort rechnerisch 1,2 bis 1,3× schneller. Im echten Lauf gemessen sind es 1,23×, siehe „Ganzer Sweep“.
 
 Noch zu klären, bevor MSL übernommen wird:
 
-- Druck im Umsortier-Rauschen: MSL darf Summen umordnen. Geprüft sind bisher nur die Blöcke, nicht das Endergebnis.
 - Einbau: Übersetzung beim Start oder fertige `.metallib`, dazu interne Funktionen von Metal.jl (Tabelle im Entwurf).
 - Zusammenspiel mit einem neuen Block-Layout. Beides ändert denselben Kernel und sollte zusammen geplant werden.
 
@@ -69,16 +70,44 @@ Werte von je 1, 8 oder 32 Nachbarpaaren beieinander liegen. `layout.jl` misst di
 - Beim Druckhorn wartet der Sweep auf die CPU-Lösung, dort bleibt von den 2 % vermutlich fast nichts.
 - Voll: Der vorhandene Schalter `BLAB_METAL_ATOMIC_TILE=32x8` bringt allein schon so viel, zusammen wird es nicht mehr.
 
-## Vorbereitet: ganzer Sweep mit anderem Paar-Kernel
+## Ganzer Sweep mit anderem Paar-Kernel
 
-`entwurf-msl-sweep/make_kernel_copy.jl` erzeugt eine Kopie der Engine mit einem von zwei Kernels:
+40 Frequenzen, Original 0.10.0 und Kopie abwechselnd, warme Läufe (viertel 5, druckhorn und voll 3), am Netz, ein Lauf
+gleichzeitig. Median und Spanne der Wandzeit in Sekunden, jede Zeile mit ihrem eigenen Original.
 
-- `msl`: der Metal-Kernel von oben.
-- `julia`: der heutige Kernel mit den zwei Dingen, die der Metal-Kernel zusätzlich hat: Fast-Math im ganzen Kernel
-  und die Punkte der äußeren Schleife als Konstanten. Erreicht er den Metal-Kernel, braucht es keine zweite Sprache.
+| Fall | Kernel | Original | Kopie | Sweep | Assemblierung |
+|---|---|---:|---:|---:|---:|
+| viertel | **MSL** | 27,07 (26,8 bis 27,2) | 22,68 (22,6 bis 22,8) | **1,19×** | 1,23× |
+| viertel | Julia, gleiche Rechendetails | 26,96 (26,8 bis 27,3) | 26,98 (26,9 bis 27,1) | 1,00× | 1,00× |
+| voll | **MSL** | 172,8 (171,0 bis 173,4) | 160,4 (159,7 bis 162,3) | **1,08×** | 1,08× |
+| voll | Julia, gleiche Rechendetails | 175,3 (174,8 bis 178,4) | 175,0 (174,0 bis 178,0) | 1,00× | 1,00× |
+| druckhorn | MSL | 229,7 (217,2 bis 233,6) | 228,0 (218,9 bis 234,9) | 1,01×, kein Gewinn | 1,18× |
+| druckhorn | Julia, gleiche Rechendetails | 234,5 (234,1 bis 238,0) | 233,1 (231,8 bis 240,1) | 1,01×, kein Gewinn | 0,99× |
 
-Beide lassen sich auf dem M1 Max übersetzen (Threads je Gruppe: 704 und 512). **Zeit und Druck sind noch nicht
-gemessen.** In den Tabellen oben fehlen die Spannen, sie kommen mit dieser Messung.
+Größte Pegelabweichung gegen 0.10.0 (Grenzen 0,05 / 0,1 / 0,5 dB, Umsortier-Grenzen 0,0002 / 0,0005 / 0,003 dB):
+
+| Fall | Kernel | bis -6 dB | bis -20 dB | bis -40 dB | GMRES-Schritte, Original und Kopie |
+|---|---|---:|---:|---:|---:|
+| viertel | MSL | 0,00001 | 0,00005 | 0,00028 | 1188, 1183 |
+| viertel | Julia | 0,00001 | 0,00004 | 0,00028 | 1188, 1188 |
+| voll | MSL | 0,00001 | 0,00003 | 0,00030 | 1293, 1295 |
+| voll | Julia | 0,00001 | 0,00004 | 0,00022 | 1293, 1295 |
+| druckhorn | MSL | 0,00008 | 0,00013 | 0,00058 | 6083, 6112 |
+| druckhorn | Julia | 0,00004 | 0,00009 | 0,00047 | 6083, 6106 |
+
+- **MSL lohnt sich dort, wo der Sweep auf die GPU wartet:** ein Sechstel weniger Zeit bei viertel, 7 % weniger bei voll.
+- **Druckhorn:** Die Assemblierung wird 1,18× schneller, der Sweep nicht. Er wartet auf die GMRES-Lösung auf der CPU
+  (rund 219 von 230 s). Ohne schnellere Lösung bringt dort kein GPU-Umbau etwas.
+- **Fast-Math und Konstanten erklären den Vorsprung nicht.** Die Julia-Variante mit beidem ist genau so schnell wie
+  heute. Warum MSL schneller ist, ist nicht bewiesen. Ein Weg, es in Julia zu erreichen, ist bisher nicht gefunden.
+- Die Abweichungen liegen überall auch unter den strengen Umsortier-Grenzen.
+- cram (gekoppelt, der Kernel bleibt dort unverändert): bitgleich. Je ein warmer Lauf, die Kopien 1 bis 2 % langsamer,
+  das ist bei einem Lauf nicht von Streuung zu trennen.
+- Größter Speicherbedarf, Original und MSL: viertel 2,5 und 2,5 GB, voll 22,1 und 22,1 GB, druckhorn 19,1 und 17,5 GB.
+
+Nicht gemessen: MSL zusammen mit dem neuen Block-Layout, Kompilierzeit beim Start und andere Macs.
+`entwurf-msl-sweep/`: `make_kernel_copy.jl` erzeugt die Kopien, `messen.sh` misst, `auswertung.py` rechnet die Tabelle
+aus `rohdaten/`.
 
 ## Änderungen an den Testdateien
 

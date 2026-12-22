@@ -1,0 +1,250 @@
+{
+ "start": {
+  "on_mains": true,
+  "thermal": [],
+  "load": 10.47,
+  "switches": {}
+ },
+ "rows": [
+  {
+   "case": "voll",
+   "engine": "fork",
+   "repeat": 0,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 156.463,
+    "cache_setup_s": 0.0,
+    "field_s": 19.483,
+    "mesh_setup_s": 0.05,
+    "solve_s": 85.834
+   },
+   "iterations_total": 1295,
+   "source_sha256": "950b083dff37053e98a8a04fea41ad97edd8487d6ca2dfe5bd337714f1fa00a6",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 165.845,
+   "first_s": 18.103,
+   "s_per_freq": 3.7877,
+   "peak_memory_gb": 22.11,
+   "on_mains": true,
+   "thermal": [],
+   "load": 8.61,
+   "switches": {}
+  },
+  {
+   "case": "voll",
+   "engine": "original",
+   "repeat": 0,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 167.301,
+    "cache_setup_s": 0.0,
+    "field_s": 25.124,
+    "mesh_setup_s": 0.038,
+    "solve_s": 81.994
+   },
+   "iterations_total": 1293,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 176.554,
+   "first_s": 18.436,
+   "s_per_freq": 4.0538,
+   "peak_memory_gb": 22.07,
+   "on_mains": true,
+   "thermal": [],
+   "load": 7.74,
+   "switches": {}
+  },
+  {
+   "case": "voll",
+   "engine": "original",
+   "repeat": 1,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 165.911,
+    "cache_setup_s": 0.0,
+    "field_s": 23.873,
+    "mesh_setup_s": 0.031,
+    "solve_s": 80.478
+   },
+   "iterations_total": 1293,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 170.984,
+   "first_s": 11.969,
+   "s_per_freq": 4.0773,
+   "peak_memory_gb": 19.29,
+   "on_mains": true,
+   "thermal": [],
+   "load": 7.05,
+   "switches": {}
+  },
+  {
+   "case": "voll",
+   "engine": "fork",
+   "repeat": 1,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 154.577,
+    "cache_setup_s": 0.0,
+    "field_s": 18.849,
+    "mesh_setup_s": 0.031,
+    "solve_s": 82.696
+   },
+   "iterations_total": 1295,
+   "source_sha256": "950b083dff37053e98a8a04fea41ad97edd8487d6ca2dfe5bd337714f1fa00a6",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 159.663,
+   "first_s": 11.725,
+   "s_per_freq": 3.7932,
+   "peak_memory_gb": 19.42,
+   "on_mains": true,
+   "thermal": [],
+   "load": 7.67,
+   "switches": {}
+  },
+  {
+   "case": "voll",
+   "engine": "fork",
+   "repeat": 2,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 155.423,
+    "cache_setup_s": 0.0,
+    "field_s": 19.112,
+    "mesh_setup_s": 0.031,
+    "solve_s": 83.563
+   },
+   "iterations_total": 1295,
+   "source_sha256": "950b083dff37053e98a8a04fea41ad97edd8487d6ca2dfe5bd337714f1fa00a6",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 160.349,
+   "first_s": 12.12,
+   "s_per_freq": 3.8007,
+   "peak_memory_gb": 19.39,
+   "on_mains": true,
+   "thermal": [],
+   "load": 7.91,
+   "switches": {}
+  },
+  {
+   "case": "voll",
+   "engine": "original",
+   "repeat": 2,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 168.368,
+    "cache_setup_s": 0.0,
+    "field_s": 25.511,
+    "mesh_setup_s": 0.03,
+    "solve_s": 83.904
+   },
+   "iterations_total": 1293,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 173.373,
+   "first_s": 12.302,
+   "s_per_freq": 4.13,
+   "peak_memory_gb": 19.23,
+   "on_mains": true,
+   "thermal": [],
+   "load": 7.57,
+   "switches": {}
+  },
+  {
+   "case": "voll",
+   "engine": "original",
+   "repeat": 3,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 167.837,
+    "cache_setup_s": 0.0,
+    "field_s": 22.857,
+    "mesh_setup_s": 0.031,
+    "solve_s": 85.011
+   },
+   "iterations_total": 1293,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 172.769,
+   "first_s": 12.495,
+   "s_per_freq": 4.1096,
+   "peak_memory_gb": 11.16,
+   "on_mains": true,
+   "thermal": [],
+   "load": 6.41,
+   "switches": {}
+  },
+  {
+   "case": "voll",
+   "engine": "fork",
+   "repeat": 3,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 157.178,
+    "cache_setup_s": 0.0,
+    "field_s": 18.863,
+    "mesh_setup_s": 0.03,
+    "solve_s": 86.126
+   },
+   "iterations_total": 1295,
+   "source_sha256": "950b083dff37053e98a8a04fea41ad97edd8487d6ca2dfe5bd337714f1fa00a6",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 162.28,
+   "first_s": 12.086,
+   "s_per_freq": 3.8511,
+   "peak_memory_gb": 19.33,
+   "on_mains": true,
+   "thermal": [],
+   "load": 7.8,
+   "switches": {}
+  }
+ ]
+}
