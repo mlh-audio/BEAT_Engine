@@ -71,6 +71,7 @@ class Study:
         self.records: dict[str, dict] = {}
         self.new_solves = 0
         self.pause_poll_s = 5.0
+        self.pause_file = self.folder / "PAUSE"
         self.failures = self.folder / "failures.jsonl"
         self._physics = setup.physics_key()
         description = setup.describe()
@@ -151,12 +152,12 @@ class Study:
 
     def _wait_while_paused(self) -> None:
         """A file named PAUSE in the run folder holds the run between two shapes, outside every timing."""
-        if not (self.folder / "PAUSE").exists():
+        if not self.pause_file.exists():
             return
         started, clock = now(), time.perf_counter()
         print("Angehalten: PAUSE liegt im Ordner des Laufs.", flush=True)
         try:
-            while (self.folder / "PAUSE").exists():
+            while self.pause_file.exists():
                 time.sleep(self.pause_poll_s)
         finally:
             entry = {"start": started, "end": now(), "seconds": round(time.perf_counter() - clock, 1)}
