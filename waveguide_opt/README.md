@@ -136,7 +136,7 @@ wg compare $R/ga_? $R/zufall_?
 - Lernender Formenfinder gegen Evolution (grobes Netz, wenige Frequenzen, gleiche Startformen): Mit je 60 Formen lag er in
   allen 6 Paaren vorn. Die Endnote der Evolution nach 240 Formen erreichte er mit 60 in 5 von 6 Paaren. Die Evolution war
   selbst erst nach 118 bis 172 Formen auf 0,5 Punkte an ihrem Endwert. Das Modell braucht je Vorschlag etwa 0,3 s.
-  Einzelheiten: Versuche 8 bis 12 im [Versuchsbuch](../docs/waveguide-opt/VERSUCHSBUCH.md).
+  Einzelheiten: Versuche 10 bis 14 im [Versuchsbuch](../docs/waveguide-opt/VERSUCHSBUCH.md).
 
 Nicht geprüft: Metal, das feine Netz über alle 25 Frequenzen und die echte Zeit je Form.
 
