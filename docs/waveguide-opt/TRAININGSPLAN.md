@@ -124,11 +124,11 @@ neue Metal-Shader ist nicht eingerechnet. Die Regeln werden nicht mehr geändert
 |---|---|---:|---:|
 | 1 Ausgangspunkt bis 16 kHz | 2 | 180 eckige | 0,6 h |
 | 2 Üben an runden | 2 | je Versuch 2.880 runde, höchstens 6 Versuche | 0,5 h je Versuch, höchstens 3 h |
-| 3 Sammlung eckiger Hörner | 2 | 340 eckige | 1 h |
+| 3 Sammlung eckiger Hörner | 2 | 340 eckige, dazu höchstens 200 zum Nachrechnen | 1 h, höchstens 1,6 h |
 | 4 Der entscheidende Vergleich | 2 | 1.040 eckige, 24 Endprüfungen | 3,3 h |
 | 5 Mehr Stellschrauben | 3 | 920 eckige, 12 Endprüfungen | 2,8 h |
 | 6 Prüfung per Simulation | 4 | wenige, feine Netze | etwa 1 h, noch zu planen |
-| **Zusammen** | | | **höchstens etwa 12 h, verteilt** |
+| **Zusammen** | | | **höchstens etwa 12,5 h, verteilt; tiefere Hörner in Schritt 3 können länger dauern** |
 
 ### 1 Ausgangspunkt bis 16 kHz
 
@@ -196,6 +196,24 @@ neue Metal-Shader ist nicht eingerechnet. Die Regeln werden nicht mehr geändert
 Wie im Fahrplan: feines Netz, Original-Engine 0.10.0, unabhängiges Programm, dazu kleine Maßfehler (± 0,5 mm). Für runde
 Hörner gibt es mit dem Laborrechner schon ein zweites, unabhängiges Verfahren. Die Regeln kommen in einen eigenen Plan,
 bevor gerechnet wird. Der sich selbst verbessernde Kreislauf kommt frühestens danach.
+
+### Eindeutige Lesart der Regeln
+
+Nach dem Review am 22.12.2026 festgeschrieben, bevor einer der Läufe begonnen hat. Die Grenzen sind unverändert.
+
+- **Schritt 1, „Finder unverändert“:** der Stand mit 24 Grundmustern (PR 9).
+- **Schritt 1, „85 % der Ergebnisse“:** Noten aller gelernten Vorschläge der drei Läufe zusammen, Streuung `sd_result`, wie
+  `bericht` sie zählt.
+- **Schritt 2, „gleiches Ziel“:** Endnote des bisherigen Stands im selben Paar minus 0,5 Punkte. Versuch (d) entfällt: Er
+  spart Wartezeit, aber keine Formen, und kann die Regel deshalb kaum erfüllen ([Übungsplatz](RUNDE-UEBUNGSBANK.md), PR 10).
+- **Schritt 3, „85 bis 99 % der Ergebnisse“:** gemeint ist die Breite, wie im Satz davor. Die Abdeckung der Note wird daneben
+  angegeben, entscheidet aber nicht.
+- **Schritt 4, „dort“:** die erste Form der Suche, Startformen mitgezählt, deren gerechnete Note das Ziel erreicht. Das gilt auch
+  für A. Wer das Ziel nicht erreicht, zählt mit Budget + 1, also A 61, B 31, C 41. Gleichstand zählt als nicht gewonnen.
+- **Schritt 4, Start von B und C:** keine Zufallsformen, schon die erste Form ist ein Vorschlag des Modells. Der Startwert
+  lost aus, welche zwei Drittel der Sammlung das Modell kennt (200 von 300, bei B danach gespiegelt), und steuert den Zufall
+  der Suche. Sonst wären zwei Startwerte fast dieselbe Suche. Ganz unabhängig sind die 8 Paare trotzdem nicht, weil sich
+  die Teile überschneiden. Die 3,5 % für einen Zufallstreffer sind deshalb eine Untergrenze und stehen im Ergebnis auch so.
 
 ## Zwei Dinge, die Marvin später entscheiden muss
 
