@@ -8,7 +8,9 @@ would flatter every score without telling shapes apart.
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 
@@ -27,6 +29,11 @@ class Target:
     low_frequency_weight: float = 0.5
     weights: dict = field(default_factory=lambda: {"coverage": 50.0, "ripple": 31.0, "shoulder": 19.0, "lobes": 20.0})
     scales: dict = field(default_factory=lambda: {"coverage": 20.0, "ripple": 3.0, "shoulder": 0.1, "lobes": 6.0})
+
+
+def scoring_identity() -> str:
+    """Hash of this file, so scores of a changed formula never mix with older ones."""
+    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]
 
 
 def beamwidth(levels_db: np.ndarray, angles_deg: np.ndarray, drop_db: float = 6.0) -> float:

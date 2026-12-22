@@ -13,7 +13,7 @@ import numpy as np
 
 from .engine import ANGLES_DEG
 from .geometry import LOWER, NAMES, UPPER, MeshSize, Shape, build_mesh, margin, mesh_quality, model_identity
-from .scoring import Target, score
+from .scoring import Target, score, scoring_identity
 
 INFEASIBLE_COST = 1000.0
 
@@ -43,8 +43,9 @@ class Setup:
 
     def describe(self) -> dict:
         """Written to `setup.json`; a folder is only continued, and runs only compared, when equal."""
+        identity = {"model": model_identity(), "scoring": scoring_identity()}
         bounds = {"lower": LOWER.tolist(), "upper": UPPER.tolist()}
-        return json.loads(json.dumps({**asdict(self), "model": model_identity(), "bounds": bounds}))
+        return json.loads(json.dumps({**asdict(self), **identity, "bounds": bounds}))
 
 
 class Study:

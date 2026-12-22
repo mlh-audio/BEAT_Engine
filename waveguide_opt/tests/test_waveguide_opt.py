@@ -5,8 +5,9 @@ import json
 import numpy as np
 import pytest
 
+from waveguide_opt import __main__ as command_line
 from waveguide_opt import geometry, search
-from waveguide_opt.__main__ import compare, level_difference, load, read_msh, write_report
+from waveguide_opt.__main__ import compare, level_difference, load, read_msh, rescore, write_report
 from waveguide_opt.engine import ANGLES_DEG, PLANES, build_request, observation_points
 from waveguide_opt.geometry import (
     HALF_WIDTH,
@@ -240,6 +241,22 @@ def test_report_and_compare(tmp_path, capsys):
     assert "best of 8" in output
     assert "ga minus random, seed 1 | +0.00" in output
     assert "ga ahead at 8 shapes: 0 of 1 pairs" in output
+
+
+def test_changed_scoring_code_is_noticed_and_rescored_folder_is_closed(tmp_path, monkeypatch):
+    run = {"command": "random", "seed": 1}
+    study = Study(tmp_path / "old", SETUP, FakeEngine().solve)
+    study.claim(run)
+    run_random(study, 3, seed=1, report=quiet)
+    monkeypatch.setattr(search, "scoring_identity", lambda: "changed")
+    monkeypatch.setattr(command_line, "scoring_identity", lambda: "changed")
+    with pytest.raises(ValueError, match="scoring"):
+        Study(tmp_path / "old", SETUP, FakeEngine().solve)
+    rescore(type("Args", (), {"folder": tmp_path / "old", "output": tmp_path / "new"}))
+    again = Study(tmp_path / "new", SETUP, FakeEngine().solve)  # same setup, so it can be compared
+    assert len(again.records) == 3
+    with pytest.raises(ValueError, match="another run"):
+        again.claim(run)
 
 
 def test_level_difference_windows():

@@ -14,7 +14,7 @@ import numpy as np
 
 from .engine import ANGLES_DEG
 from .geometry import NAMES, Mesh, MeshSize, Shape, build_mesh, model_identity, write_msh
-from .scoring import Target, score
+from .scoring import Target, score, scoring_identity
 from .search import Setup, Study, run_genetic, run_random, sixth_octaves
 
 
@@ -223,8 +223,11 @@ def rescore(args) -> None:
     target.mkdir(parents=True)
     (target / "pressure").symlink_to((source / "pressure").resolve())
     setup["target"] = json.loads(json.dumps(Target().__dict__))
+    setup["scoring"] = scoring_identity()
     (target / "setup.json").write_text(json.dumps(setup, indent=1))
-    (target / "run.json").write_text((source / "run.json").read_text())
+    # The mark keeps a search from continuing here: its shapes were chosen by the old scores.
+    run = json.loads((source / "run.json").read_text())
+    (target / "run.json").write_text(json.dumps({**run, "rescored": True}))
     with (target / "evaluations.jsonl").open("w", encoding="utf-8") as handle:
         for record in records:
             pressure = np.load(source / "pressure" / f"{record['key']}.npz")["pressure"]

@@ -35,10 +35,10 @@ wg check $R/ga_1 --top 5                                                        
 - Evolution und Zufall mit gleichem Startwert beginnen mit denselben 30 Formen und werden als Paar verglichen. Drei von
   drei gewonnenen Paaren kämen auch bei gleich guten Verfahren in 1 von 8 Fällen vor; es ist ein Hinweis, kein Beweis.
 - Ein Ordner gehört zu genau einem Lauf. Andere feste Maße, Grenzen, Engine oder ein anderer Startwert werden beim
-  Fortsetzen abgelehnt, ebenso jede Änderung an `geometry.py` oder `engine.py`.
+  Fortsetzen abgelehnt, ebenso jede Änderung an `geometry.py`, `engine.py` oder `scoring.py`.
 - Bricht ein Lauf ab, denselben Befehl noch einmal starten. Fertige Formen kommen aus dem Protokoll.
 - `rescore ALT NEU` bewertet gespeicherte Druckwerte mit geänderten Gewichten neu, ohne zu rechnen. Der Verlauf der Suche
-  bleibt dabei der alte.
+  bleibt dabei der alte, deshalb lässt sich der neue Ordner nicht als Lauf fortsetzen.
 - Jeder Ordner enthält `report.md`, `evaluations.jsonl`, `pressure/` und nach `check` die Netze der Sieger (`best_N.msh`).
 
 ## Geprüft in der Cloud (22.12.2026, CPU)
