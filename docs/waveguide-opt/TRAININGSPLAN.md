@@ -1,6 +1,6 @@
 # Trainingsplan für den Finder
 
-Stand 22.12.2026. Entwurf, wartet auf Marvins Ja. Ziel: Vorgaben eingeben und mit möglichst wenigen Rechnungen das beste
+Stand 22.12.2026. Von Marvin am 22.12.2026 um 15:02 UTC freigegeben (ganzer Plan), die Regeln gelten ab da. Ziel: Vorgaben eingeben und mit möglichst wenigen Rechnungen das beste
 Horn dafür bekommen, rund und eckig. Kein Engine-Umbau, nichts wird konstruiert.
 
 ## Wie der Finder heute lernt
@@ -118,7 +118,7 @@ etwa 10 Maßen wird Lernen aus einzelnen Rechnungen vermutlich zu teuer.
 ## Plan
 
 Zeiten hochgerechnet aus Messungen: 10,7 s je eckige Form bis 16 kHz, 29 s je Endprüfung, 0,18 s je runde Form im Stapel. Der
-neue Metal-Shader ist nicht eingerechnet. Regeln gelten ab Marvins Ja und werden danach nicht mehr geändert.
+neue Metal-Shader ist nicht eingerechnet. Die Regeln werden nicht mehr geändert.
 
 | Schritt | Fahrplan | Rechnungen auf dem Mac | Mac-Zeit |
 |---|---|---:|---:|
