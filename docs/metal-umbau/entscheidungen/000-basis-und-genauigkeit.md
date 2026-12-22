@@ -13,6 +13,8 @@ Boundary Lab heute benutzt.
 
 ## Genauigkeitsgrenze
 
+Ersetzt durch [Notiz 001](001-weitere-genauigkeitsgrenze.md).
+
 Marvin hat die gestaffelte Grenze gewählt: 0,005 dB bis -6 dB, 0,01 dB bis -20 dB, 0,05 dB bis -40 dB, immer gegen
 Engine 0.10.0. Reines Umsortieren bleibt im Löser-Rauschen. Sie ersetzt die 0,001 dB aus dem ersten Plan.
 

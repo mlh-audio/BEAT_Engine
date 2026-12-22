@@ -5,7 +5,7 @@ Schnellere Metal-Engine (M1 Max) für 3D-Freiform-Waveguides, ohne Qualitätsver
 | Phase | Inhalt | Status |
 |---|---|---|
 | Einrichtung | Fork, Basis `metal-0.10`, Regeln, Doku | erledigt 22.12.2026 |
-| H0 | Messen, Referenz einfrieren | offen |
+| H0 | Messen, Referenz einfrieren | gemessen, Gate bis auf die Streuung bei viertel erfüllt, siehe [Notiz 002](entscheidungen/002-h0-ergebnis.md) |
 | H1 | Spiegelbilder in einem Durchgang | Entwurf fertig, Umbau nach H0 |
 | H2 | Mehrere Frequenzen je Kernel | Entwurf fertig, Entscheidung nach H0 |
 | H3 | Abstandsadaptive Quadratur | offen, nur wenn Rechnen bremst |
@@ -19,3 +19,17 @@ Schnellere Metal-Engine (M1 Max) für 3D-Freiform-Waveguides, ohne Qualitätsver
 - [UPSTREAM-0.11-0.14.md](UPSTREAM-0.11-0.14.md): was Upstream seit 0.10.0 geändert hat und warum 0.10.0 Basis bleibt
 - [../../waveguide_opt/README.md](../../waveguide_opt/README.md): Testfall 0 der Waveguide-Optimierung, nutzt die Engine
   unverändert. Läufe und Erkenntnisse: [../waveguide-opt/VERSUCHSBUCH.md](../waveguide-opt/VERSUCHSBUCH.md)
+
+## Stand H0 und Übergabe
+
+Zahlen in `MESSWERTE.md`, Bewertung und vorgeschlagene Reihenfolge in [Notiz 002](entscheidungen/002-h0-ergebnis.md).
+
+```sh
+BL=~/Desktop/boundary-lab/.venv/bin/python
+$BL scripts/metal_umbau/bench.py run --engines original,fork --out DIR   # Tempo, abwechselnd
+$BL scripts/metal_umbau/bench.py check DIR --engine fork                 # Genauigkeit gegen die Referenz
+$BL scripts/metal_umbau/bench.py check DIR --engine fork --mode reorder  # Umbau, der nur umsortiert
+$BL scripts/metal_umbau/bench.py check DIR --engine fork --mode exact    # Umbau, der bitgleich sein muss
+```
+
+Aufrufe für `stages.jl` stehen im Kopf der Datei.
