@@ -34,9 +34,9 @@ for (suffix, sincos, fma) in (("fma", false, true), ("sincos", true, false), ("f
     Base.include_string(BEC, pair_kernel_variant_source(SOURCES; suffix, sincos, fma), "pair_kernel_$suffix")
 end
 
-function metal_pipelines(rule, sincos)
+function metal_pipelines(rule, sincos; fast=true)
     options = MTL.MTLCompileOptions()
-    options.fastMathEnabled = true
+    options.fastMathEnabled = fast
     return map((false, true)) do accumulate
         library = MTL.MTLLibrary(Metal.device(), pair_kernel_metal_source(rule; accumulate, sincos), options)
         MTL.MTLComputePipelineState(Metal.device(), MTL.MTLFunction(library, "fused_pair_blocks"))
@@ -135,9 +135,14 @@ function main()
         end
     end
 
-    function metal_source(label, sincos)
-        pipelines = metal_pipelines(packed.rule, sincos)
+    function metal_source(label, sincos; fast=true, separate=false)
+        pipelines = metal_pipelines(packed.rule, sincos; fast)
         max_threads[label] = minimum(pipeline -> Int(pipeline.maxTotalThreadsPerThreadgroup), pipelines)
+        # One command buffer per image pass, to rule out that the submission makes the difference.
+        separate && return label => repeats -> for _ in 1:repeats, number in eachindex(transforms)
+            run_metal_source!(number > 1 ? pipelines[[2, 2]] : pipelines, (blocks, geometry...),
+                transforms[number:number], parameters[number:number], groups, threads, 1)
+        end
         return label => repeats ->
             run_metal_source!(pipelines, (blocks, geometry...), transforms, parameters, groups, threads, repeats)
     end
@@ -149,6 +154,8 @@ function main()
         per_image("Julia, FMA + sincos", BEC._metal_fma_sincos_fused_pair_blocks_kernel!),
         metal_source("Metal source", false),
         metal_source("Metal source, sincos", true),
+        metal_source("Metal source, no fast math", false; fast=false),
+        metal_source("Metal source, separate", false; separate=true),
         all_images("Julia, H1", (k,)),
         all_images("Julia, H1 + 2 frequencies", (k, 1.07f0 * k)),
     ]

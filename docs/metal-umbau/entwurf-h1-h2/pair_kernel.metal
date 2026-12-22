@@ -33,9 +33,9 @@ constant float rule_weight[RULE_COUNT] = {RULE_WEIGHT};
 
 static inline bool faces_share_vertex(device const int* faces, int test, int trial, int face_count) {
     for (int i = 0; i < 3; ++i) {
-        const int vertex = faces[test + i * face_count];
+        const int corner = faces[test + i * face_count];
         for (int j = 0; j < 3; ++j) {
-            if (vertex == faces[trial + j * face_count]) return true;
+            if (corner == faces[trial + j * face_count]) return true;
         }
     }
     return false;
