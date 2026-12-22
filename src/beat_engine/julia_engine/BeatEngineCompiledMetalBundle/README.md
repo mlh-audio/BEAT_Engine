@@ -119,6 +119,10 @@ regular quadrature orders 1/2/4, two frequencies, two drive ports,
 37-point exterior pressure and radiation impedance. Diagnostic kernel modes
 and custom workloads can still compile additional specializations at runtime.
 
+The exterior pair kernel normally runs from Metal source and is compiled by Metal
+at first use, outside this inventory. The coverage test sets
+`BLAB_METAL_PAIR_KERNEL=julia` so that its Julia fallback stays precompiled.
+
 After reviewing an engine or dependency change, regenerate explicitly on a
 Metal GPU, rebuild the bundle, and rerun the ordinary test:
 

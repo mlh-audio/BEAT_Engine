@@ -76,6 +76,11 @@ end
         Base.include(second_module, joinpath(fixture_root, "src", "BeatEngineProvenance.jl"))
         second = Base.invokelatest(() -> second_module.BeatEngineProvenance.engine_identity())
         @test second["source_sha256"] != first["source_sha256"]
+        write(joinpath(fixture_root, "src", "kernel.metal"), "// shader source\n")
+        third_module = Module(:ThirdProvenanceFixture)
+        Base.include(third_module, joinpath(fixture_root, "src", "BeatEngineProvenance.jl"))
+        third = Base.invokelatest(() -> third_module.BeatEngineProvenance.engine_identity())
+        @test haskey(third["source_files_sha256"], "julia_local/src/kernel.metal")
     end
 end
 
