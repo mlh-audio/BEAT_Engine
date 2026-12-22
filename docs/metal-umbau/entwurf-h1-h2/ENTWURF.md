@@ -1,4 +1,4 @@
-# Entwurf H1 und H2: Paar-Kernel zusammenlegen
+# Entwurf H1, H2 und Metal-Kernel-Test
 
 Stand 22.12.2026, Basis `metal-0.10` (Engine 0.10.0). Entwurf vor dem Gate von H0, am Engine-Code ist nichts geändert.
 
@@ -11,8 +11,11 @@ Stand 22.12.2026, Basis `metal-0.10` (Engine 0.10.0). Entwurf vor dem Gate von H
    noch 1,20 bis 1,23×, er müsste also 90 bis 98 % der Assemblierung ausmachen. Drei und vier Frequenzen brauchen mehr
    Register, als ein Thread hat. H2 nur bauen, wenn der Kernel-Versuch auf dem Mac mehr zeigt als das Modell.
 3. **Sinus und Kosinus sind der größte Einzelposten:** 29 % des heutigen Paar-Kernels, 35 % nach H1, 42 % nach H2.
-   Beide Funktionen haben dasselbe Argument, werden aber getrennt gerechnet. Ob ein gemeinsames Paar billiger ist, sollte
-   H0 mitmessen.
+   Beide Funktionen haben dasselbe Argument, werden aber getrennt gerechnet. Metal.jl bietet den gemeinsamen Aufruf
+   schon an, der Versuch geht also ohne neue Sprache.
+4. **Paar-Kernel direkt in Metal Shading Language (MSL): als Messung aufnehmen, nicht als eigenen Umbau.** Das Modell
+   sieht höchstens 1,07× gegen heute, mehr als die Hälfte davon geht auch in Julia. Übernehmen nur, wenn MSL die beste
+   Julia-Variante auf dem Mac um mindestens 10 % schlägt.
 
 Alle Tempo-Zahlen sind Modellwerte, nichts davon ist auf der GPU gemessen.
 
@@ -139,6 +142,50 @@ Sinus/Kosinus und 30 Summen über die Testpunkte. Diese Summen sind der Grund f�
 Wenn die Register nicht reichen, könnten die Summen in den Threadgroup-Speicher. Bei 16×16 Threads und zwei Frequenzen
 wären das 60 KB und damit mehr als die 32 KB, die Metal erlaubt. Es ginge nur mit kleineren Gruppen, etwa 8×8.
 
+## Metal-Kernel-Test (MSL)
+
+Marvins Kandidat vom 22.12.2026: denselben Paar-Kernel in Apples GPU-Sprache schreiben und gegen Julia messen.
+
+**Was der Test klärt.** Julia und MSL erzeugen beide Metal-Zwischencode, den danach derselbe Apple-Compiler in
+Maschinencode übersetzt. Unterschiede können also nur aus dem Zwischencode kommen. Zwei sind bekannt:
+
+- **Multiplizieren und Addieren in einem Befehl (FMA):** Julia erlaubt das nur, wo Fast-Math markiert ist. Bei den
+  Vektorsummen und den 3x3-Blöcken fehlt die Markierung. MSL erlaubt es im ganzen Kernel.
+- **Sinus und Kosinus:** `Base.FastMath.sincos_fast` ruft in Metal.jl 1.11.1 dieselbe Metal-Funktion auf wie `sincos`
+  in MSL. Dafür braucht es MSL nicht.
+
+| Variante, Sechs-Punkt-Regel, `off` | Takte je Paar (Modell) | gegen Original |
+|---|---:|---:|
+| Original | 3.578 | |
+| Julia mit FMA | 3.434 | 1,04× |
+| Fast-Math im ganzen Kernel, wie bei MSL | 3.348 | 1,07× |
+| Original mit gemeinsamem Sinus/Kosinus, falls das Paar halb so viel kostet | 3.064 | 1,17× |
+
+Der Faktor „halb so viel“ ist eine Annahme. Was Apples Compiler sonst aus MSL macht, etwa bei der Registervergabe, sieht
+das Modell nicht. Genau das ist der Grund zu messen.
+
+**Verhältnis zu H1.** H1 spart Rechenschritte, MSL ändert nur die Übersetzung. Die Gewinne addieren sich kaum: Der
+H1-Kernel nutzt FMA schon weitgehend, volles Fast-Math brächte dort noch 1 %. Gemeinsamer Sinus/Kosinus wirkt dagegen
+auch nach H1, unter derselben Annahme von 1,23× auf 1,49×. Reihenfolge also: H1 in Julia bauen, dann Sinus/Kosinus, MSL
+nur bei deutlichem Vorsprung und dann gleich als H1-Kernel.
+
+**Prototyp.** `pair_kernel.metal` ist der heutige Kernel eins zu eins, ein Durchgang je Bild, wahlweise mit `sincos`. Als
+C++ übersetzt stimmt er auf der CPU mit dem Original überein: bei 16 kHz 3,9e-6 Abweichung von float64, das Original
+4,2e-6. `compare_kernels_metal.jl` übersetzt ihn auf dem Mac über Metal.jl und misst ihn abwechselnd mit vier
+Julia-Varianten (Original, FMA, Sinus/Kosinus, beides) und dem H1-Kernel. Es gibt Median, Spanne, Abweichung der Blöcke und
+die zulässige Threadzahl aus. Das Skript lädt in der Cloud bis zur Prüfung auf eine GPU, gelaufen ist es noch nicht.
+
+**Einbau, falls MSL gewinnt:**
+
+| Thema | Folge |
+|---|---|
+| Rundung | MSL übersetzt standardmäßig mit Fast-Math. Summen dürfen umsortiert werden, also Prüfung wie bei H1 gegen float64 und Löser-Rauschen |
+| Wartung | Dieselben Formeln stehen dann in zwei Sprachen. Die gekoppelte Assemblierung nutzt weiter den Julia-Kernel. Der CPU-Vergleich müsste in die Tests |
+| Paket | Die Vorkompilierung der Engine erfasst nur Julia-Kernel. MSL würde beim ersten Start auf dem Gerät übersetzt oder als fertige `.metallib` mitgeliefert, die man mit Xcode baut |
+| Quadraturregel | Punkte und Gewichte stecken als Konstanten im Kernel, je Regel und Schreibmodus eine eigene Übersetzung |
+| Einbindung | Starten in der gemeinsamen Befehlsfolge von Metal.jl braucht interne Funktionen, die sich mit einer neuen Version ändern können. Metal.jl ist auf 1.11.1 festgelegt |
+| Upstream | Ein zweiter Kernel in anderer Sprache ist schwerer an JWSound zurückzugeben |
+
 ## Risiken
 
 | Risiko | Folge | Gegenmittel |
@@ -163,8 +210,9 @@ Je Referenzfall, mit Elementzahl, Symmetrie und Quadraturordnung:
 4. **`maxTotalThreadsPerThreadgroup`** der Pipeline für Original und Prototyp. Der Wert sinkt, wenn ein Kernel mehr
    Register braucht.
 5. **Assemblierung und Lösung je Frequenz** mit und ohne Überlappung (`BLAB_METAL_PIPELINE=0`).
-6. **Kernel-Versuch:** Laufzeit des Paar-Kernels allein, Original gegen Prototyp (`xy` mit 1 und 2, `off` mit 2 Frequenzen).
-7. **Sinus und Kosinus** desselben Arguments: getrennt gegen gemeinsam, Kosten und größter Fehler bis `k·r` = 300.
+6. **Kernel-Versuch** nach H0 mit `compare_kernels_metal.jl`, je einmal `off`, `x` und `xy`, dazu ein Referenznetz: H1, H2,
+   FMA, Sinus/Kosinus und MSL gegen das Original.
+7. **Größter Fehler** von Metals schnellem Sinus und Kosinus, getrennt und gemeinsam, bis `k·r` = 300.
 
 ## Entscheidung nach H0
 
@@ -174,12 +222,15 @@ Je Referenzfall, mit Elementzahl, Symmetrie und Quadraturordnung:
 | Paar-Kernel < 50 % und Bilder gleich teuer | H1 zurückstellen, Sammel-Kernel ansehen |
 | Prototyp mit 2 Frequenzen ≥ 1,3× gegen H1 und Paar-Kernel ≥ 72 % | H2 bauen |
 | sonst | H2 streichen |
-| Sinus/Kosinus gemeinsam deutlich billiger | eigener PR, weil sich Rundung und Ergebnis ändern |
+| Sinus/Kosinus gemeinsam deutlich billiger | in Julia umsetzen, eigener PR, weil sich Rundung und Ergebnis ändern |
+| Julia mit FMA außerhalb der Streuung schneller | in den H1-Kernel übernehmen |
+| MSL ≥ 10 % schneller als die beste gleichartige Julia-Variante | H1-Kernel zusätzlich in MSL schreiben und erneut messen |
+| MSL darunter | bei Julia bleiben |
 | Lösung länger als Assemblierung | H4 vorziehen |
 
 ## Reihenfolge für H1
 
-1. Prototyp auf dem Mac: Kernel allein messen, Blöcke gegen den alten Kernel vergleichen.
+1. `compare_kernels_metal.jl` auf dem Mac: Kernel allein messen, Blöcke gegen den alten Kernel vergleichen.
 2. Kernel, gemeinsame Paarliste und Startfunktion einbauen, `off` unverändert lassen.
 3. Signaturen erzeugen, Tests aus `CLAUDE.md` laufen lassen, Zeitmodell neu kalibrieren.
 4. Referenzfälle und Benchmark aus H0, Entscheidungsnotiz, Review, PR gegen `metal-0.10`.

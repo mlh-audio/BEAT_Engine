@@ -1,4 +1,4 @@
-# Draft pair kernels for H1 (mirror images in one pass) and H2 (several frequencies per pass).
+# Draft pair kernel for H1 (mirror images in one pass) and H2 (several frequencies per pass).
 #
 # Not part of the engine. Evaluate this file inside BeatEngineCore on the Mac, or run
 # check_prototype_cpu.jl to compare it with the production kernel on the CPU.

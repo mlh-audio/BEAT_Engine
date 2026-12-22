@@ -1,14 +1,20 @@
-# Compare the draft H1/H2 kernel with the production pair kernel on the CPU, without Metal.
+# Compare the draft kernels with the production pair kernel on the CPU, without Metal.
 #
 #   julia -t auto --project=src/beat_engine/julia_local docs/metal-umbau/entwurf-h1-h2/check_prototype_cpu.jl
 #
-# Runs every regular pair and mirror image of sample_quarter.msh (:xy, six-point rule) through both
+# Covers the H1/H2 kernel in prototype_kernels.jl, the variants in kernel_variants.jl and, when clang++
+# is on the PATH, pair_kernel.metal compiled as C++ behind a small stand-in for metal_stdlib.
+#
+# Runs every regular pair and mirror image of sample_quarter.msh (:xy, six-point rule) through the
 # kernels and compares the gathered N x N matrix and the right-hand-side coefficients, in Float32 and
 # with the same source evaluated in Float64. sin, cos and 1/sqrt are Julia's, not Metal's fast versions,
 # so this checks the algebra and its rounding, not the GPU result. Singular pairs are left out.
 
+using Libdl
 using LinearAlgebra
 using StaticArrays
+
+include("kernel_variants.jl")
 
 const REPO = normpath(joinpath(@__DIR__, "..", "..", ".."))
 const SOURCES = joinpath(REPO, "src", "beat_engine", "julia_local", "src")
@@ -42,6 +48,7 @@ function kernel_source(::Type{T}) where {T}
         packed[first(findfirst("@inline _metal_rule_xi", packed)):end],
         fused[1:first(findfirst("# Fused singular blocks with a load diet", fused))-1],
         read(joinpath(@__DIR__, "prototype_kernels.jl"), String),
+        pair_kernel_variant_source(SOURCES; suffix="fma_sincos", sincos=true, fma=true),
     ), "\n")
     # The grid position becomes the first kernel argument.
     text = replace(text, "thread_position_in_grid_2d()" => "GRID", r"blocks_kernel!\(\s*blocks," => "blocks_kernel!(GRID, blocks,")
@@ -139,21 +146,76 @@ function setup(kernels, ::Type{T}, nodes, faces) where {T}
         T[RULE[q+6*(c-1)] for q in 1:6, c in 1:2], T[RULE[12+q] for q in 1:6], F, Int32(1), F, F * F)
     rule = Val(T.(RULE))
 
-    function production(k)
+    function per_image(kernel!, k)
         pair_blocks(T, F, 1) do position, blocks
             for (number, signs) in enumerate(SIGNS)
                 list = max(number - 1, 1)
-                kernels._metal_fused_pair_blocks_kernel!(position, blocks, head..., k, inv(k), F, rule, Val(6),
+                kernel!(position, blocks, head..., k, inv(k), F, rule, Val(6),
                     offsets[list], trials[list], Int32(number > 1), T.(signs)..., T.(prod(signs) .* signs)...,
                     Val(number > 1))
             end
         end
     end
+    production(k) = per_image(kernels._metal_fused_pair_blocks_kernel!, k)
+    fma_sincos(k) = per_image(kernels._metal_fma_sincos_fused_pair_blocks_kernel!, k)
     unrolled(ks...) = pair_blocks(T, F, length(ks)) do position, blocks
         kernels._metal_fused_multi_pair_blocks_kernel!(position, blocks, head..., ks, inv.(ks), F, rule, Val(6),
             offsets, trials, Int32(1), Val(:xy))
     end
-    return (; production, unrolled)
+    return (; production, fma_sincos, unrolled, head, offsets, trials)
+end
+
+# Stand-in for the parts of metal_stdlib that pair_kernel.metal uses.
+const METAL_STDLIB_FOR_CPU = """
+#pragma once
+#include <cmath>
+#define kernel static
+#define device
+#define constant const
+typedef float float3 __attribute__((ext_vector_type(3)));
+typedef float float4 __attribute__((ext_vector_type(4)));
+typedef unsigned uint2 __attribute__((ext_vector_type(2)));
+namespace metal {
+inline float dot(float3 a, float3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float rsqrt(float x) { return 1.0f / std::sqrt(x); }
+inline float sin(float x) { return std::sin(x); }
+inline float cos(float x) { return std::cos(x); }
+inline float sincos(float x, float& c) { c = std::cos(x); return std::sin(x); }
+}
+"""
+const METAL_CPU_DRIVER = """
+extern "C" void run_pairs(float* blocks, const float4* points, const float4* normals, const float* areas,
+    const float4* curls, const int* faces, const int* elements, const int* offsets, const int* trials,
+    const PairParameters* p) {
+    for (unsigned y = 0; y < unsigned(p->chunk_count); ++y)
+        for (unsigned x = 0; x < unsigned(p->element_count); ++x)
+            fused_pair_blocks(blocks, points, normals, areas, curls, faces, elements, offsets, trials, *p, uint2{x, y});
+}
+"""
+
+function compile_metal_source_for_cpu(directory, accumulate)
+    write(joinpath(directory, "metal_stdlib"), METAL_STDLIB_FOR_CPU)
+    source = joinpath(directory, "pair_kernel_$(Int(accumulate)).cpp")
+    write(source, pair_kernel_metal_source(RULE; accumulate, sincos=true) * METAL_CPU_DRIVER)
+    library = joinpath(directory, "pair_kernel_$(Int(accumulate)).$(Libdl.dlext)")
+    run(`clang++ -std=c++17 -O2 -shared -fPIC -Wno-unknown-attributes -Wno-ignored-attributes -I$directory $source -o $library`)
+    return Libdl.dlsym(Libdl.dlopen(library), :run_pairs)
+end
+
+function metal_source_blocks(run_pairs, case, k)
+    points, normals, areas, curls, face_table, elements = case.head[1:6]
+    F = case.head[9]
+    blocks = zeros(Float32, Int(F)^2 * 24)
+    for (number, signs) in enumerate(SIGNS)
+        list = max(number - 1, 1)
+        parameters = Ref(PairParameters(F, 1, F, F * F, F, Int32(number > 1), k, inv(k), signs, prod(signs) .* signs))
+        ccall(run_pairs[number > 1 ? 2 : 1], Cvoid,
+            (Ptr{Cfloat}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cfloat}, Ptr{Cvoid}, Ptr{Int32}, Ptr{Int32}, Ptr{Int32},
+                Ptr{Int32}, Ref{PairParameters}),
+            blocks, points, normals, areas, curls, face_table, elements, case.offsets[list], case.trials[list],
+            parameters)
+    end
+    return blocks
 end
 
 function main()
@@ -162,6 +224,9 @@ function main()
     single = setup(Kernels32, Float32, nodes, faces)
     double = setup(Kernels64, Float64, nodes, faces)
     relative(a, b) = map((x, y) -> norm(x - y) / norm(y), a, b)
+    run_pairs = Sys.which("clang++") === nothing ? nothing :
+        map(accumulate -> compile_metal_source_for_cpu(mktempdir(), accumulate), (false, true))
+    run_pairs === nothing && println("clang++ not found: pair_kernel.metal is not checked.")
     passed = true
     println("faces $(length(faces)), nodes $N; relative differences as (matrix, right-hand side)")
     for frequency in (1000.0, 8000.0, 16000.0)
@@ -170,20 +235,29 @@ function main()
         original = gather(single.production(Float32(k)), faces, N)
         pair = single.unrolled(Float32(k), Float32(k2))
         reference2 = gather(double.production(k2), faces, N)
-        rows = (
+        rows = Pair{String,Any}[
             "unrolled, Float64 / production, Float64" => relative(gather(double.unrolled(k), faces, N), reference),
             "production, Float32 / Float64" => relative(original, reference),
             "unrolled, Float32 / Float64" => relative(gather(single.unrolled(Float32(k)), faces, N), reference),
             "two frequencies, first, Float32 / Float64" => relative(gather(pair, faces, N), reference),
             "two frequencies, second, Float32 / Float64" => relative(gather(pair, faces, N, 24), reference2),
-        )
+            "FMA and sincos, Float64 / production, Float64" => relative(gather(double.fma_sincos(k), faces, N), reference),
+            "FMA and sincos, Float32 / Float64" => relative(gather(single.fma_sincos(Float32(k)), faces, N), reference),
+        ]
+        run_pairs === nothing || push!(rows, "pair_kernel.metal, Float32 / Float64" =>
+            relative(gather(metal_source_blocks(run_pairs, single, Float32(k)), faces, N), reference))
         println("\n$(Int(frequency)) Hz")
         for (label, difference) in rows
-            println("  ", rpad(label, 44), join(string.(round.(difference; sigdigits=2)), "  "))
+            println("  ", rpad(label, 48), join(string.(round.(difference; sigdigits=2)), "  "))
         end
-        passed &= maximum(last(rows[1])) < 1e-12
+        results = Dict(rows)
+        original_error = maximum(results["production, Float32 / Float64"])
+        for (label, difference) in rows
+            limit = endswith(label, "production, Float64") ? 1e-12 : 2 * original_error
+            passed &= maximum(difference) < limit
+        end
     end
-    passed || error("The draft kernel is not algebraically equal to the production kernel.")
+    passed || error("A draft kernel differs from the production kernel by more than rounding.")
     return nothing
 end
 
