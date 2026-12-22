@@ -131,35 +131,41 @@ end
 @testset "Metal pair kernel falls back to the Julia kernel" begin
     rule = Float32.(RULES[1])
     good = (write="write pipeline", add="add pipeline", max_threads=512)
-    choose(build; mode="auto", k=1.0f0, tile=(16, 16), cache=Dict{Any,Any}()) =
+    choose(build; mode="auto", k=1.0f0, tile=(16, 16), cache=Dict{Any,Any}(), warned=Set{String}()) =
         withenv("BLAB_METAL_PAIR_KERNEL" => mode) do
-            Shader._metal_pair_shader_for(k, rule, tile; build, cache)
+            Shader._metal_pair_shader_for(k, rule, tile; build, cache, warned)
         end
 
     @test choose(_ -> good) === good
     @test Shader.metal_pair_kernel_status() == (kernel="msl", reason="")
 
     # Switched off: nothing is compiled.
-    @test choose(_ -> error("must not be called"); mode="julia") === nothing
+    @test (@test_logs choose(_ -> error("must not be called"); mode="julia")) === nothing
     @test Shader.metal_pair_kernel_status() == (kernel="julia", reason="selected by BLAB_METAL_PAIR_KERNEL")
 
     # A failed build is reported once and not repeated for every frequency.
-    builds, cache = Ref(0), Dict{Any,Any}()
+    builds, cache, warned = Ref(0), Dict{Any,Any}(), Set{String}()
     broken(_) = (builds[] += 1; error("no compiler"))
-    @test (@test_logs (:warn, r"Julia pair kernel") choose(broken; cache)) === nothing
-    @test (@test_logs choose(broken; cache)) === nothing
+    @test (@test_logs (:warn, r"Julia pair kernel.*no compiler") choose(broken; cache, warned)) === nothing
+    @test (@test_logs choose(broken; cache, warned)) === nothing
     @test builds[] == 1
     status = Shader.metal_pair_kernel_status()
     @test status.kernel == "julia" && occursin("no compiler", status.reason)
 
     # Metal has no Float64, and a pipeline can allow fewer threads than the tile asks for.
-    @test choose(_ -> good; k=1.0) === nothing
-    @test choose(_ -> good; tile=(32, 32)) === nothing
+    @test (@test_logs (:warn, r"Float32 only") choose(_ -> good; k=1.0)) === nothing
+    @test (@test_logs (:warn, r"512 threads") choose(_ -> good; tile=(32, 32), warned)) === nothing
+    @test (@test_logs choose(_ -> good; tile=(32, 32), warned)) === nothing
     @test occursin("512", Shader.metal_pair_kernel_status().reason)
 
     # An explicit request must not be answered by the other kernel.
     @test_throws r"no compiler" choose(broken; mode="msl")
     @test_throws ErrorException choose(_ -> good; mode="msl", tile=(32, 32))
+
+    # A build that failed under `msl` still warns when a later request falls back.
+    cache = Dict{Any,Any}()
+    @test_throws ErrorException choose(broken; mode="msl", cache)
+    @test (@test_logs (:warn, r"no compiler") choose(broken; cache)) === nothing
 end
 
 if Sys.iswindows() || Sys.which("clang++") === nothing
@@ -184,8 +190,11 @@ else
         libraries = map(accumulate -> compile_for_cpu(mktempdir(), rule32, accumulate), (false, true))
         @test ccall(Libdl.dlsym(libraries[1], :parameter_size), Cint, ()) == sizeof(Shader.MetalPairShaderParameters)
 
-        for accumulate in (false, true), skip_mode in Int32.((0, 1)), wavenumber in (k, -k)
-            sign, curl_sign = accumulate ? ((-1.0f0, 1.0f0, 1.0f0), (1.0f0, -1.0f0, -1.0f0)) : ((1.0f0, 1.0f0, 1.0f0), (1.0f0, 1.0f0, 1.0f0))
+        # Every reflection, and skipping by shared vertices (0), by pair list (1) or not at all (2).
+        for accumulate in (false, true), skip_mode in Int32.((0, 1, 2)), wavenumber in (k, -k),
+            sign in Iterators.product(ntuple(_ -> (1.0f0, -1.0f0), 3)...)
+
+            curl_sign = prod(sign) .* sign
             initial = 1.0f-12   # far below the pair values, so that adding to it loses nothing
             expected = fill(initial, Int(stride) * 24)
             actual = copy(expected)

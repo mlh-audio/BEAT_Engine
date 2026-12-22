@@ -55,12 +55,13 @@ end
 # them before the first launch turns a renamed function into the fallback instead of a failed solve.
 const _METAL_PAIR_SHADER_INTERNALS = (:global_queue, :compute_encoder, :set_pipeline!, :record_operation!,
     :maybe_autoflush!, :end_encoder!, :discard_open_cmdbuf!)
+const _METAL_PAIR_SHADER_MTL_INTERNALS = (:set_buffer!, :set_bytes!, :append_current_function!)
 
 function _build_metal_pair_shader(rule)
-    for name in _METAL_PAIR_SHADER_INTERNALS
-        isdefined(Metal, name) || error("Metal.jl has no $name.")
-    end
     MTL = Metal.MTL
+    for (owner, names) in ((Metal, _METAL_PAIR_SHADER_INTERNALS), (MTL, _METAL_PAIR_SHADER_MTL_INTERNALS)), name in names
+        isdefined(owner, name) || error("$owner has no $name.")
+    end
     write, add = Metal.ObjectiveC.Foundation.NSAutoreleasePool() do
         map((false, true)) do accumulate
             options = MTL.MTLCompileOptions()
@@ -75,6 +76,7 @@ end
 
 const _metal_pair_shader_lock = ReentrantLock()
 const _metal_pair_shaders = Dict{Any,Any}()   # packed rule -> pipelines, or the reason there are none
+const _metal_pair_kernel_warned = Set{String}()   # fallback reasons already reported
 const _metal_pair_kernel_status = Ref((kernel="julia", reason="no exterior assembly yet"))
 
 """
@@ -86,8 +88,9 @@ The pair kernel of the most recent fused exterior assembly in this process: `ker
 metal_pair_kernel_status() = lock(() -> _metal_pair_kernel_status[], _metal_pair_shader_lock)
 
 # The Metal pipelines for one assembly, or `nothing` for the Julia kernel. A failed build is kept, so
-# that a sweep warns once and does not compile again at every frequency.
-function _metal_pair_shader_for(k, rule, tile; build=_build_metal_pair_shader, cache=_metal_pair_shaders)
+# that a sweep does not compile again at every frequency, and each fallback reason warns once.
+function _metal_pair_shader_for(k, rule, tile; build=_build_metal_pair_shader, cache=_metal_pair_shaders,
+    warned=_metal_pair_kernel_warned)
     mode = _metal_pair_kernel_mode()
     lock(_metal_pair_shader_lock) do
         reason = ""
@@ -101,9 +104,7 @@ function _metal_pair_shader_for(k, rule, tile; build=_build_metal_pair_shader, c
                     build(rule)
                 catch exception
                     exception isa InterruptException && rethrow()
-                    message = sprint(showerror, exception)
-                    mode === :auto && @warn "The Metal pair kernel could not be built; using the slower Julia pair kernel." reason = message
-                    message
+                    sprint(showerror, exception)
                 end
             end
             if shader isa String
@@ -116,6 +117,10 @@ function _metal_pair_shader_for(k, rule, tile; build=_build_metal_pair_shader, c
             end
         end
         mode === :msl && error("$BEAT_METAL_PAIR_KERNEL_ENV=msl, but $reason.")
+        if mode === :auto && !(reason in warned)
+            push!(warned, reason)
+            @warn "Using the slower Julia pair kernel: $reason."
+        end
         _metal_pair_kernel_status[] = (kernel="julia", reason=reason)
         return nothing
     end
@@ -148,7 +153,9 @@ function _launch_metal_pair_shader!(pipeline, threads, groups, buffers::Tuple, p
             end
             rethrow()
         end
-        Metal.record_operation!(queue, buffers...)
+        # Metal.jl's profiler reads the name and sizes.
+        operation = (kind=:kernel, name="fused_pair_blocks", threadgroups=MTL.MTLSize(groups), threads=MTL.MTLSize(threads))
+        Metal.record_operation!(queue, buffers...; op=operation)
         Metal.maybe_autoflush!(queue)
     end
     return nothing

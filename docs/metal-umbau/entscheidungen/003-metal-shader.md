@@ -45,7 +45,7 @@ Commit `6a910c5`, 22.12.2026, `mac-pruefung-003.sh`, je 3 Läufe abwechselnd, Sh
 ## Entscheidung
 
 - Standard ist der Shader. Der Julia-Kernel bleibt unverändert und springt ein, wenn der Shader sich nicht übersetzen lässt,
-  Metal.jl eine benötigte Funktion nicht mehr hat oder die Gruppengröße nicht passt. Eine Warnung je Prozess, der Grund
+  Metal.jl eine benötigte Funktion nicht mehr hat oder die Gruppengröße nicht passt. Eine Warnung je Grund und Prozess, der Grund
   steht in den Diagnosewerten (`metal_pair_kernel`, `metal_pair_kernel_reason`).
 - Schalter `BLAB_METAL_PAIR_KERNEL`: `auto` (Standard), `julia` (Shader aus), `msl` (Fehler statt Rückfall, für Messungen).
 - Der Rückfall greift beim Übersetzen, nicht mitten in einer Rechnung: Bricht die GPU einen laufenden Auftrag ab, endet die

@@ -841,7 +841,7 @@ Normal application use does not require these environment variables.
 | `BLAB_METAL_REGULAR_KERNEL_MODE` | `pair_gather` | Use `pair_atomic` for the fused atomic kernel, `pair_owned` for the deterministic colored kernels, or `entry_owned` as the correctness reference. |
 | `BLAB_METAL_SINGULAR_MODE` | `native` | Use `host` to compute the Duffy singular corrections on the CPU and add them to the device operators, separating kernel defects from rule defects. |
 | `BLAB_METAL_KERNEL_GROUPSIZE` | `256` | Threads per threadgroup for the one-dimensional assembly kernels. |
-| `BLAB_METAL_PAIR_KERNEL` | `auto` | Regular pair kernel of the fused exterior assembly: `auto` runs the Metal source kernel and falls back to the Julia kernel with one warning, `msl` fails instead of falling back, `julia` never compiles the Metal kernel. Diagnostics report `metal_pair_kernel` and, on the compiled path, `metal_pair_kernel_reason`. |
+| `BLAB_METAL_PAIR_KERNEL` | `auto` | Regular pair kernel of the fused exterior assembly: `auto` runs the Metal source kernel and falls back to the Julia kernel, warning once per reason, `msl` fails instead of falling back, `julia` never compiles the Metal kernel. Diagnostics report `metal_pair_kernel` and, on the compiled path, `metal_pair_kernel_reason`. |
 | `BLAB_METAL_ATOMIC_TILE` | `16x16` | Threadgroup shape (test, trial) of the two-dimensional pair kernels. |
 | `BLAB_METAL_GATHER_BUDGET_MB` | `512` | Device memory for the pair-block buffer; sets the trial chunk size of `pair_gather`. `BLAB_METAL_GATHER_CHUNK` overrides the chunk size directly. |
 | `BLAB_METAL_GATHER_TIMING` | `0` | Set to `1` to synchronize after each `pair_gather` stage and report `metal_native_gather_*` timings (slower). |
