@@ -9,6 +9,7 @@ import numpy as np
 
 from .geometry import HALF_WIDTH, LOWER, NAMES, UPPER, Shape, mouth_size, radius
 from .search import diversity
+from .surrogate import forecasts
 
 LABELS = {
     "depth": "Tiefe (mm)",
@@ -185,6 +186,35 @@ def _winner(plt, path, record, stored) -> None:
     plt.close(figure)
 
 
+def _forecast(plt, path, rows) -> None:
+    figure, axis = plt.subplots(figsize=(8, 4))
+    x = [row["trained_on"] + 1 for row in rows]
+    predicted, doubt = [row["predicted"] for row in rows], [2 * row["sd"] for row in rows]
+    style = {"fmt": "o", "ms": 5, "color": BLUE, "ecolor": BLUE, "elinewidth": 1.5}
+    axis.errorbar(x, predicted, doubt, alpha=0.6, label="vorhergesagt, ± 2 Standardabweichungen", **style)
+    axis.scatter(x, [row["actual"] for row in rows], s=24, color=ORANGE, zorder=3, label="gerechnet")
+    axis.set(title="Vorhersage vor der Rechnung und Ergebnis", xlabel="gerechnete Formen", ylabel="Punkte")
+    axis.legend(loc="lower right")
+    figure.tight_layout()
+    figure.savefig(path)
+    plt.close(figure)
+
+
+def _forecast_text(rows) -> list[str]:
+    errors = np.array([row["error"] for row in rows])
+    inside = np.abs(errors) <= 2 * np.array([row["sd"] for row in rows])
+    half = (len(rows) + 1) // 2
+    lines = [f"- Mittlerer Fehler der Vorhersage: {np.abs(errors[:half]).mean():.2f} Punkte in der ersten Hälfte"]
+    lines[0] += f", {np.abs(errors[half:]).mean():.2f} in der zweiten." if len(rows) > 1 else "."
+    lines.append(f"- {inside.sum()} von {len(rows)} Ergebnissen lagen im Bereich von ± 2 Standardabweichungen.")
+    if inside.mean() < 0.8:
+        lines.append("- Das Modell war sich zu sicher. Zu erwarten wären etwa 95 %.")
+    parts = {name: np.mean([abs(row["part_errors"][name]) for row in rows]) for name in PARTS}
+    worst = max(parts, key=parts.get)
+    lines.append(f"- Am schwersten vorherzusagen: {PARTS[worst]} (im Mittel {parts[worst]:.2f} Punkte daneben).")
+    return lines
+
+
 def _hints(ranked, totals, generations, model) -> list[str]:
     """Plain observations with their basis. They are hints for the next run, not proofs."""
     hints = []
@@ -246,7 +276,7 @@ def write(folder, setup: dict, records: list[dict]) -> str:
     best = ranked[0]
     width, height = mouth_size(Shape(**best["shape"]))
     hours = sum(r["timings"]["total_s"] for r in records) / 3600
-    kind = "Evolution" if run["command"] == "ga" else "Zufall"
+    kind = {"ga": "Evolution", "model": "Lernender Formenfinder"}.get(run["command"], "Zufall")
     lines = [f"# Bericht: {folder.name}", ""]
     lines += [f"**Beste Note: {totals.max():.1f}** aus {len(records)} Formen ({kind}, Startwert {run['seed']})."]
     lines += [f"Mund {width:.0f} × {height:.0f} mm. Reine Rechenzeit {hours:.1f} h, {setup['backend']}.", ""]
@@ -263,8 +293,8 @@ def write(folder, setup: dict, records: list[dict]) -> str:
             "Der Einfluss sagt, um wie viele Punkte ein einfaches Hilfsmodell schlechter schätzt, wenn man dieses Maß "
             f"durcheinanderwürfelt. Es erklärt {max(model[1], 0):.0%} der Unterschiede bei Formen, die es nicht kannte."
         )
-        if run["command"] == "ga":
-            lines.append("Die Evolution rechnet vor allem gute Formen, das Bild gilt also nur für deren Umgebung.")
+        if run["command"] != "random":
+            lines.append("Die Suche rechnet vor allem gute Formen, das Bild gilt also nur für deren Umgebung.")
     else:
         lines.append("Für den Einfluss der Maße braucht es mindestens 60 Formen.")
     success = offspring_success(generations, {r["key"]: r["score"]["total"] for r in records})
@@ -272,6 +302,11 @@ def write(folder, setup: dict, records: list[dict]) -> str:
         lines += ["", "## Kreuzen und Mutieren", "", "| Entstehung | gerechnete Kinder | besser als beide Eltern |"]
         lines.append("|---|---:|---:|")
         lines += [f"| {origin} | {n} | {good} ({good / n:.0%}) |" for origin, (n, good) in sorted(success.items())]
+    predictions = forecasts(folder, records)
+    if predictions:
+        _forecast(plt, output / "vorhersage.png", predictions)
+        lines += ["", "## Vorhersage gegen Rechnung", "", "![Vorhersage](vorhersage.png)", ""]
+        lines += _forecast_text(predictions)
     lines += ["", "## Hinweise für den nächsten Lauf", ""]
     lines += [f"- {hint}" for hint in _hints(ranked, totals, generations, model)]
     lines += ["", "## Verlässlichkeit", ""]

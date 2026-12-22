@@ -1,4 +1,4 @@
-"""Command line: python -m waveguide_opt {pretest,ga,random,check,compare,score-msh,rescore,report,bericht,versuchsbuch}."""
+"""Command line: python -m waveguide_opt {pretest,ga,random,model,check,compare,score-msh,rescore,report,bericht,versuchsbuch}."""
 
 from __future__ import annotations
 
@@ -106,7 +106,8 @@ def logbook(folder):
 
 def run_search(args, study: Study) -> None:
     run = {"command": args.command, "seed": args.seed}
-    study.claim(run | ({"population": args.population} if args.command == "ga" else {}))
+    option = {"ga": "population", "model": "initial"}.get(args.command)
+    study.claim(run | ({option: getattr(args, option)} if option else {}))
     best = [-np.inf]
 
     def report(current):
@@ -120,6 +121,10 @@ def run_search(args, study: Study) -> None:
 
     if args.command == "ga":
         run_genetic(study, args.budget, args.seed, args.population, report)
+    elif args.command == "model":
+        from .surrogate import run_model
+
+        run_model(study, args.budget, args.seed, args.initial, report)
     else:
         run_random(study, args.budget, args.seed, report)
 
@@ -208,7 +213,7 @@ def compare(args) -> None:
     """Best score after the same number of simulated shapes, per run and as pairs of equal seed."""
     runs = {folder: load(folder) for folder in args.folders}
     setups = [setup for setup, _ in runs.values()]
-    best = {}
+    best, courses = {}, {}
     if any(s != setups[0] for s in setups):
         raise SystemExit("These runs used different setups and cannot be compared.")
     budget = min(len(records) for _, records in runs.values())
@@ -221,12 +226,20 @@ def compare(args) -> None:
         print(f"{Path(folder).name} | " + " | ".join(cells))
         run = json.loads((Path(folder) / "run.json").read_text())
         best[run["command"], run["seed"]] = [max(totals[:m]) for m in marks]
+        courses[run["command"], run["seed"]] = totals
     pairs = [(s, best["ga", s], best["random", s]) for c, s in best if c == "ga" and ("random", s) in best]
     for seed, ga, rnd in pairs:
         cells = [f"{a - b:+.2f}" for a, b in zip(ga, rnd, strict=True)]
         print(f"ga minus random, seed {seed} | " + " | ".join(cells))
     if pairs:
         print(f"ga ahead at {budget} shapes: {sum(ga[-1] > rnd[-1] for _, ga, rnd in pairs)} of {len(pairs)} pairs")
+    for (command, seed), totals in courses.items():
+        goal = courses.get(("ga", seed))
+        if command != "model" or goal is None:
+            continue
+        needed = next((i for i, total in enumerate(totals, 1) if total >= max(goal)), None)
+        text = f"after {needed} shapes" if needed else f"not within {len(totals)} shapes"
+        print(f"model reaches {max(goal):.2f} (best of ga, {len(goal)} shapes) | {text}, seed {seed}")
 
 
 def score_msh(args) -> None:
@@ -289,15 +302,17 @@ def main(argv=None) -> None:
     sub.add_argument("--backend", default="metal", choices=("cpu", "metal"))
     sub.add_argument("--budget", type=int, default=600, help="shapes of the run that follows")
     sub.set_defaults(run=pretest)
-    for name in ("ga", "random"):
+    for name, budget in (("ga", 600), ("random", 600), ("model", 60)):
         sub = commands.add_parser(name, parents=[choosing])
         sub.add_argument("folder", type=Path)
-        sub.add_argument("--budget", type=int, default=600, help="simulated shapes")
+        sub.add_argument("--budget", type=int, default=budget, help="simulated shapes")
         sub.add_argument("--seed", type=int, default=1)
         sub.add_argument("--mesh-scale", type=float, default=1.0, help="2 = edges twice as long, tests only")
         sub.add_argument("--pause", type=float, default=10.0, help="seconds before a restart after a failed solve")
         if name == "ga":
             sub.add_argument("--population", type=int, default=30)
+        if name == "model":
+            sub.add_argument("--initial", type=int, default=12, help="random shapes before the model takes over")
         sub.set_defaults(run=search)
     sub = commands.add_parser("check", parents=[solving])
     sub.add_argument("folder", type=Path)
