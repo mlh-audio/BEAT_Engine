@@ -65,6 +65,9 @@ auf dem Mac.
 
 **Nachtrag, 22.12.2026:** Eine Verbesserung wurde so geprüft und hat nicht bestanden, der Finder bleibt unverändert
 ([STREUUNG.md](../../STREUUNG.md)). An 48 Suchen mit runden Hörnern lag er bei 90 bis 94 %.
+Marvin hat am 22.12.2026 entschieden, den Plan trotz der verfehlten Regel mit unverändertem Finder fortzusetzen. Die Regel gilt
+weiter als verfehlt. Schritt 4 liefert neue Vorhersagen an eckigen Hörnern, an denen sich die Treffsicherheit noch einmal
+nachzählen lässt.
 
 ## Die 2,8 dB zwischen feinem und normalem Netz
 
