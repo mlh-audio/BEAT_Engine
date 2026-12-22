@@ -3,7 +3,8 @@
 The model learns the curves, not the score. Curves change smoothly with the dimensions, the score has kinks.
 Principal components compress the curves of all shapes solved so far, one Gaussian process predicts each component
 with its uncertainty, and the official score formula is applied to the predicted curves. The next shape is the one
-with the largest expected improvement over the best score so far.
+with the largest expected improvement over the best score so far. When hardly any improvement is expected, polishing
+the best shape would only chase mesh noise; the search then solves the most promising shape away from it.
 """
 
 from __future__ import annotations
@@ -26,6 +27,8 @@ from .search import Study, random_shapes
 FLOOR_DB = -35.0  # the score ignores everything below -30 dB
 COMPONENTS = 12
 SAME = 0.005  # closer shapes, as a share of each range, teach nothing new
+WORTHWHILE = 0.1  # points; below this expected improvement the search looks elsewhere
+ELSEWHERE = 0.15  # least distance from the best shape when it does
 AVOID = 0.03  # distance kept from shapes the engine cannot solve
 
 
@@ -160,19 +163,29 @@ def propose(units, levels, totals, frequencies_hz, target: Target, rng, avoid=()
     mean, sd = model.latent(pool)
     expected = scores(mean)[0]
     # Sampling is the slow part, so only the best and the least known candidates get there.
-    short = np.unique(np.r_[np.argsort(-expected)[:50], np.argsort(-sd[:, 0])[:20]])
+    away = np.abs(pool - units[int(np.argmax(totals))]).max(axis=1) > ELSEWHERE
+    elsewhere = np.where(away, expected, -np.inf)
+    short = np.unique(np.r_[np.argsort(-expected)[:50], np.argsort(-elsewhere)[:30], np.argsort(-sd[:, 0])[:20]])
     draws = rng.normal(size=(12, 1, mean.shape[1]))
     sampled = scores(mean[short] + draws * sd[short])[0]
     gain = np.maximum(sampled - best, 0).mean(axis=0) + 1e-9 * expected[short]
     chosen = short[int(np.argmax(gain))]
     draws = rng.normal(size=(200, mean.shape[1]))
     total, parts = scores(mean[chosen] + draws * sd[chosen])
+    reason = "verbessern"
+    if np.maximum(total - best, 0).mean() < WORTHWHILE:
+        if away[short].any():
+            reason = "umschauen"
+            optimistic = sampled.mean(axis=0) + 2 * sampled.std(axis=0)
+            chosen = short[int(np.argmax(np.where(away[short], optimistic, -np.inf)))]
+            total, parts = scores(mean[chosen] + draws * sd[chosen])
     curve, curve_sd = model.curves(pool[chosen])
     return {
         "unit": pool[chosen],
         "record": {
             "trained_on": len(units),
             "best_so_far": best,
+            "reason": reason,
             "predicted": {
                 "total": float(total.mean()),
                 "sd": float(total.std()),

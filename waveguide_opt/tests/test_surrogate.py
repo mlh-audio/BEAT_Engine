@@ -12,7 +12,7 @@ from waveguide_opt.engine import ANGLES_DEG
 from waveguide_opt.geometry import LOWER, UPPER, Shape, margin
 from waveguide_opt.scoring import Target, score
 from waveguide_opt.search import SolveError, Study, random_shapes, run_genetic
-from waveguide_opt.surrogate import CurveModel, batch_scores, forecasts, run_model
+from waveguide_opt.surrogate import ELSEWHERE, CurveModel, batch_scores, forecasts, run_model
 
 from .test_waveguide_opt import FREQUENCIES, SETUP, BrokenShape, FakeEngine, linear_beam, quiet
 
@@ -101,6 +101,21 @@ def test_interrupted_learning_run_resumes_to_the_same_result(tmp_path):
     assert resumed.order == whole.order
     assert resumed.new_solves == 18 - 12
     assert [p["key"] for p in proposals(tmp_path / "broken")] == whole.order
+
+
+def test_search_looks_elsewhere_once_no_improvement_is_expected(tmp_path):
+    """The first real run polished one shape for 25 solves although it expected to gain nothing."""
+    study = Study(tmp_path, SETUP, FakeEngine().solve)
+    run_model(study, 40, 2, initial=10, report=quiet)
+    learned = proposals(tmp_path)[10:]
+    assert {p["reason"] for p in learned} == {"verbessern", "umschauen"}
+    scores = {key: record["score"]["total"] for key, record in study.records.items()}
+    for number, proposal in enumerate(learned, 10):
+        best = max(study.order[:number], key=scores.get)
+        away = [proposal["shape"][n] - study.records[best]["shape"][n] for n in proposal["shape"]]
+        distance = np.abs(np.array(away) / (UPPER - LOWER)).max()
+        if proposal["reason"] == "umschauen":
+            assert distance > ELSEWHERE
 
 
 def test_shape_that_cannot_be_solved_is_skipped_and_its_surroundings_avoided(tmp_path):
