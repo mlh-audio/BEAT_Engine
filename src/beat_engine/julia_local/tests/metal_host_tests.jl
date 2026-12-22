@@ -206,6 +206,7 @@ end
 end
 
 include(joinpath(@__DIR__, "metal_coupled_host_tests.jl"))
+include(joinpath(@__DIR__, "metal_pair_shader_tests.jl"))
 
 @testset "combined coupled Metal support probes need no GPU" begin
     @test Engine.metal_coupled_combined_support_reason(nothing, Float64) ==

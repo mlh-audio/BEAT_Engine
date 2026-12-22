@@ -17,8 +17,8 @@ The worker's `ready.engine` and each result's provenance identify the engine usi
 - `repository_dirty`: engine-scoped Git status, including untracked files, or null
   when unavailable. The scope is `julia_local` and its sibling `beat_contract`.
   Changes to application UI files alone do not mark the engine dirty.
-- `source_files_sha256`: content hashes of root Julia entrypoints, Julia `src`
-  files, and root Python/JSON files in `beat_contract`. Numerical fixtures and
+- `source_files_sha256`: content hashes of root Julia entrypoints, Julia and Metal
+  source files in `src`, and root Python/JSON files in `beat_contract`. Numerical fixtures and
   Julia tests are excluded from this content digest; they remain inside the Git
   dirty-status scope.
 - `source_sha256`: SHA-256 of the sorted source-file records. Each record is UTF-8
