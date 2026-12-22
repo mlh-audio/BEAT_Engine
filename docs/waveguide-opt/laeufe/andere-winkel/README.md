@@ -17,7 +17,7 @@ senkrecht erst ab etwa 3 bis 4 kHz. Vermutlich ist das Horn dafür zu kurz.
 - Untergrenze der halben Öffnungswinkel 15 statt 30 Grad, für beide Verfahren gleich. Sonst wäre 60 x 40 von vornherein
   ausgeschlossen: Die engste erlaubte Wand öffnet mit 60 Grad vollem Winkel. Der Suchraum ist damit auch größer als bei
   90 x 90.
-- Cloud, CPU, Netz 3-mal gröber, 13 Frequenzen von 500 bis 8000 Hz, wie Versuch 9 im Versuchsbuch.
+- Cloud, CPU, Netz 3-mal gröber, 13 Frequenzen von 500 bis 8000 Hz, wie Versuch 11 im Versuchsbuch.
 - Je Ziel 5 Startwerte (1 bis 5), je 60 Formen für beide Verfahren, gleiche Startformen. Für 60 x 40 läuft die Evolution mit
   Startwert 1 bis 3 bis 240 Formen weiter.
 

@@ -2,11 +2,12 @@
 
 Kurzfassung des [Plans vom 22.12.2026](https://claude.ai/artifact/EkyV25FgkJFN45XB7MpBWp). Wo beide abweichen, gilt
 diese Datei: Die Genauigkeitsgrenze ist seitdem neu festgelegt, siehe
-[Notiz 000](entscheidungen/000-basis-und-genauigkeit.md).
+[Notiz 001](entscheidungen/001-weitere-genauigkeitsgrenze.md).
 
 ## Abnahme
 
-- **Verlustfrei:** Grenzen aus `CLAUDE.md` (0,005 / 0,01 / 0,05 dB bis -6 / -20 / -40 dB) gegen Engine 0.10.0.
+- **Verlustfrei:** Grenzen aus `CLAUDE.md` (0,05 / 0,1 / 0,5 dB bis -6 / -20 / -40 dB) gegen Engine 0.10.0, für alle
+  Umbauten zusammen.
 - **Schneller:** Median und Spanne aus mindestens 5 warmen Läufen, Original und Umbau abwechselnd, gleiche Netze
   und Frequenzen, GPU sonst frei. Sonst gilt `docs/Benchmarking.md`.
 - **Fertig:** Engine-Tests grün (CPU und Metal), Referenzfälle grün, Messwerte aktualisiert, Notiz geschrieben.
@@ -44,8 +45,8 @@ CPU-Anteile von Stufe 1 und 2 laufen auch in der Cloud, alles mit Metal nur auf 
   also nur am Paar-Kernel sparen.
 - `BLAB_METAL_GATHER_TIMING=1` synchronisiert nach jeder Stufe und macht den Lauf langsamer. Stufenzeiten und
   Gesamtzeiten daher in getrennten Läufen messen.
-- Zwei Läufe derselben Engine sind nicht bitgleich (mehrfädige CPU-Lösung). `docs/Metal Backend.md` nennt für ein
-  3.719-Knoten-Netz bis 0,00088 dB zwischen zwei gleichen Läufen.
+- Zwei Läufe derselben Engine sind auf diesem Mac bitgleich (gemessen in H0, anders als `docs/Metal Backend.md` für
+  ein anderes Netz angibt). Maßstab für reines Umsortieren ist das Umsortier-Rauschen in `MESSWERTE.md`.
 - Neue oder geänderte Kernel-Signaturen müssen in die Liste des vorkompilierten Metal-Bundles.
 - Zwischen 0.10.0 und Upstream `main` (0.14.0) hat sich an den Metal-Quellen nur die Vorkompilierung geändert,
   nicht die Kernel. Ein späteres Anheben auf den Upstream-Stand sollte dort wenig Konflikte bringen.

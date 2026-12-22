@@ -28,6 +28,7 @@ from waveguide_opt.geometry import (
 from waveguide_opt.pretest import MARGIN, REFERENCES, run_pretest
 from waveguide_opt.scoring import Target, beamwidth, level_difference, score
 from waveguide_opt.search import Setup, SolveError, Study, random_shapes, run_genetic, run_random, sixth_octaves
+from waveguide_opt.vergleich import lost_points
 
 TYPICAL = Shape(130, 42, 42, 0.8, 3)
 FREQUENCIES = (1000.0, 2000.0)
@@ -396,6 +397,13 @@ def test_readable_report_has_text_and_pictures(tmp_path):
         "masse.png",
         "sieger.png",
     }
+
+
+def test_lost_points_add_up_to_the_missing_score():
+    rng = np.random.default_rng(1)
+    levels = linear_beam(38) + rng.normal(0, 1.5, (len(FREQUENCIES), len(PLANES), len(ANGLES_DEG)))
+    result = score(10 ** (levels / 20) + 0j, FREQUENCIES, ANGLES_DEG)
+    assert lost_points(result, Target()).sum() == pytest.approx(100 - result["total"])
 
 
 def test_failing_shape_is_retried_then_skipped_without_a_score(tmp_path):
