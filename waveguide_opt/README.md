@@ -11,6 +11,7 @@ Die Engine bleibt unverändert. Konzept: https://claude.ai/artifact/VBU5uPeCZaW9
 | `pretest.py` | Vorabtest vor dem ersten langen Lauf |
 | `journal.py`, `bericht.py` | wer, wann, womit; Versuchsbuch und Bericht mit Bildern |
 | `search.py` | Evolution, Zufallsvergleich, Protokoll, Wiederaufnahme |
+| `surrogate.py` | lernender Formenfinder: sagt die Abstrahlkurven voraus und rechnet nur die aussichtsreichste Form |
 
 ## Auf dem Mac
 
@@ -47,6 +48,25 @@ Befehl mit Fehlercode 1 und der Lauf startet nicht:
 2. **Die Note urteilt sinnvoll:** Solana liegt mindestens 10 Punkte vor jeder von vier absichtlich schlechten Formen
    (fast ohne Waveguide, enges Rohr, enger Trichter, vertikal viel zu eng).
 3. **Die Zeit passt:** 600 Formen dauern nach der gemessenen Zeit je Form höchstens 4,5 Stunden.
+
+### Lernender Formenfinder
+
+Erst nach dem Evolutionslauf starten, mit demselben Stand von Engine, Geometrie und Note. Nur dann sind die Läufe
+vergleichbar, `compare` prüft das.
+
+```sh
+for s in 1 2; do wg model $R/modell_$s --backend metal --seed $s; done                    # 2 Starts, je 60 Formen
+wg compare $R/ga_1 $R/modell_1 $R/modell_2                                                # wie viele Formen für dieselbe Note?
+for s in 1 2; do wg check $R/modell_$s --top 3; wg bericht $R/modell_$s; done
+```
+
+- Die ersten 12 Formen (`--initial`) sind dieselben Zufallsformen, mit denen die Evolution bei gleichem Startwert beginnt.
+- Danach lernt das Programm nach jeder Form neu: Es fasst die Kurven aller gerechneten Formen zu höchstens 12 Grundmustern
+  zusammen (PCA), sagt sie mit einem Gauß-Prozess für neue Maße voraus und wendet die echte Note auf die Vorhersage an.
+  Gerechnet wird die Form mit der größten erwarteten Verbesserung (Expected Improvement).
+- Zwei Starts, weil ein einzelner an einer mittelguten Form hängen bleiben kann.
+- Vorhersage und Unsicherheit stehen auf der Platte, bevor die Form gerechnet wird. Anhalten (`PAUSE`), Abbruch und
+  Fortsetzen gehen wie bei der Evolution. Mehr Formen: denselben Befehl mit größerem `--budget` wiederholen.
 
 ### Später: Vergleich mit dem Zufall
 
