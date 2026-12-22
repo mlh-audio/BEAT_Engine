@@ -55,6 +55,9 @@ rm $R/ga_1/PAUSE
 
 `caffeinate -i` verhindert den Ruhezustand nur bei offenem Deckel. Das Netzteil muss angeschlossen sein.
 
+Zwei Suchen gleichzeitig gehen nur, wenn beide mit `--pair` gestartet sind. Regeln und Messwerte:
+[ZWEI-SUCHEN.md](../docs/waveguide-opt/ZWEI-SUCHEN.md).
+
 ### Wann der Vorabtest bestanden ist
 
 Die Regeln standen fest, bevor eine der Formen gerechnet war (`pretest.py`). Alle drei müssen erfüllt sein, sonst endet der
@@ -196,6 +199,18 @@ wg compare $R/ga_? $R/zufall_?
   Einzelheiten: Versuche 10 bis 14 im [Versuchsbuch](../docs/waveguide-opt/VERSUCHSBUCH.md).
 
 Nicht geprüft: Metal, das feine Netz über alle 25 Frequenzen und die echte Zeit je Form.
+
+## Abschaltbare zweite Suchnote
+
+`--score steady` bei `model`, `ga` und `random` sucht mit einer Note, die auch den Winkel der Diagonale zählt und Sprünge des Winkels
+über die Tonhöhe abzieht (`steady.py`). Ohne die Angabe gilt die bisherige Note, auch für alte Laufordner. Ein Ordner gehört immer zu
+einer Note, Punkte beider Noten sind nicht vergleichbar. Nur für 90 x 90
+bestanden, bei engeren Zielen werden die Hörner zu breit, bis 16 kHz ungeprüft:
+[Ergebnis](../docs/waveguide-opt/suchnote/TEST-ERGEBNIS.md).
+
+- `rescore` und `vergleich.py` rechnen auch bei solchen Ordnern mit der bisherigen Note. Der Hinweis im Bericht, wo die meisten Punkte
+  fehlen, übergeht die Sprünge.
+- Während eines Laufs `steady.py` nicht ändern, auch nicht den Kopftext. Sonst lässt er sich nicht fortsetzen.
 
 ## Grenzen
 

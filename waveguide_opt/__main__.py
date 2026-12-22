@@ -7,6 +7,7 @@ import contextlib
 import hashlib
 import itertools
 import json
+import os
 import sys
 import tempfile
 import time
@@ -17,24 +18,45 @@ import numpy as np
 from .engine import ANGLES_DEG, scored
 from .geometry import NAMES, Mesh, MeshSize, Shape, build_mesh, model_identity, write_msh
 from .journal import session, write_logbook
-from .scoring import Target, level_difference, score, scoring_identity
+from .scoring import Target, level_difference, scoring_identity
 from .search import Setup, SolveError, Study, run_genetic, run_random, sixth_octaves
+from .steady import score, steady, stored_target
+
+PAIR_THREADS = 4  # per run, for Julia and for OpenBLAS; see docs/waveguide-opt/ZWEI-SUCHEN.md
 
 
 @contextlib.contextmanager
-def single_run(backend: str):
-    """Refuse a second Metal run on this machine: parallel Metal workers are far slower."""
+def single_run(backend: str, pair: bool = False):
+    """Refuse a second Metal run on this machine, unless both runs were started with --pair. Never three."""
     if backend != "metal":
+        if pair:
+            raise SystemExit("--pair is only for Metal runs.")
         yield
         return
     import fcntl
 
-    with open(Path(tempfile.gettempdir()) / "waveguide_opt.lock", "w") as handle:
+    def locked(name: str, kind: int):
+        handle = open(Path(tempfile.gettempdir()) / name, "w")
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(handle, kind | fcntl.LOCK_NB)
         except OSError:
-            raise SystemExit("Another waveguide_opt run is using Metal on this machine.") from None
-        yield
+            handle.close()
+            return None
+        return handle
+
+    # A run alone holds this lock exclusively, also in older copies of the code. Paired runs share it.
+    common = locked("waveguide_opt.lock", fcntl.LOCK_SH if pair else fcntl.LOCK_EX)
+    if common is None:
+        raise SystemExit("Another waveguide_opt run is using Metal on this machine.")
+    with common:
+        if not pair:
+            yield
+            return
+        place = locked("waveguide_opt.pair1.lock", fcntl.LOCK_EX) or locked("waveguide_opt.pair2.lock", fcntl.LOCK_EX)
+        if place is None:
+            raise SystemExit("Two waveguide_opt runs are already using Metal on this machine.")
+        with place:
+            yield
 
 
 def engine_identity() -> str:
@@ -75,17 +97,31 @@ def frequencies(args) -> tuple[float, ...]:
 def open_engine(args):
     from .engine import Engine
 
-    return Engine(args.backend, julia=args.julia, threads=args.threads)
+    if not args.pair:
+        return Engine(args.backend, julia=args.julia, threads=args.threads)
+    # `threads` does not bound the CPU solve, and two unbounded ones fight for the cores. The worker copies the
+    # environment here. Not in engine.py: its hash is part of every run folder's setup.
+    name = "OPENBLAS_NUM_THREADS"
+    before = os.environ.get(name)
+    os.environ[name] = str(PAIR_THREADS)
+    try:
+        return Engine(args.backend, julia=args.julia, threads=PAIR_THREADS)
+    finally:
+        if before is None:
+            del os.environ[name]
+        else:
+            os.environ[name] = before
 
 
 def solve_shapes(args, setup_type, work) -> None:
     """Run `work(study, engine)` and start it again with a fresh engine after a failed solve."""
     identity = engine_identity()
-    with single_run(args.backend), logbook(args.folder), session(args.folder, identity, args.julia):
+    with single_run(args.backend, args.pair), logbook(args.folder), session(args.folder, identity, args.julia):
         while True:  # ends: every failure is counted, see Study._fail
             try:
                 # Again on every start: a fresh engine loads the files as they are now.
-                setup = setup_type(frequencies(args), args.mesh_scale, Target(), args.backend, engine_identity())
+                target = steady(Target()) if getattr(args, "score", "standard") == "steady" else Target()
+                setup = setup_type(frequencies(args), args.mesh_scale, target, args.backend, engine_identity())
                 with open_engine(args) as engine:
                     study = Study(args.folder, setup, engine.solve)
                     work(study, engine)
@@ -183,6 +219,8 @@ def write_report(folder, top: int = 5) -> str:
         "Hinten dB",
         "Diagonale Grad",
     ]
+    if "jumps" in ranked[0]["score"]["parts"]:
+        head.insert(head.index("Tiefe"), "Sprünge")
     lines = [f"# {Path(folder).name}: {len(records)} Formen", "", "| " + " | ".join(head) + " |"]
     lines.append("|" + "---:|" * len(head))
     for rank, record in enumerate(ranked[:top], 1):
@@ -274,7 +312,7 @@ def check(args) -> None:
             shape = Shape(**record["shape"])
             fine, pressure = solve_fine(engine, args.folder, setup, record, args.refine)
             coarse = np.load(Path(args.folder) / "pressure" / f"{record['key']}.npz")["pressure"]
-            result = score(scored(pressure), setup["frequencies_hz"], ANGLES_DEG, Target(**setup["target"]))
+            result = score(scored(pressure), setup["frequencies_hz"], ANGLES_DEG, stored_target(setup["target"]))
             difference = level_difference(scored(coarse), scored(pressure))
             rows.append({"rank": rank, "key": record["key"], "score": record["score"]["total"]})
             rows[-1] |= {"fine_score": result["total"], "difference": difference, "fine_nodes": len(fine.points)}
@@ -362,6 +400,7 @@ def rescore(args) -> None:
 
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="waveguide_opt", description=__doc__)
+    parser.set_defaults(pair=False)
     commands = parser.add_subparsers(dest="command", required=True)
 
     solving = argparse.ArgumentParser(add_help=False)
@@ -383,7 +422,10 @@ def main(argv=None) -> None:
         sub.add_argument("--budget", type=int, default=budget, help="simulated shapes")
         sub.add_argument("--seed", type=int, default=1)
         sub.add_argument("--mesh-scale", type=float, default=1.0, help="2 = edges twice as long, tests only")
+        text = "steady: also the diagonal angle and jumps of the angle, see steady.py"
+        sub.add_argument("--score", default="standard", choices=("standard", "steady"), help=text)
         sub.add_argument("--pause", type=float, default=10.0, help="seconds before a restart after a failed solve")
+        sub.add_argument("--pair", action="store_true", help="allow one other --pair search on Metal at the same time")
         if name == "ga":
             sub.add_argument("--population", type=int, default=30)
         if name == "model":
@@ -429,6 +471,8 @@ def main(argv=None) -> None:
     sub.add_argument("folder", type=Path)
     sub.set_defaults(run=lambda a: print(write_logbook(a.folder)))
     args = parser.parse_args(argv)
+    if args.pair and args.threads != "auto":
+        parser.error(f"--pair sets the threads itself ({PAIR_THREADS} per run), leave out --threads")
     args.run(args)
 
 
