@@ -17,3 +17,9 @@ range, per-section timings, peak memory and accuracy against a reference; no
 claim inside run-to-run variance. Bound an overlap or offload's gain from
 measured timings before building it, and take its on/off choice from
 calibration, not a constant measured on one machine.
+
+## Metal speed-up fork (mlh-audio)
+
+This fork speeds up Metal assembly on top of `v0.10.0`, on branch `metal-0.10`.
+Read CLAUDE.md for the accuracy limits, commands and prohibitions, and
+docs/metal-umbau/README.md for phase status before changing anything.
