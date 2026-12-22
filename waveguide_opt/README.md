@@ -204,9 +204,9 @@ Nicht geprüft: Metal, das feine Netz über alle 25 Frequenzen und die echte Zei
 
 `--score steady` bei `model`, `ga` und `random` sucht mit einer Note, die auch den Winkel der Diagonale zählt und Sprünge des Winkels
 über die Tonhöhe abzieht (`steady.py`). Ohne die Angabe gilt die bisherige Note, auch für alte Laufordner. Ein Ordner gehört immer zu
-einer Note, Punkte beider Noten sind nicht vergleichbar. Nur für 90 x 90
-bestanden, bei engeren Zielen werden die Hörner zu breit, bis 16 kHz ungeprüft:
-[Ergebnis](../docs/waveguide-opt/suchnote/TEST-ERGEBNIS.md).
+einer Note, Punkte beider Noten sind nicht vergleichbar. Nicht im Einsatz:
+Bei engeren Zielen werden die Hörner zu breit ([Cloud-Test](../docs/waveguide-opt/suchnote/TEST-ERGEBNIS.md)), bei 90 x 90 fiel sie im
+[Mac-Vergleich](../docs/waveguide-opt/suchnote/MAC-ERGEBNIS.md) knapp durch.
 
 - `rescore` und `vergleich.py` rechnen auch bei solchen Ordnern mit der bisherigen Note. Der Hinweis im Bericht, wo die meisten Punkte
   fehlen, übergeht die Sprünge.

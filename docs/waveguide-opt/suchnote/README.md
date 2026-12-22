@@ -1,7 +1,7 @@
 # Vorschlag für eine bessere Suchnote
 
-> **Stand nach dem Test mit echten Suchen:** B besteht nur für 90 x 90. Bei 90 x 60 und 60 x 40 werden die Hörner zu breit, der Vorschlag
-> unten gilt dort nicht mehr. [TEST-ERGEBNIS.md](TEST-ERGEBNIS.md)
+> **Stand:** Die alte Note bleibt. Im Test mit echten Suchen bestand B nur bei 90 x 90 ([TEST-ERGEBNIS.md](TEST-ERGEBNIS.md)), im
+> Mac-Vergleich bis 16 kHz auch dort knapp nicht ([MAC-ERGEBNIS.md](MAC-ERGEBNIS.md)). Der Vorschlag unten gilt nicht mehr.
 
 22.12.2026, nur in der Cloud an gespeicherten Rechnungen. Regeln und Kandidaten standen vorher fest: [REGELN.md](REGELN.md)
 (Commit 4eeed86). Danach wurde nichts angepasst. Rechenvorschrift: [note.py](note.py). `scoring.py` und die Suche sind unverändert.
