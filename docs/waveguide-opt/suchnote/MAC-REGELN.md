@@ -15,6 +15,8 @@ nur noch die Untergrenze in Regel 5, die aus dem Trainingsplan stammt, und Klars
 - Geprüft am 22.12. in der Cloud: Die ersten vier sind seit 21119bd dateigleich. `surrogate.py` hat nur den Schalter für die neue Note
   bekommen: Alle 144 Vorschläge von `start16`, mit beiden Ständen nachgerechnet, sind bitgleich (`nach16.py`). Die geplante Korrektur
   der Treffsicherheit entfällt, sie hat ihre Prüfung nicht bestanden. Deshalb ersetzt dieser Punkt die frühere Fassung mit 6 Suchen.
+- Gleiche Umgebung wie bei `start16` laut `sessions.jsonl`: derselbe Mac (M1 Max), Python 3.13.3, numpy 2.5.5, scipy 1.18.1, Julia 1.12.7,
+  keine Engine-Schalter. Weicht etwas ab, laufen alle 6 Suchen neu.
 - Die 12 Startformen jedes Paars müssen gleiche Druckwerte haben (höchstens 0,001 dB Unterschied bis -20 dB). Sonst wird nicht
   ausgewertet, sondern erst die Ursache gesucht.
 - Ablauf: `model ORDNER --backend metal --seed S --score steady` für S = 1 bis 3, danach je `check ORDNER --top 1`.
