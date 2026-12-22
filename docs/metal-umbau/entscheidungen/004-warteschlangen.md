@@ -1,12 +1,13 @@
 # 004: Abbruch nach 415 Hörnern in einem Prozess
 
 22.12.2026, Untersuchung in der Cloud, Probe auf dem M1 Max, PR 19. Ursache bestätigt. Noch nichts umgebaut,
-Entscheidung offen.
+Entscheidung offen. Die Probe rechnet nur mit kleinen Feldern, in der echten Engine ist noch keine Abhilfe erprobt.
 
 ## Frage
 
 Die Sammlung (`7f421ec`) brach nach 415 Hörnern im selben Prozess mit einem `UndefRefError` in `MTLCommandQueue` ab. Der
-Finder startete die Engine neu und rechnete die Form nach. Woran liegt es, und was ist die kleinste Abhilfe?
+Finder startete die Engine neu und rechnete die Form nach (375 Formen der Sammlung und 40 Prüfhörner, laut
+`sammlung_1.log` und `evaluations.jsonl`). Woran liegt es, und was ist die kleinste Abhilfe?
 
 ## Ursache
 
@@ -36,6 +37,9 @@ M1 Max, `ee8bce6`, `warteschlangen-probe.jl`, je Variante ein Lauf in einem eige
 | `geleert`: ebenso, Eintrag danach gelöscht | 1500 Runden ohne Fehler | 0 |
 | `dauerhaft`: eine Task für alle Runden | 1500 Runden ohne Fehler | 1 |
 
+Die Grenze passt zum Abbruch in der Sammlung: 415 Hörner und die Haupt-Task, die Netzdaten und Feld rechnet, ergeben 416
+Warteschlangen.
+
 Bei `neu` meldete macOS vor dem Abbruch siebenmal „Context leak detected“, bei den anderen nicht. Die Probe rechnet nur
 mit kleinen Feldern. Dass eine Abhilfe in der echten Engine über mehr als 416 Hörner hält, ist noch nicht gezeigt.
 
@@ -52,9 +56,9 @@ neu, danach liefen 314 am Stück.
 
 | | Abhilfe | Bewertung |
 |---|---|---|
-| A | Nichts ändern | Der Finder startet die Engine nach einem Fehler schon selbst neu. Kosten im Lauf: rund 20 s, kein Verlust |
+| A | Nichts ändern | Der Finder startet die Engine nach einem Fehler schon selbst neu. Kosten: rund 20 s (28 s zwischen zwei fertigen Formen statt sonst 9 s), kein Verlust |
 | B | Finder startet die Engine nach 300 Formen vorsorglich neu | Kostet ebenfalls einen Neustart, spart also nichts. Hilft Boundary Lab nicht |
-| C | Engine: eine dauerhafte Task für alle Hörner statt einer neuen je Horn | In der Probe wirksam, ohne Interna von Metal.jl. Rechnung und Reihenfolge bleiben gleich |
+| C | Engine: eine dauerhafte Task für alle Hörner statt einer neuen je Horn | In der Probe wirksam, ohne Interna von Metal.jl. Rechnung und Reihenfolge sollten gleich bleiben, das ist noch zu prüfen. Muss alle drei Aufrufe abdecken: `BeatEngineCompiledDriver.jl` (zwei, Außenraum und gekoppelt) und `BeatEngineDriver.jl` |
 | D | Engine: Eintrag in Metal.jl nach jedem Horn löschen | Kleiner und in der Probe wirksam, greift aber in Interna von Metal.jl ein |
 | E | Fehler an Metal.jl melden | Richtige Stelle, hilft erst mit einer neuen Version. Nur mit Marvins Freigabe |
 
