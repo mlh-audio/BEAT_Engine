@@ -1,4 +1,4 @@
-"""Command line: python -m waveguide_opt {pretest,ga,random,model,check,compare,score-msh,rescore,report,bericht,versuchsbuch}."""
+"""Command line: python -m waveguide_opt {pretest,ga,random,model,check,compare,score-msh,rescore,zweitnote,report,bericht,versuchsbuch}."""
 
 from __future__ import annotations
 
@@ -186,6 +186,12 @@ def readable_report(folder) -> str:
     return write(folder, *load(folder))
 
 
+def second_score(folder) -> str:
+    from .evenness import write
+
+    return write(folder, *load(folder), ANGLES_DEG)
+
+
 def check(args) -> None:
     """Solve the best shapes again on a finer mesh and report how much they change."""
     setup, records = load(args.folder)
@@ -332,6 +338,9 @@ def main(argv=None) -> None:
     sub.add_argument("folder", type=Path)
     sub.add_argument("output", type=Path)
     sub.set_defaults(run=rescore)
+    sub = commands.add_parser("zweitnote", help="second score of all stored shapes, without solving again")
+    sub.add_argument("folder", type=Path)
+    sub.set_defaults(run=lambda a: print(second_score(a.folder)))
     sub = commands.add_parser("report")
     sub.add_argument("folder", type=Path)
     sub.set_defaults(run=lambda a: print(write_report(a.folder)))

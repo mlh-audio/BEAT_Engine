@@ -8,6 +8,7 @@ Die Engine bleibt unverändert. Konzept: https://claude.ai/artifact/VBU5uPeCZaW9
 | `geometry.py` | Form aus 5 Maßen, Baubarkeit, Viertelnetz (ohne Gmsh, etwa 0,1 s) |
 | `engine.py` | ein warmer BEAT-Worker, Netz im Speicher, Druck horizontal, vertikal und diagonal |
 | `scoring.py` | Abdeckung 50, Welligkeit 31, Schulter 19 Punkte; Nebenkeulen bis 90° ziehen bis zu 20 ab |
+| `evenness.py` | zweite Note in dB, ohne Gewichte: Unruhe und Drift. Steht daneben, die Suche benutzt sie nicht |
 | `pretest.py` | Vorabtest vor dem ersten langen Lauf |
 | `journal.py`, `bericht.py` | wer, wann, womit; Versuchsbuch und Bericht mit Bildern |
 | `search.py` | Evolution, Zufallsvergleich, Protokoll, Wiederaufnahme |
@@ -118,6 +119,9 @@ wg compare $R/ga_? $R/zufall_?
   stoppt der Lauf, weil dann die Engine kaputt ist und nicht die Form.
 - `rescore ALT NEU` bewertet gespeicherte Druckwerte mit geänderten Gewichten neu, ohne zu rechnen. Der Verlauf der Suche
   bleibt dabei der alte, deshalb lässt sich der neue Ordner nicht als Lauf fortsetzen.
+- `zweitnote ORDNER` bewertet alle gespeicherten Formen zusätzlich nach der zweiten Note und stellt beide Rangfolgen
+  nebeneinander (`zweitnote.md`, `zweitnote.jsonl`). Es ändert keine Datei des Laufs. Weniger dB ist besser. Unterschiede
+  unter etwa 0,1 dB liegen im Bereich des Netzrauschens und zählen nicht.
 - Was jeder Lauf festhält und warum: [../docs/waveguide-opt/DOKUMENTATION.md](../docs/waveguide-opt/DOKUMENTATION.md). Alle
   Läufe stehen in `$R/versuchsbuch.md`.
 
