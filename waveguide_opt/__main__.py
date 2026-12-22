@@ -1,0 +1,332 @@
+"""Command line: python -m waveguide_opt {pretest,ga,random,check,compare,score-msh,rescore,report,bericht,versuchsbuch}."""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import json
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import numpy as np
+
+from .engine import ANGLES_DEG
+from .geometry import NAMES, Mesh, MeshSize, Shape, build_mesh, model_identity, write_msh
+from .journal import session, write_logbook
+from .scoring import Target, level_difference, score, scoring_identity
+from .search import Setup, SolveError, Study, run_genetic, run_random, sixth_octaves
+
+
+@contextlib.contextmanager
+def single_run(backend: str):
+    """Refuse a second Metal run on this machine: parallel Metal workers are far slower."""
+    if backend != "metal":
+        yield
+        return
+    import fcntl
+
+    with open(Path(tempfile.gettempdir()) / "waveguide_opt.lock", "w") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise SystemExit("Another waveguide_opt run is using Metal on this machine.") from None
+        yield
+
+
+def engine_identity() -> str:
+    """Version plus a hash of Julia sources and package manifests (such as the Metal.jl version)."""
+    import beat_engine
+
+    root = Path(beat_engine.engine_paths("cpu").root)
+    digest = hashlib.sha256()
+    for folder in ("julia_local", "julia_metal", "julia_engine"):
+        for path in sorted((root / folder).rglob("*")):
+            name = path.relative_to(root)
+            if path.suffix in (".jl", ".toml") and not {"tests", "scripts", "results"} & set(name.parts):
+                digest.update(name.as_posix().encode() + path.read_bytes())
+    return f"{beat_engine.__version__}+{digest.hexdigest()[:12]}"
+
+
+def read_msh(path) -> Mesh:
+    """Triangles of a Gmsh 2.2 ASCII file with the groups 1 = enclosure and 2 = source."""
+    lines = Path(path).read_text().splitlines()
+    start = lines.index("$Nodes")
+    count = int(lines[start + 1])
+    rows = [line.split() for line in lines[start + 2 : start + 2 + count]]
+    index = {int(r[0]): i for i, r in enumerate(rows)}
+    start = lines.index("$Elements")
+    triangles, tags = [], []
+    for line in lines[start + 2 : start + 2 + int(lines[start + 1])]:
+        values = [int(v) for v in line.split()]
+        if values[1] == 2:
+            triangles.append([index[v] for v in values[3 + values[2] :]])
+            tags.append(values[3])
+    return Mesh(np.array([[float(v) for v in r[1:4]] for r in rows]), np.array(triangles), np.array(tags))
+
+
+def frequencies(args) -> tuple[float, ...]:
+    return tuple(args.frequencies or sixth_octaves().tolist())
+
+
+def open_engine(args):
+    from .engine import Engine
+
+    return Engine(args.backend, julia=args.julia, threads=args.threads)
+
+
+def search(args) -> None:
+    identity = engine_identity()
+    with single_run(args.backend), logbook(args.folder), session(args.folder, identity, args.julia):
+        while True:  # ends: every failure is counted, see Study._fail
+            try:
+                # Again on every start: a fresh engine loads the files as they are now.
+                setup = Setup(frequencies(args), args.mesh_scale, Target(), args.backend, engine_identity())
+                with open_engine(args) as engine:
+                    study = Study(args.folder, setup, engine.solve)
+                    run_search(args, study)
+                break
+            except SolveError as error:
+                print(f"Solve failed, trying again with a fresh engine: {error}", flush=True)
+                time.sleep(args.pause)
+        skipped = len(study.skipped())
+        print(f"{study.new_solves} new solves since the last engine start, {skipped} shapes skipped")
+        write_report(study.folder)
+
+
+@contextlib.contextmanager
+def logbook(folder):
+    """Refresh the table of all runs next to the run folder, however the run ends."""
+    try:
+        yield
+    finally:
+        write_logbook(Path(folder).resolve().parent)
+
+
+def run_search(args, study: Study) -> None:
+    run = {"command": args.command, "seed": args.seed}
+    study.claim(run | ({"population": args.population} if args.command == "ga" else {}))
+    best = [-np.inf]
+
+    def report(current):
+        record = current.records[current.order[-1]]
+        best[0] = max(best[0], record["score"]["total"])
+        print(
+            f"{len(current.order):4d}/{args.budget}  {record['score']['total']:6.2f}  best {best[0]:6.2f}"
+            f"  {record['timings']['total_s']:6.1f} s",
+            flush=True,
+        )
+
+    if args.command == "ga":
+        run_genetic(study, args.budget, args.seed, args.population, report)
+    else:
+        run_random(study, args.budget, args.seed, report)
+
+
+def load(folder) -> tuple[dict, list[dict]]:
+    """Setup and records. The log order is the order of the search: one folder holds one run."""
+    folder = Path(folder)
+    records = [json.loads(line) for line in (folder / "evaluations.jsonl").read_text().splitlines()]
+    return json.loads((folder / "setup.json").read_text()), records
+
+
+def write_report(folder, top: int = 5) -> str:
+    _, records = load(folder)
+    ranked = sorted(records, key=lambda r: -r["score"]["total"])
+    head = [
+        "Rang",
+        "Note",
+        "Abdeckung",
+        "Welligkeit",
+        "Schulter",
+        "Keulen",
+        "Tiefe",
+        "H",
+        "V",
+        "Aufweitung",
+        "Eckigkeit",
+        "Hinten dB",
+        "Diagonale Grad",
+    ]
+    lines = [f"# {Path(folder).name}: {len(records)} Formen", "", "| " + " | ".join(head) + " |"]
+    lines.append("|" + "---:|" * len(head))
+    for rank, record in enumerate(ranked[:top], 1):
+        values = [record["score"]["total"], *record["score"]["parts"].values(), *record["shape"].values()]
+        details = record["score"]["per_frequency"]
+        diagonal = [d["beamwidth_deg"][2] for d in details]
+        extra = [f"{max(d['rear_db'] for d in details):.1f}", f"{min(diagonal):.0f} bis {max(diagonal):.0f}"]
+        lines.append(f"| {rank} | " + " | ".join([f"{v:.2f}" for v in values] + extra) + " |")
+    lines += ["", "Keulen ist ein Abzug bis 20 Punkte. Nicht benotet: Hinten (lautester Punkt hinter 90 Grad gegen die"]
+    lines += ["Achse, alle Ebenen und Frequenzen) und Diagonale (kleinste bis größte Breite bei -6 dB)."]
+    mesh = np.median([r["timings"]["mesh_s"] for r in records])
+    first = np.median([r["timings"]["first_frequency_s"] for r in records])
+    total = np.median([r["timings"]["total_s"] for r in records])
+    lines += ["", f"Median je Form: {total:.1f} s gesamt, {first:.2f} s bis zur ersten Frequenz, {mesh:.2f} s Netz."]
+    sections = sorted({k for r in records for k in r["timings"]["engine"]})
+    lines.append(
+        "Engine-Stufen (Median, überlappen sich): "
+        + ", ".join(f"{k} {np.median([r['timings']['engine'].get(k, 0) for r in records]):.2f}" for k in sections)
+    )
+    text = "\n".join(lines) + "\n"
+    (Path(folder) / "report.md").write_text(text, encoding="utf-8")
+    return text
+
+
+def readable_report(folder) -> str:
+    from .bericht import write
+
+    return write(folder, *load(folder))
+
+
+def check(args) -> None:
+    """Solve the best shapes again on a finer mesh and report how much they change."""
+    setup, records = load(args.folder)
+    ranked = sorted(records, key=lambda r: -r["score"]["total"])[: args.top]
+    if engine_identity() != setup["engine_id"]:
+        raise SystemExit("The engine changed since this run; check with the engine that produced it.")
+    if model_identity() != setup["model"]:
+        raise SystemExit("Geometry or engine request changed since this run; check with the code that produced it.")
+    args.backend = setup["backend"]
+    rows = []
+    with single_run(args.backend), open_engine(args) as engine:
+        for rank, record in enumerate(ranked, 1):
+            shape = Shape(**record["shape"])
+            fine = build_mesh(shape, MeshSize().scaled(setup["mesh_scale"] / args.refine))
+            pressure, _ = engine.solve(fine, setup["frequencies_hz"])
+            coarse = np.load(Path(args.folder) / "pressure" / f"{record['key']}.npz")["pressure"]
+            result = score(pressure, setup["frequencies_hz"], ANGLES_DEG, Target(**setup["target"]))
+            difference = level_difference(coarse, pressure)
+            rows.append({"rank": rank, "key": record["key"], "score": record["score"]["total"]})
+            rows[-1] |= {"fine_score": result["total"], "difference": difference, "fine_nodes": len(fine.points)}
+            print(json.dumps(rows[-1]), flush=True)
+            write_msh(Path(args.folder) / f"best_{rank}.msh", build_mesh(shape, MeshSize().scaled(setup["mesh_scale"])))
+    (Path(args.folder) / "check.json").write_text(json.dumps(rows, indent=1))
+
+
+def compare(args) -> None:
+    """Best score after the same number of simulated shapes, per run and as pairs of equal seed."""
+    runs = {folder: load(folder) for folder in args.folders}
+    setups = [setup for setup, _ in runs.values()]
+    best = {}
+    if any(s != setups[0] for s in setups):
+        raise SystemExit("These runs used different setups and cannot be compared.")
+    budget = min(len(records) for _, records in runs.values())
+    marks = sorted({max(1, budget * k // 4) for k in (1, 2, 3, 4)})
+    print("run | " + " | ".join(f"best of {m}" for m in marks) + " | " + " | ".join(NAMES))
+    for folder, (_, records) in runs.items():
+        totals = [r["score"]["total"] for r in records]
+        winner = records[int(np.argmax(totals[:budget]))]["shape"].values()
+        cells = [f"{max(totals[:m]):.2f}" for m in marks] + [f"{v:.2f}" for v in winner]
+        print(f"{Path(folder).name} | " + " | ".join(cells))
+        run = json.loads((Path(folder) / "run.json").read_text())
+        best[run["command"], run["seed"]] = [max(totals[:m]) for m in marks]
+    pairs = [(s, best["ga", s], best["random", s]) for c, s in best if c == "ga" and ("random", s) in best]
+    for seed, ga, rnd in pairs:
+        cells = [f"{a - b:+.2f}" for a, b in zip(ga, rnd, strict=True)]
+        print(f"ga minus random, seed {seed} | " + " | ".join(cells))
+    if pairs:
+        print(f"ga ahead at {budget} shapes: {sum(ga[-1] > rnd[-1] for _, ga, rnd in pairs)} of {len(pairs)} pairs")
+
+
+def score_msh(args) -> None:
+    """Score a foreign quarter mesh, for example the Solana reference."""
+    wanted = frequencies(args)
+    with single_run(args.backend), open_engine(args) as engine:
+        pressure, timings = engine.solve(read_msh(args.mesh), wanted)
+    result = score(pressure, wanted, ANGLES_DEG)
+    print(json.dumps({"mesh": str(args.mesh), **result, "timings": timings}, indent=1))
+
+
+def pretest(args) -> None:
+    """Gate before the first long run. Exit code 0 = passed, 1 = do not start the run."""
+    from .pretest import run_pretest
+
+    identity = engine_identity()
+    with single_run(args.backend), logbook(args.folder), session(args.folder, identity, args.julia):
+        with open_engine(args) as engine:
+            result = run_pretest(engine.solve, read_msh(args.solana), args.budget, args.folder)
+        result |= {"backend": args.backend, "engine": identity, "model": model_identity()}
+        (args.folder / "pretest.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+    if not result["passed"]:
+        raise SystemExit(1)
+
+
+def rescore(args) -> None:
+    """Apply the current scoring to stored pressures without solving again."""
+    source, target = Path(args.folder), Path(args.output)
+    setup, records = load(source)
+    target.mkdir(parents=True)
+    (target / "pressure").symlink_to((source / "pressure").resolve())
+    setup["target"] = json.loads(json.dumps(Target().__dict__))
+    setup["scoring"] = scoring_identity()
+    (target / "setup.json").write_text(json.dumps(setup, indent=1))
+    # The mark keeps a search from continuing here: its shapes were chosen by the old scores.
+    run = json.loads((source / "run.json").read_text())
+    (target / "run.json").write_text(json.dumps({**run, "rescored": True}))
+    with (target / "evaluations.jsonl").open("w", encoding="utf-8") as handle:
+        for record in records:
+            pressure = np.load(source / "pressure" / f"{record['key']}.npz")["pressure"]
+            record["score"] = score(pressure, setup["frequencies_hz"], ANGLES_DEG)
+            handle.write(json.dumps(record) + "\n")
+    print(write_report(target))
+
+
+def main(argv=None) -> None:
+    parser = argparse.ArgumentParser(prog="waveguide_opt", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    solving = argparse.ArgumentParser(add_help=False)
+    solving.add_argument("--julia", default="julia")
+    solving.add_argument("--threads", default="auto")
+    choosing = argparse.ArgumentParser(add_help=False, parents=[solving])
+    choosing.add_argument("--backend", default="cpu", choices=("cpu", "metal"))
+    choosing.add_argument("--frequencies", type=float, nargs="+", help="Hz; default 25 from 500 to 8000")
+
+    sub = commands.add_parser("pretest", parents=[solving], help="gate before the first long run")
+    sub.add_argument("folder", type=Path)
+    sub.add_argument("--solana", type=Path, required=True, help="quarter mesh of the Solana reference")
+    sub.add_argument("--backend", default="metal", choices=("cpu", "metal"))
+    sub.add_argument("--budget", type=int, default=600, help="shapes of the run that follows")
+    sub.set_defaults(run=pretest)
+    for name in ("ga", "random"):
+        sub = commands.add_parser(name, parents=[choosing])
+        sub.add_argument("folder", type=Path)
+        sub.add_argument("--budget", type=int, default=600, help="simulated shapes")
+        sub.add_argument("--seed", type=int, default=1)
+        sub.add_argument("--mesh-scale", type=float, default=1.0, help="2 = edges twice as long, tests only")
+        sub.add_argument("--pause", type=float, default=10.0, help="seconds before a restart after a failed solve")
+        if name == "ga":
+            sub.add_argument("--population", type=int, default=30)
+        sub.set_defaults(run=search)
+    sub = commands.add_parser("check", parents=[solving])
+    sub.add_argument("folder", type=Path)
+    sub.add_argument("--top", type=int, default=5)
+    sub.add_argument("--refine", type=float, default=1.5)
+    sub.set_defaults(run=check)
+    sub = commands.add_parser("compare")
+    sub.add_argument("folders", type=Path, nargs="+")
+    sub.set_defaults(run=compare)
+    sub = commands.add_parser("score-msh", parents=[choosing])
+    sub.add_argument("mesh", type=Path)
+    sub.set_defaults(run=score_msh)
+    sub = commands.add_parser("rescore")
+    sub.add_argument("folder", type=Path)
+    sub.add_argument("output", type=Path)
+    sub.set_defaults(run=rescore)
+    sub = commands.add_parser("report")
+    sub.add_argument("folder", type=Path)
+    sub.set_defaults(run=lambda a: print(write_report(a.folder)))
+    sub = commands.add_parser("bericht", help="readable report with pictures, needs matplotlib")
+    sub.add_argument("folder", type=Path)
+    sub.set_defaults(run=lambda a: print(readable_report(a.folder)))
+    sub = commands.add_parser("versuchsbuch", help="table of all runs below a folder")
+    sub.add_argument("folder", type=Path)
+    sub.set_defaults(run=lambda a: print(write_logbook(a.folder)))
+    args = parser.parse_args(argv)
+    args.run(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
