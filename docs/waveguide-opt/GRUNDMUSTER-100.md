@@ -24,6 +24,21 @@ Lernhörnern in 5 Teilen: vier lernen, der fünfte wird vorhergesagt. Die Regel 
 
 100 Muster sind in allen 5 Teilen besser als 24. Mehr als 100 wurden nicht probiert.
 
+## Ergebnis
+
+| Prüfhörner, 22.12.2026, Commit efc7640 | Grenze | 300 Hörner | 400 Hörner |
+|---|---:|---:|---:|
+| Fehler der Breite, Median | 1,5 Grad | 0,45 | 0,39 |
+| Fehler der Breite, 90 % | 5 Grad | 2,28 | 1,77 |
+| Breite in ± 2 sd | 85 bis 99 % | 96,3 % | 95,5 % |
+
+**Bestanden, mit 300 und mit 400.** Die drei neuen Suchen stehen noch aus.
+
+- Bessere Hörner belegt das nicht. Am Rechenersatz aus der Sammlung (8 Paare, Wege A und B) enden die Suchen mit 24 und
+  100 Mustern gleich gut, höchstens 0,2 Punkte auseinander. Gewonnen sind genauere und ehrlichere Vorhersagen.
+- Ein Vorschlag mit 267 gespiegelten Hörnern als Vorwissen dauert in der Cloud etwa 9 statt 6 Sekunden.
+- Ein mit 24 Mustern begonnener Laufordner wird ohne Warnung mit 100 fortgesetzt. Immer neue Ordner nehmen.
+
 ## Vorher festgelegt
 
 Festgelegt und auf GitHub abgelegt am 22.12.2026, bevor das Modell mit 100 Mustern die Prüfhörner gesehen hat und bevor eine der neuen Suchen

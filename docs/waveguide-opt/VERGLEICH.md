@@ -59,11 +59,13 @@ Formen bis zum Ziel („–“ = nicht erreicht):
 |---|---|
 | Finder ohne Vorwissen vor und nach dem Umbau, 2 Suchen zu 30 Formen am Ersatzstrahler der Tests | dieselben Formen |
 | Runde Hörner bis 240 mm, tiefstes, engstes, weitestes, 31 Frequenzen, CPU, gegen doppelt so feines Netz | höchstens 0,05 dB bis -6 dB, 0,11 dB bis -20 dB, 0,05 Punkte |
+| Dasselbe mit einem Rechenersatz aus der Sammlung (bis 16 kHz und 240 mm), 8 Paare, 24 und 100 Muster | B jeweils in 8 von 8 schneller. Ergebnisse von B in ± 2 Standardabweichungen: 50 % mit 24, 100 % mit 100 Mustern |
 | Startskript mit der echten Engine auf der CPU: 4-mal gröberes Netz, 13 + 2 + 5 Formen je Paar, 24 Endprüfungen, 25 der 300 runden Hörner echt gerechnet, die übrigen nur Platzhalter | läuft durch, zweiter Start rechnet nichts neu |
 
 Schritt 1 hat die Regel zur Treffsicherheit knapp verfehlt (122 von 144 Ergebnissen in ± 2 Standardabweichungen, 84,7 statt
-85 %). Eine Korrektur der Streuung hat ihre Prüfung nicht bestanden, der Finder bleibt unverändert. Marvin hat am 22.12.2026 um 18:46 UTC
-entschieden, dass der Plan trotzdem weitergeht. Der Vergleich zählt deshalb die Treffsicherheit aller drei Wege mit (`forecasts` in
+85 %). Marvin hat am 22.12.2026 um 18:46 UTC entschieden, dass der Plan trotzdem weitergeht. Nach der verfehlten Sammlung
+rechnen alle drei Wege mit 100 statt 24 Grundmustern, und vor dem Start stehen drei neue Suchen mit eigener Regel
+([GRUNDMUSTER-100.md](GRUNDMUSTER-100.md)). Der Vergleich zählt deshalb die Treffsicherheit aller drei Wege mit (`forecasts` in
 `ergebnis.json`, für Schritt 1 zählt Weg A). An den Regeln oben ändert das nichts.
 
 Nicht geprüft: Metal und der volle Umfang.
@@ -71,7 +73,7 @@ Nicht geprüft: Metal und der volle Umfang.
 ## Zeit auf dem Mac
 
 1040 Formen zu etwa 11 s, 24 Endprüfungen zu 29 s, 300 runde Hörner zu 1,1 s: zusammen etwa 3,5 Stunden. Darin sind rund 15 Minuten,
-in denen B seine Vorschläge rechnet (3 bis 5 s je Form in der Cloud gemessen). Der Metal-Shader ist nicht eingerechnet, er sollte
+in denen B seine Vorschläge rechnet (3 bis 5 s je Form in der Cloud gemessen, mit 100 Mustern etwa 3 s mehr, zusammen rund 12 Minuten). Der Metal-Shader ist nicht eingerechnet, er sollte
 es schneller machen.
 
 Start erst, wenn `sammlung_1` fertig ist, in einer eigenen Kopie des geprüften Commits: `docs/waveguide-opt/vergleich.sh`. Der Befehl
