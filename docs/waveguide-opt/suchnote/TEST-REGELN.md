@@ -1,8 +1,8 @@
 # Suche mit der neuen Note: Regeln vor dem Test
 
 Festgelegt am 22.12.2026, bevor die neue Note (B, siehe [README.md](README.md)) in eine Suche eingebaut war und bevor eine Suche
-mit ihr lief. Geändert am selben Tag nach dem
-Review, ebenfalls vor dem Einbau und vor jeder Suche. Ab der ersten Suche wird nichts mehr angepasst. Die alte Note bleibt Standard. Über den Wechsel auf dem Mac entscheidet Marvin.
+mit ihr lief. Geändert am selben Tag nach dem Review, ebenfalls vor dem Einbau und vor jeder Suche. Ab der ersten Suche wird nichts
+mehr angepasst. Die alte Note bleibt Standard. Über den Wechsel auf dem Mac entscheidet Marvin.
 
 ## Aufbau
 
