@@ -1,4 +1,4 @@
-"""Printable horn with wall, front plate and exchangeable driver adapter, and the check against the finder's surface.
+"""Printable horn with wall, front plate and exchangeable driver adapters, and the check against the finder's surface.
 
 The air side is taken unchanged from geometry.radius(). The horn is cut at `split` mm behind the throat: the first slice
 sits in a small adapter, so another driver needs a new adapter and not a new horn. Units are millimetres, the front
@@ -21,6 +21,9 @@ from .geometry import DEPTH, HALF_WIDTH, THROAT_RADIUS, MeshSize, Shape, build_m
 
 RING = 480  # points around the horn
 OVER = 5.0  # how far cutting bodies reach past the surface they cut
+LIMIT = 0.02  # largest allowed distance to the finder's surface in mm
+SURFACES = ("finder_surface", "calculated_nodes")  # compared from the finder to the part
+MIN_WEB = 2.0  # thinnest allowed plastic around the screw heads in the adapter in mm
 
 
 @dataclass(frozen=True)
@@ -47,8 +50,22 @@ class Part:
     box_wall: float = 18.0
     screw_hole: float = 4.5
     screw_head: float = 9.0
-    # 4 x 90 or 2 x 180 degrees on 76 mm; 2 x 180 or 3 x 120 degrees on 57 mm
-    driver: tuple[Bolts, ...] = (Bolts(76.0, (0, 90, 180, 270)), Bolts(57.0, (45, 165, 225, 285)))
+
+
+# One adapter per driver: a hole its driver does not cover would leak sound from the joint into the box.
+DRIVERS = {
+    "de250": (Bolts(76.0, (0, 180)),),
+    "de360": (Bolts(57.0, (0, 120, 180, 240)),),  # sold with 2 x 180 or 3 x 120 degrees, both inside its 71 mm
+}
+
+
+def thinnest_web(shape: Shape, part: Part, driver: tuple[Bolts, ...]) -> float:
+    """Least plastic in mm between a screw head and the horn, the centring ring or the next screw head."""
+    heads = [(*_polar(b.circle, a), b.head / 2, b.circle / 2, np.radians(a)) for b in driver for a in b.angles]
+    webs = [min(r - head - float(radius(shape, part.split, a)), 47.0 - r - head) for _, _, head, r, a in heads]
+    for i, (x, y, head, *_) in enumerate(heads):
+        webs += [float(np.hypot(x - u, y - v)) - head - other for u, v, other, *_ in heads[:i]]
+    return min(webs)
 
 
 def radius(shape: Shape, z, phi) -> np.ndarray:
@@ -124,10 +141,10 @@ def _joint_holes(part: Part, z0: float, z1: float) -> Manifold:
     return Manifold.batch_boolean([_cylinder(part.joint_hole / 2, z0, z1, *s) for s in spots], OpType.Add)
 
 
-def build(shape: Shape, part: Part = Part()) -> tuple[Manifold, Manifold]:
-    """Horn with front plate, and the driver adapter. Both in the coordinates of geometry.py."""
+def build_horn(shape: Shape, part: Part = Part()) -> Manifold:
+    """Horn with front plate, in the coordinates of geometry.py."""
     void = _void(shape)
-    back, seam = -shape.depth, -shape.depth + part.split
+    seam = -shape.depth + part.split
     b = HALF_WIDTH
 
     phi = np.linspace(0, 2 * np.pi, RING, endpoint=False)
@@ -153,16 +170,26 @@ def build(shape: Shape, part: Part = Part()) -> tuple[Manifold, Manifold]:
             horn -= _cylinder(part.screw_hole / 2, -part.plate - OVER, OVER, x, y)
             horn -= _cylinder(part.screw_hole / 2, -sink - 0.3, 0.0, x, y, part.screw_head / 2 + 0.3)
 
+    return horn
+
+
+def build_adapter(shape: Shape, driver: tuple[Bolts, ...], part: Part = Part()) -> Manifold:
+    """First slice of the horn with the holes of one driver, in the coordinates of geometry.py."""
+    web = thinnest_web(shape, part, driver)
+    if web < MIN_WEB:
+        raise ValueError(f"Only {web:.1f} mm of plastic left beside a screw head, {MIN_WEB} mm needed")
+    void = _void(shape)
+    back, seam = -shape.depth, -shape.depth + part.split
     adapter = _cylinder(part.flange_radius, back, seam)
     adapter += _cylinder(50.0, seam - 1, seam + 2.0) - _cylinder(47.0, seam - 2, seam + 3.0)
     adapter -= void
     adapter -= _joint_holes(part, back - OVER, seam + OVER)
-    for bolts in part.driver:
+    for bolts in driver:
         for angle in bolts.angles:
             spot = _polar(bolts.circle, angle)
             adapter -= _cylinder(bolts.hole / 2, back - OVER, seam + OVER, *spot)
             adapter -= _cylinder(bolts.head / 2, seam - bolts.head_depth, seam + OVER, *spot)
-    return horn, adapter
+    return adapter
 
 
 def triangles(body: Manifold) -> np.ndarray:
@@ -285,8 +312,11 @@ def main(arguments=None) -> int:
     output.mkdir(parents=True, exist_ok=True)
 
     report = {"key": entry["key"], "shape": asdict(shape), "part": asdict(part), "mouth_mm": mouth_size(shape)}
-    ranges = {"horn": (part.split, shape.depth), "adapter": (0.0, part.split)}
-    for (name, span), body in zip(ranges.items(), build(shape, part), strict=True):
+    bodies = {"horn": (build_horn(shape, part), (part.split, shape.depth))}
+    for driver, bolts in DRIVERS.items():
+        bodies[f"adapter_{driver}"] = (build_adapter(shape, bolts, part), (0.0, part.split))
+    good = True
+    for name, (body, span) in bodies.items():
         path = output / f"{name}.stl"
         write_stl(path, triangles(body))
         # Everything below is measured on the written file, not on the body in memory.
@@ -301,10 +331,17 @@ def main(arguments=None) -> int:
         }
         if name == "horn":
             report[name]["smallest_wall_mm"] = wall_thickness(shape, tri, span)
+        else:
+            report[name]["thinnest_web_mm"] = thinnest_web(shape, part, DRIVERS[name.removeprefix("adapter_")])
+        result = report[name]
+        worst = max(result["largest_deviation_mm"], *(result[k]["largest_deviation_mm"] for k in SURFACES))
+        good &= worst <= LIMIT and result["pieces"] == 1
     text = json.dumps(report, indent=1)
     (output / "pruefung.json").write_text(text + "\n")
     print(text)
-    return 0
+    if not good:
+        print(f"FEHLER: Abweichung über {LIMIT} mm oder Teil nicht in einem Stück. Nicht drucken.")
+    return 0 if good else 1
 
 
 if __name__ == "__main__":
