@@ -1,6 +1,7 @@
 # 004: Abbruch nach 415 Hörnern in einem Prozess
 
-22.12.2026, Untersuchung in der Cloud. Noch nichts umgebaut, Entscheidung offen.
+22.12.2026, Untersuchung in der Cloud, Probe auf dem M1 Max, PR 19. Ursache bestätigt. Noch nichts umgebaut,
+Entscheidung offen.
 
 ## Frage
 
@@ -20,10 +21,23 @@ Finder startete die Engine neu und rechnete die Form nach. Woran liegt es, und w
 |---|---|
 | Je Horn eine neue Warteschlange, Einträge bleiben liegen | im Code gelesen |
 | Speicheraufräumen gibt die gemerkten Aufträge nicht frei | nachgestellt unter Linux mit Platzhaltern: nach 415 Tasks und `GC.gc(true)` 415 von 415 noch da, nach Leeren der Tabelle 0 |
-| Ein Auftrag hält seine Warteschlange am Leben | angenommen, Verhalten von macOS, nicht geprüft |
-| macOS hat eine Obergrenze, hier um 415 | aus dem Abbruch geschlossen, keine Angabe von Apple gefunden |
+| Ein Auftrag hält seine Warteschlange am Leben | auf dem Mac bestätigt: ohne die gemerkten Einträge kein Abbruch |
+| macOS hat eine Obergrenze | auf dem Mac gemessen: nach 416 Einträgen ist Schluss, keine Angabe von Apple gefunden |
 
 Die Vermutung „nicht rechtzeitig frei“ stimmt damit in der Richtung. Nach dem Code werden sie aber gar nicht frei.
+
+## Probe auf dem Mac
+
+M1 Max, `ee8bce6`, `warteschlangen-probe.jl`, je Variante ein Lauf in einem eigenen Prozess, höchstens 1500 Runden.
+
+| Variante | Ergebnis | Einträge am Ende |
+|---|---|---:|
+| `neu`: je Runde eine neue Task, wie die Engine | Abbruch in Runde 417, gleicher `UndefRefError` in `MTLCommandQueue` | 416 |
+| `geleert`: ebenso, Eintrag danach gelöscht | 1500 Runden ohne Fehler | 0 |
+| `dauerhaft`: eine Task für alle Runden | 1500 Runden ohne Fehler | 1 |
+
+Bei `neu` meldete macOS vor dem Abbruch siebenmal „Context leak detected“, bei den anderen nicht. Die Probe rechnet nur
+mit kleinen Feldern. Dass eine Abhilfe in der echten Engine über mehr als 416 Hörner hält, ist noch nicht gezeigt.
 
 ## Seit wann
 
@@ -40,15 +54,13 @@ neu, danach liefen 314 am Stück.
 |---|---|---|
 | A | Nichts ändern | Der Finder startet die Engine nach einem Fehler schon selbst neu. Kosten im Lauf: rund 20 s, kein Verlust |
 | B | Finder startet die Engine nach 300 Formen vorsorglich neu | Kostet ebenfalls einen Neustart, spart also nichts. Hilft Boundary Lab nicht |
-| C | Engine: eine dauerhafte Task für alle Hörner statt einer neuen je Horn | Behebt es für unseren Fall, ohne Interna von Metal.jl. Rechnung und Reihenfolge bleiben gleich |
-| D | Engine: Eintrag in Metal.jl nach jedem Horn löschen | Kleiner, greift aber in Interna ein und hängt an der ungeprüften Annahme oben |
+| C | Engine: eine dauerhafte Task für alle Hörner statt einer neuen je Horn | In der Probe wirksam, ohne Interna von Metal.jl. Rechnung und Reihenfolge bleiben gleich |
+| D | Engine: Eintrag in Metal.jl nach jedem Horn löschen | Kleiner und in der Probe wirksam, greift aber in Interna von Metal.jl ein |
 | E | Fehler an Metal.jl melden | Richtige Stelle, hilft erst mit einer neuen Version. Nur mit Marvins Freigabe |
 
 ## Vorschlag
 
 - Bis Schritt 4 des Trainingsplans fertig ist: A. Engine und Finder bleiben unverändert, auch `compare` startet nach einem
   Fehler neu.
-- Danach auf dem Mac `docs/metal-umbau/warteschlangen-probe.jl` laufen lassen. Erwartet: `neu` bricht ab, `geleert` und
-  `dauerhaft` nicht. Bricht `neu` nicht ab, ist die Ursache nicht vollständig verstanden.
-- Bestätigt sich das, C als eigener PR, nach Marvins Ja, mit Prüfung gegen 0.10.0 und einem Lauf über mehr als 450
-  Hörner in einem Prozess.
+- Danach C als eigener PR, nach Marvins Ja, mit Prüfung gegen 0.10.0 und einem Lauf über mehr als 450 Hörner in einem
+  Prozess.
