@@ -38,7 +38,7 @@ def single_run(backend: str):
 
 
 def engine_identity() -> str:
-    """Version plus a hash of Julia sources and package manifests (such as the Metal.jl version)."""
+    """Version plus a hash of Julia sources, Metal shaders and package manifests (such as the Metal.jl version)."""
     import beat_engine
 
     root = Path(beat_engine.engine_paths("cpu").root)
@@ -46,7 +46,7 @@ def engine_identity() -> str:
     for folder in ("julia_local", "julia_metal", "julia_engine"):
         for path in sorted((root / folder).rglob("*")):
             name = path.relative_to(root)
-            if path.suffix in (".jl", ".toml") and not {"tests", "scripts", "results"} & set(name.parts):
+            if path.suffix in (".jl", ".metal", ".toml") and not {"tests", "scripts", "results"} & set(name.parts):
                 digest.update(name.as_posix().encode() + path.read_bytes())
     return f"{beat_engine.__version__}+{digest.hexdigest()[:12]}"
 
@@ -115,6 +115,7 @@ def collect(args) -> None:
 
     def work(study, engine):
         tests = Study(study.folder / "pruefhoerner", study.setup, engine.solve)
+        tests.pause_file = study.pause_file  # one file holds the whole run
         sizes = args.sizes or (SHAPES, TEST_SHAPES, EXTRA)
         results.extend(run_collection(study, tests, args.seed, sizes, report))
 

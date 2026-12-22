@@ -1,12 +1,14 @@
 """Checks of the collection without Julia, on the synthetic radiator of the other tests."""
 
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
+from waveguide_opt import __main__ as command_line
 from waveguide_opt import collection as c
-from waveguide_opt.engine import ANGLES_DEG
+from waveguide_opt.engine import ANGLES_DEG, solver_summary
 from waveguide_opt.geometry import build_mesh, margin, mesh_quality
 from waveguide_opt.scoring import beamwidth
 from waveguide_opt.search import Study
@@ -62,7 +64,7 @@ def test_run_is_resumed_and_test_horns_stay_out_of_the_model(tmp_path, monkeypat
     "errors, shapes, text",
     [
         ([2.0, 1.4], [24, 32], "bestanden"),
-        ([4.0, 3.8], [24, 32], "Schluss: Nachtrag half zu wenig, das Modell passt nicht"),
+        ([4.0, 3.8], [24, 32], "Schluss: Nachtrag half zu wenig, an der Menge liegt es nicht"),
         ([4.0, 3.0, 2.0], [24, 32, 40], "Schluss nach 2 Nachträgen, Regel verfehlt"),
     ],
 )
@@ -75,6 +77,7 @@ def test_extra_rounds_follow_the_rule(tmp_path, monkeypatch, errors, shapes, tex
 
     monkeypatch.setattr(c, "examine", examine)
     _, _, results = start(tmp_path)
+    assert results[0]["test_shapes"] == 6
     assert [r["shapes"] for r in results] == shapes and results[-1]["next"] == text
 
 
@@ -107,3 +110,33 @@ def test_extra_shapes_teach_more_than_random_ones():
         _, sd = now.latent(probe)
         left.append(float((sd[:, 0] ** 2 / now.spread[0] / now.scale[0] ** 2).mean()))
     assert left[0] < min(left[1:])
+
+
+def test_engine_identity_covers_the_metal_shader(tmp_path, monkeypatch):
+    import beat_engine
+
+    source = tmp_path / "julia_local" / "src"
+    source.mkdir(parents=True)
+    monkeypatch.setattr(beat_engine, "engine_paths", lambda _backend: SimpleNamespace(root=tmp_path))
+    seen = set()
+    for name in ("a.jl", "a.metal", "a.toml", "a.md"):
+        (source / name).write_text(name)
+        seen.add(command_line.engine_identity())
+    assert len(seen) == 3
+
+
+def test_solver_record_names_the_kernel_that_ran():
+    ran = solver_summary([{"metal_pair_kernel": "msl"}, {"metal_pair_kernel": "julia"}, {"metal_pair_kernel": "msl"}])
+    assert ran["pair_kernel"] == ["julia", "msl"] and solver_summary([{}])["pair_kernel"] == []
+
+
+def test_pause_in_the_main_folder_also_holds_the_test_horns(tmp_path, monkeypatch):
+    held = []
+    monkeypatch.setattr(c, "run_collection", lambda study, tests, *_: held.append(tests) or [{"passed": True}])
+
+    def solve_shapes(_args, _setup, work):
+        work(Study(tmp_path, SETUP, FakeEngine().solve), FakeEngine())
+
+    monkeypatch.setattr(command_line, "solve_shapes", solve_shapes)
+    command_line.collect(SimpleNamespace(sizes=SIZES, seed=1))
+    assert held[0].pause_file == tmp_path / "PAUSE"

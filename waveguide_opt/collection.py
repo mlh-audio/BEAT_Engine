@@ -193,9 +193,8 @@ def run_collection(
         if np.abs(units[:, None] - test_units[None]).max(axis=2).min() <= SAME:
             raise RuntimeError("A test horn is also in the collection")
         model = CurveModel(units, levels)
-        results.append(
-            {"shapes": len(units) // 2, **examine(model, test_units, test_levels, study.setup.frequencies_hz)}
-        )
+        found = examine(model, test_units, test_levels, study.setup.frequencies_hz)
+        results.append({"shapes": len(units) // 2, "test_shapes": len(test_units), **found})
         if step:
             results[-1]["improvement"] = improvement(results[-2], results[-1])
         if results[-1]["passed"]:
@@ -203,7 +202,7 @@ def run_collection(
         elif step == ROUNDS:
             results[-1]["next"] = f"Schluss nach {ROUNDS} Nachträgen, Regel verfehlt"
         elif step and results[-1]["improvement"] < WORTHWHILE:
-            results[-1]["next"] = "Schluss: Nachtrag half zu wenig, das Modell passt nicht"
+            results[-1]["next"] = "Schluss: Nachtrag half zu wenig, an der Menge liegt es nicht"
         else:
             results[-1]["next"] = f"{extra} Formen nachrechnen"
         (study.folder / "sammlung.json").write_text(json.dumps(results, indent=1), encoding="utf-8")

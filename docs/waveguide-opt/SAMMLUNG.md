@@ -28,8 +28,9 @@ Die Grenzen stehen im Trainingsplan und sind unverändert. Festgelegt vor dem La
 - **Nachtrag:** 100 Formen, eine nach der anderen dort, wo dem Modell am meisten Wissen fehlt.
 - **„Weniger als 10 % Verbesserung“:** Es zählt der größte Gewinn unter den Teilen der Regel, die vorher verfehlt waren.
 
-`collect` macht das alles selbst und schreibt `sammlung.json`. Daneben stehen dort, ohne zu entscheiden: Fehler bis 160 mm und
-darüber, Notenfehler für 90 x 90 und 60 x 40.
+`collect` macht das alles selbst und schreibt `sammlung.json`. Dort steht auch, wie viele Prüfhörner gezählt haben: Weniger
+als 40 heißt, dass eins nicht zu rechnen war. Daneben stehen, ohne zu entscheiden: Fehler bis 160 mm und darüber, Notenfehler
+für 90 x 90 und 60 x 40. Start auf dem Mac: `docs/waveguide-opt/sammlung.sh`.
 
 ## Geprüft in der Cloud (CPU)
 
