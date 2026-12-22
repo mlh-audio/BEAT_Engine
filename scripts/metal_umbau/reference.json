@@ -1,0 +1,41 @@
+{
+ "engine_version": "0.10.0",
+ "files": {
+  "viertel.npz": {
+   "sha256": "db4f7a050f7bf2aeac2f04d5430ccea23a3eefc47fe09849d3cf5b748356c1fc",
+   "inputs": {
+    "lab/solana3d/Solana_quarter_h6.blab.json": "4cabc72f8225e26a57234ddcf937a6b84284065e6615682e845e80f34b4f750c",
+    "lab/solana3d/Solana_quarter_h6.msh": "888384cf8b45c739234e6af663fb47b9f88df5fd316a5235118c2766013db255"
+   },
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "n_freq": 40
+  },
+  "voll.npz": {
+   "sha256": "fc43843b8c5c6077aa2b3554c85dc122c61dcb6d29cec300f89356f210cae3db",
+   "inputs": {
+    "lab/solana3d/Solana_fullmirr_h6.blab.json": "753417fb7098dae3c49e6701cd4195373062e6cbc99163ea35d9c11d92ee63c7",
+    "lab/solana3d/Solana_fullmirr_h6.msh": "9b75baee06f661cd564e0c4454b4cc50204bb8f96b5419f1e935940d801f90e5"
+   },
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "n_freq": 40
+  },
+  "druckhorn.npz": {
+   "sha256": "569fadec21b3a8a18dc650a5d23e9644e475550735975dd2e4b8f46837861af8",
+   "inputs": {
+    "lab/beat_sym/DH_HF_half_h6.blab.json": "6b459ae10a617506877d2a47a5581b658bf18f2c02a4e4d696899e4fc041453d",
+    "lab/beat_sym/DH_HF_half_h6.msh": "cd1650589f1663a025dadba3982e61ef5a8ee779701f8f9e936df8cd9905ad58"
+   },
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "n_freq": 40
+  }
+ }
+}

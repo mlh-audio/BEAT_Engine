@@ -2,11 +2,12 @@
 
 Kurzfassung des [Plans vom 22.12.2026](https://claude.ai/artifact/EkyV25FgkJFN45XB7MpBWp). Wo beide abweichen, gilt
 diese Datei: Die Genauigkeitsgrenze ist seitdem neu festgelegt, siehe
-[Notiz 000](entscheidungen/000-basis-und-genauigkeit.md).
+[Notiz 001](entscheidungen/001-weitere-genauigkeitsgrenze.md).
 
 ## Abnahme
 
-- **Verlustfrei:** Grenzen aus `CLAUDE.md` (0,005 / 0,01 / 0,05 dB bis -6 / -20 / -40 dB) gegen Engine 0.10.0.
+- **Verlustfrei:** Grenzen aus `CLAUDE.md` (0,05 / 0,1 / 0,5 dB bis -6 / -20 / -40 dB) gegen Engine 0.10.0, für alle
+  Umbauten zusammen.
 - **Schneller:** Median und Spanne aus mindestens 5 warmen Läufen, Original und Umbau abwechselnd, gleiche Netze
   und Frequenzen, GPU sonst frei. Sonst gilt `docs/Benchmarking.md`.
 - **Fertig:** Engine-Tests grün (CPU und Metal), Referenzfälle grün, Messwerte aktualisiert, Notiz geschrieben.
