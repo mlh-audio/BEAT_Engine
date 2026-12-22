@@ -22,6 +22,8 @@ ginge, wird immer gespeichert.
 | Womit wurde gerechnet? | Commit, Hash des Codes, Engine und ihre Schalter (`BLAB_*`), Julia, Pakete, Rechner, Befehl, Beginn, Ende, Ausgang | `sessions.jsonl` |
 | Wie waren Ziel und Grenzen? | Gewichte, Skalen, Frequenzen, Grenzen, feste Maße | `setup.json`, `run.json` |
 | Hält der Sieger auf feinerem Netz? | Note und dB-Abweichung | `check.json` |
+| Was ergibt das feinere Netz genau? | komplexe Druckwerte der nachgerechneten Formen | `fine/` |
+| Welche Formen sind nach der zweiten Note gleichwertig? | Grenzen in dB und Änderung je Form | `netzrauschen.json` |
 | War der Vorabtest in Ordnung? | alle Noten, Zeiten und das Urteil | `pretest.json` |
 
 Netze werden nicht gespeichert: Aus Maßen und Commit entstehen sie in 0,1 s neu. Die Netze der geprüften Sieger liegen als

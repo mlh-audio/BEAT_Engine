@@ -1,4 +1,4 @@
-"""Command line: python -m waveguide_opt {pretest,ga,random,model,check,compare,score-msh,rescore,zweitnote,report,bericht,versuchsbuch}."""
+"""Command line: python -m waveguide_opt {pretest,ga,random,model,check,compare,score-msh,rescore,netzrauschen,zweitnote,report,bericht,versuchsbuch}."""
 
 from __future__ import annotations
 
@@ -186,27 +186,66 @@ def readable_report(folder) -> str:
     return write(folder, *load(folder))
 
 
-def second_score(folder) -> str:
+def second_score(args) -> str:
     from .evenness import write
 
-    return write(folder, ANGLES_DEG)
+    return write(args.folder, ANGLES_DEG, noise_folder=args.noise_from)
+
+
+def require_same_code(setup: dict) -> None:
+    if engine_identity() != setup["engine_id"]:
+        raise SystemExit("The engine changed since this run; check with the engine that produced it.")
+    if model_identity() != setup["model"]:
+        raise SystemExit("Geometry or engine request changed since this run; check with the code that produced it.")
+
+
+def solve_fine(engine, folder, setup: dict, record: dict, refine: float):
+    """Pressure of a stored shape on a finer mesh, kept in `fine/` so that no other command solves it again."""
+    fine = build_mesh(Shape(**record["shape"]), MeshSize().scaled(setup["mesh_scale"] / refine))
+    pressure, _ = engine.solve(fine, setup["frequencies_hz"])
+    path = Path(folder) / "fine" / f"{record['key']}.npz"
+    path.parent.mkdir(exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    with temporary.open("wb") as handle:
+        np.savez_compressed(handle, pressure=pressure, refine=refine)
+    temporary.replace(path)
+    return fine, pressure
+
+
+def mesh_noise(args) -> None:
+    """Measure how much the second score depends on the mesh. Solves only what `check` has not solved."""
+    from .evenness import noise_limits, noise_shapes
+
+    setup, records = load(args.folder)
+    require_same_code(setup)
+    chosen = noise_shapes(args.folder, ANGLES_DEG, args.shapes)
+    records = {r["key"]: r for r in records}
+    missing = []
+    for key in chosen:
+        path = args.folder / "fine" / f"{key}.npz"
+        if not path.exists() or float(np.load(path)["refine"]) != args.refine:
+            missing.append(key)
+    print(f"{len(chosen)} shapes, {len(missing)} to solve", flush=True)
+    args.backend = setup["backend"]
+    if missing:
+        with single_run(args.backend), open_engine(args) as engine:
+            for key in missing:
+                solve_fine(engine, args.folder, setup, records[key], args.refine)
+                print(key, flush=True)
+    print(json.dumps(noise_limits(args.folder, ANGLES_DEG, chosen, args.refine), indent=1))
 
 
 def check(args) -> None:
     """Solve the best shapes again on a finer mesh and report how much they change."""
     setup, records = load(args.folder)
     ranked = sorted(records, key=lambda r: -r["score"]["total"])[: args.top]
-    if engine_identity() != setup["engine_id"]:
-        raise SystemExit("The engine changed since this run; check with the engine that produced it.")
-    if model_identity() != setup["model"]:
-        raise SystemExit("Geometry or engine request changed since this run; check with the code that produced it.")
+    require_same_code(setup)
     args.backend = setup["backend"]
     rows = []
     with single_run(args.backend), open_engine(args) as engine:
         for rank, record in enumerate(ranked, 1):
             shape = Shape(**record["shape"])
-            fine = build_mesh(shape, MeshSize().scaled(setup["mesh_scale"] / args.refine))
-            pressure, _ = engine.solve(fine, setup["frequencies_hz"])
+            fine, pressure = solve_fine(engine, args.folder, setup, record, args.refine)
             coarse = np.load(Path(args.folder) / "pressure" / f"{record['key']}.npz")["pressure"]
             result = score(pressure, setup["frequencies_hz"], ANGLES_DEG, Target(**setup["target"]))
             difference = level_difference(coarse, pressure)
@@ -340,7 +379,13 @@ def main(argv=None) -> None:
     sub.set_defaults(run=rescore)
     sub = commands.add_parser("zweitnote", help="second score of all stored shapes, without solving again")
     sub.add_argument("folder", type=Path)
-    sub.set_defaults(run=lambda a: print(second_score(a.folder)))
+    sub.add_argument("--noise-from", type=Path, help="run folder whose `netzrauschen` sets the limits for ties")
+    sub.set_defaults(run=lambda a: print(second_score(a)))
+    sub = commands.add_parser("netzrauschen", parents=[solving], help="limits for ties of the second score")
+    sub.add_argument("folder", type=Path)
+    sub.add_argument("--shapes", type=int, default=8)
+    sub.add_argument("--refine", type=float, default=1.5)
+    sub.set_defaults(run=mesh_noise)
     sub = commands.add_parser("report")
     sub.add_argument("folder", type=Path)
     sub.set_defaults(run=lambda a: print(write_report(a.folder)))

@@ -123,6 +123,8 @@ wg compare $R/ga_? $R/zufall_?
   nebeneinander: alte Note, Unruhe, Unruhe und Drift (`zweitnote.md`, `zweitnote.jsonl`). Es ändert keine Datei des Laufs.
   Weniger dB ist besser. Mit = markierte Plätze sind wegen des Netzrauschens nicht vom Besten zu unterscheiden, siehe
   [../docs/waveguide-opt/ZWEITE-NOTE.md](../docs/waveguide-opt/ZWEITE-NOTE.md).
+- `netzrauschen ORDNER` misst, ab welchem Abstand zwei Formen nach der zweiten Note wirklich verschieden sind: 8 Formen auf
+  1,5-mal feinerem Netz. Nach `check` starten, dessen feine Druckwerte (`fine/`) werden wiederverwendet.
 - Was jeder Lauf festhält und warum: [../docs/waveguide-opt/DOKUMENTATION.md](../docs/waveguide-opt/DOKUMENTATION.md). Alle
   Läufe stehen in `$R/versuchsbuch.md`.
 

@@ -15,6 +15,7 @@ from zipfile import BadZipFile
 
 import numpy as np
 
+from .geometry import LOWER, UPPER
 from .scoring import beamwidth
 
 FROM_HZ = 1000.0
@@ -22,8 +23,9 @@ ANGLES = (range(0, 81, 10), range(0, 61, 10))  # horizontal, vertical
 DIAGONAL = range(0, 61, 10)  # reported, not ranked
 WINDOW = (0, 10, 10, 20, 20, 30, 30)  # both sides of the axis
 FLOOR_DB = -20.0
+NOISE_APART = 0.1
 WIDTH_TOLERANCE_DEG = 10.0
-# Largest change of six shapes between mesh scale 3.0 and 1.8, rounded up. Not known for the mesh of the Mac runs.
+# Largest change of six shapes between mesh scale 3.0 and 1.8, rounded up. Used until `netzrauschen` has measured a run.
 NOISE_DB = {"unevenness_db": 0.05, "total_db": 0.15}
 # Two of the three directivity limits of ITU-R BS.1116-3 (its directivity index is not checked), meant for studio monitors: reported, never a reason to reject a 90 degree horn.
 MONITOR_LIMITS_DB = {10: 3.0, 30: 4.0}
@@ -75,14 +77,15 @@ def evenness(pressure, frequencies_hz, angles_deg, coverage=(90.0, 90.0)) -> dic
     }
 
 
-def places(results: list[dict], measure: str) -> tuple[list[int], list[bool]]:
+def places(results: list[dict], measure: str, limit: float | None = None) -> tuple[list[int], list[bool]]:
     """Place from 1 by one measure, and whether mesh noise hides the distance to the best. Wrong widths come last."""
     order = sorted(range(len(results)), key=lambda i: (not results[i]["width_ok"], results[i][measure]))
     place = [0] * len(results)
     for rank, i in enumerate(order, 1):
         place[i] = rank
     best = results[order[0]][measure]
-    return place, [bool(r["width_ok"] and r[measure] - best <= NOISE_DB[measure]) for r in results]
+    limit = NOISE_DB[measure] if limit is None else limit
+    return place, [bool(r["width_ok"] and r[measure] - best <= limit) for r in results]
 
 
 def read_run(folder) -> tuple[dict, list[dict], int]:
@@ -96,8 +99,8 @@ def read_run(folder) -> tuple[dict, list[dict], int]:
     return json.loads((folder / "setup.json").read_text()), records, broken
 
 
-def write(folder, angles_deg, top: int = 5) -> str:
-    """Second score of every stored shape. Adds two files to the run folder and changes none."""
+def judge_run(folder, angles_deg) -> tuple[dict, list[dict], list[dict], int]:
+    """Setup, readable records, their second scores and the number of entries left out."""
     folder = Path(folder)
     setup, records, skipped = read_run(folder)
     coverage = (setup["target"]["coverage_h"], setup["target"]["coverage_v"])
@@ -116,12 +119,75 @@ def write(folder, angles_deg, top: int = 5) -> str:
         results.append(evenness(pressure, setup["frequencies_hz"], angles_deg, coverage))
     if not kept:
         raise SystemExit(f"No readable shape in {folder}.")
+    return setup, kept, results, skipped
+
+
+def noise_shapes(folder, angles_deg, count: int = 8) -> list[str]:
+    """Keys of the shapes to solve again: in turn the next best by first score, unevenness and total.
+
+    A search ends with many copies of its winner, which all change alike and would hide the noise. So each shape has
+    to be at least `NOISE_APART` away from those before it, in the space of the bounds scaled to 0..1.
+    """
+    _, kept, results, _ = judge_run(folder, angles_deg)
+    orders = [sorted(range(len(kept)), key=lambda i: -kept[i]["score"]["total"])]
+    for measure in NOISE_DB:
+        place, _ = places(results, measure)
+        orders.append(sorted(range(len(kept)), key=place.__getitem__))
+    # The first three by the old score go first, because `check --top 3` has solved them already.
+    queue = orders[0][:3] + [i for same_place in zip(*orders, strict=True) for i in same_place]
+    chosen: dict[str, np.ndarray] = {}
+    for i in queue:
+        place = (np.array(list(kept[i]["shape"].values())) - LOWER) / (UPPER - LOWER)
+        if len(chosen) < count and all(np.linalg.norm(place - other) >= NOISE_APART for other in chosen.values()):
+            chosen[kept[i]["key"]] = place
+    return list(chosen)
+
+
+def noise_limits(folder, angles_deg, keys: list[str], refine: float) -> dict:
+    """Limit for ties per measure: 2 * sqrt(2) * standard deviation of the change on the finer mesh, rounded up.
+
+    A shift that all shapes share does not change their order, so it does not count. The difference of two shapes
+    scatters sqrt(2) times as much as one shape, and two standard deviations cover about 95 %.
+    The rule was written down before any shape of a Mac run was judged with it.
+    """
+    if len(keys) < 5:
+        raise ValueError("The limits need at least five shapes.")
+    folder = Path(folder)
+    setup, _, _ = read_run(folder)
+
+    def judge(kind, key):
+        with np.load(folder / kind / f"{key}.npz") as stored:
+            return evenness(stored["pressure"], setup["frequencies_hz"], angles_deg)
+
+    pairs = [(judge("pressure", key), judge("fine", key)) for key in keys]
+    result = {"refine": refine, "keys": keys, "limits_db": {}, "changes_db": {}}
+    for measure in NOISE_DB:
+        change = np.array([fine[measure] - coarse[measure] for coarse, fine in pairs])
+        limit = 2 * np.sqrt(2) * change.std(ddof=1)
+        result["limits_db"][measure] = float(np.ceil(limit * 100 - 1e-9) / 100)
+        result["changes_db"][measure] = change.tolist()
+    (folder / "netzrauschen.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+    return result
+
+
+def write(folder, angles_deg, top: int = 5, noise_folder=None) -> str:
+    """Second score of every stored shape. Adds two files to the run folder and changes none."""
+    folder = Path(folder)
+    setup, kept, results, skipped = judge_run(folder, angles_deg)
+    coverage = (setup["target"]["coverage_h"], setup["target"]["coverage_v"])
+    measured = Path(noise_folder or folder) / "netzrauschen.json"
+    if noise_folder and not measured.exists():
+        raise SystemExit(f"{measured} is missing; run `netzrauschen` there first.")
+    limits = json.loads(measured.read_text())["limits_db"] if measured.exists() else NOISE_DB
+    source = (
+        f"gemessen mit `netzrauschen` in {measured.parent.name}" if measured.exists() else "vom groben Netz, vorläufig"
+    )
 
     rows = [{"key": r["key"], "shape": r["shape"], "score": r["score"]["total"]} for r in kept]
     for rank, i in enumerate(sorted(range(len(rows)), key=lambda i: -rows[i]["score"]), 1):
         rows[i]["rank"] = rank
     for name, measure in (("unevenness", "unevenness_db"), ("total", "total_db")):
-        for row, place, equal in zip(rows, *places(results, measure), strict=True):
+        for row, place, equal in zip(rows, *places(results, measure, limits[measure]), strict=True):
             row |= {f"{name}_rank": place, f"{name}_equal_to_best": equal}
     for row, record, result in zip(rows, kept, results, strict=True):
         row |= {"lobes": record["score"]["parts"]["lobes"], **result}
@@ -149,11 +215,9 @@ def write(folder, angles_deg, top: int = 5) -> str:
     lines += ["", f"Gezeigt sind die ersten {top} Plätze jeder Rangfolge. Bei der zweiten Note ist weniger besser."]
     lines += ["Unruhe: Schwankung über der Tonhöhe ab 1 kHz. Drift: gleichmäßiges Enger- oder Weiterwerden."]
     lines += [
-        "= heißt: höchstens {unevenness_db} dB (Unruhe) oder {total_db} dB (beides) hinter dem Besten,".format(
-            **NOISE_DB
-        )
+        "= heißt: höchstens {unevenness_db} dB (Unruhe) oder {total_db} dB (beides) hinter dem Besten".format(**limits)
     ]
-    lines += ["gemessen an einem 3-mal gröberen Netz. Diagonale und Keulen (Abzug der alten Note) zählen nicht mit."]
+    lines += [f"({source}). Diagonale und Keulen (Abzug der alten Note) zählen nicht mit."]
     text = "\n".join(lines) + "\n"
     (folder / "zweitnote.md").write_text(text, encoding="utf-8")
     return text

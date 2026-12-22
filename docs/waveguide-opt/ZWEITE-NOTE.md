@@ -26,7 +26,24 @@ Erster.
 
 **Netzrauschen:** Bei 6 Formen (Netzfaktor 1,8 statt 3,0, Rechnung des Reviews) änderte sich die Unruhe um höchstens 0,04 dB
 und „beides“ um höchstens 0,13 dB; dabei überholte Platz 3 den Ersten. Formen bis 0,05 dB (Unruhe) oder 0,15 dB (beides)
-hinter dem Besten gelten deshalb als gleichwertig (=). Für das Mac-Netz mit 25 Frequenzen ist der Wert noch offen.
+hinter dem Besten gelten deshalb als gleichwertig (=). Diese Werte sind vorläufig und gelten nur, bis `netzrauschen` die
+Grenze für einen Lauf gemessen hat.
+
+**Regel für die Grenze** (festgelegt am 22.12.2026, bevor eine Form vom Mac mit der zweiten Note bewertet war;
+`noise_shapes` und `noise_limits`):
+
+1. Auswahl: 8 Formen. Zuerst die Plätze 1 bis 3 der alten Note, dann reihum die nächsten Plätze nach alter Note, Unruhe und
+   beidem. Eine Form zählt nur, wenn sie sich klar von den schon gewählten unterscheidet (Abstand 0,1 im auf 0 bis 1
+   gestreckten Suchraum). Sonst bestünde die Auswahl aus Kopien des Siegers, die sich alle gleich ändern.
+2. Messung: jede Form auf 1,5-mal feinerem Netz, gleiche Frequenzen. Was `check` schon gerechnet hat, wird aus `fine/`
+   übernommen.
+3. Rechnung: Änderung fein minus grob je Form, davon die Standardabweichung s (mit n - 1). Grenze = 2 x Wurzel 2 x s,
+   aufgerundet auf 0,01 dB, getrennt für Unruhe und beides. Wurzel 2, weil zwei Formen verglichen werden; 2, weil das bei
+   normalverteiltem Rauschen etwa 95 % abdeckt. Eine Verschiebung, die alle Formen gleich trifft, zählt nicht.
+4. Das Ergebnis gilt, wie es herauskommt. Weder Formen noch Faktor werden danach geändert.
+
+Grenzen der Regel: 8 Formen schätzen s nur grob, und auch das feinere Netz hat noch einen Fehler. Sie gilt für das Netz und die
+Frequenzen des Laufs, an dem sie gemessen ist. Für gleich gerechnete Läufe übernimmt `zweitnote LAUF --noise-from ORDNER` sie.
 
 **Drift ist kein belegtes Gütezeichen.** Bei den 970 Formen mit passendem Winkel macht sie im Median 86 % der Quadratsumme von
 „beides“ aus. Sie zählt nur, wenn ein überall gleicher Winkel verlangt ist, zum Beispiel für PA. BS.1116-3 verlangt sogar eine

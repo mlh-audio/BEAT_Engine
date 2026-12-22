@@ -5,9 +5,10 @@ import json
 import numpy as np
 import pytest
 
+from waveguide_opt import __main__ as command_line
 from waveguide_opt.__main__ import main
 from waveguide_opt.engine import ANGLES_DEG
-from waveguide_opt.evenness import evenness, places
+from waveguide_opt.evenness import evenness, noise_limits, noise_shapes, places
 from waveguide_opt.scoring import Target, score
 
 HZ = 500 * 2 ** (np.arange(13) / 3)
@@ -110,3 +111,64 @@ def test_unreadable_shapes_are_skipped_and_counted(tmp_path, capsys):
     main(["zweitnote", str(tmp_path)])
     text = capsys.readouterr().out
     assert "zweite Note für 2 Formen" in text and "4 Einträge übersprungen" in text
+
+
+def test_limit_is_the_scatter_and_ignores_a_common_shift(tmp_path):
+    ripples = (2, 3, 4, 5, 6)
+    alternating = np.where(np.arange(len(HZ)) % 2, 1, -1)
+    run_folder(tmp_path, {f"s{r}": 45 + r * alternating for r in ripples})
+    (tmp_path / "fine").mkdir()
+    keys = [f"s{r}" for r in ripples]
+    for r in ripples:
+        np.savez(tmp_path / "fine" / f"s{r}.npz", pressure=beam(45 + (r + r % 2) * alternating))
+    result = noise_limits(tmp_path, ANGLES_DEG, keys, 1.5)
+    change = np.array(result["changes_db"]["total_db"])
+    raw = 2 * np.sqrt(2) * np.std(change, ddof=1)
+    assert raw <= result["limits_db"]["total_db"] < raw + 0.01 + 1e-9
+    for r in ripples:
+        np.savez(tmp_path / "fine" / f"s{r}.npz", pressure=beam(45 + r * alternating))
+    assert noise_limits(tmp_path, ANGLES_DEG, keys, 1.5)["limits_db"] == {"unevenness_db": 0.0, "total_db": 0.0}
+    with pytest.raises(ValueError, match="five"):
+        noise_limits(tmp_path, ANGLES_DEG, keys[:4], 1.5)
+
+
+def test_check_keeps_fine_pressures_and_noise_solves_only_the_rest(tmp_path, monkeypatch, capsys):
+    run_folder(tmp_path, {f"s{r}": 45 + r * np.where(np.arange(len(HZ)) % 2, 1, -1) for r in range(1, 9)})
+    setup = json.loads((tmp_path / "setup.json").read_text())
+    setup |= {"engine_id": "e", "model": command_line.model_identity(), "mesh_scale": 3.0, "backend": "cpu"}
+    (tmp_path / "setup.json").write_text(json.dumps(setup))
+    shape = {"depth": 130.0, "angle_h": 44.0, "angle_v": 44.0, "flare": 0.8, "squareness": 3.0}
+    log = tmp_path / "evaluations.jsonl"
+    # Two of the eight are copies of the first, all others lie apart.
+    depths = (100, 100.5, 101, 110, 120, 130, 140, 150)
+    lines = log.read_text().splitlines()
+    records = [json.loads(line) | {"shape": shape | {"depth": d}} for line, d in zip(lines, depths, strict=True)]
+    log.write_text("".join(json.dumps(r) + "\n" for r in records))
+    solved = []
+
+    class Radiator:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_exc):
+            pass
+
+        def solve(self, mesh, _frequencies):
+            solved.append(len(mesh.points))
+            return beam(45), {}
+
+    monkeypatch.setattr(command_line, "engine_identity", lambda: "e")
+    monkeypatch.setattr(command_line, "open_engine", lambda _args: Radiator())
+    main(["check", str(tmp_path), "--top", "3"])
+    rows = json.loads((tmp_path / "check.json").read_text())
+    assert [set(row) for row in rows] == [{"rank", "key", "score", "fine_score", "difference", "fine_nodes"}] * 3
+    assert {p.stem for p in (tmp_path / "fine").iterdir()} == {row["key"] for row in rows}
+    main(["netzrauschen", str(tmp_path), "--shapes", "6"])
+    chosen = noise_shapes(tmp_path, ANGLES_DEG, 6)
+    assert len(chosen) == 6 and len({"s1", "s2", "s3"} & set(chosen)) == 1
+    assert len(solved) == 3 + 5
+    main(["netzrauschen", str(tmp_path), "--shapes", "6"])
+    assert len(solved) == 3 + 5
+    capsys.readouterr()
+    main(["zweitnote", str(tmp_path)])
+    assert "gemessen mit `netzrauschen`" in capsys.readouterr().out
