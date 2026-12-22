@@ -11,6 +11,7 @@ Die Engine bleibt unverändert. Konzept: https://claude.ai/artifact/VBU5uPeCZaW9
 | `evenness.py` | zweite Note in dB, ohne Gewichte: Unruhe und Drift. Steht daneben, die Suche benutzt sie nicht |
 | `pretest.py` | Vorabtest vor dem ersten langen Lauf |
 | `journal.py`, `bericht.py` | wer, wann, womit; Versuchsbuch und Bericht mit Bildern |
+| `druckteil.py` | Druckdateien mit Wand, Front und Treiberanschluss, siehe `docs/waveguide-opt/druck/` |
 | `search.py` | Evolution, Zufallsvergleich, Protokoll, Wiederaufnahme |
 | `surrogate.py` | lernender Formenfinder: sagt die Abstrahlkurven voraus und rechnet nur die aussichtsreichste Form |
 
