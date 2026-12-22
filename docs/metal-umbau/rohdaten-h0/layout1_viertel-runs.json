@@ -1,0 +1,370 @@
+{
+ "start": {
+  "on_mains": true,
+  "thermal": [],
+  "load": 1.85,
+  "switches": {}
+ },
+ "rows": [
+  {
+   "case": "viertel",
+   "engine": "fork",
+   "repeat": 0,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 25.807,
+    "cache_setup_s": 0.0,
+    "field_s": 14.35,
+    "mesh_setup_s": 0.013,
+    "solve_s": 9.408
+   },
+   "iterations_total": 1188,
+   "source_sha256": "4540a71356c5c1ca44c72068edc0c7b9a581cf0c33d5f9c0afb2f2a4f60b425a",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 140.694,
+   "first_s": 117.948,
+   "s_per_freq": 0.5828,
+   "peak_memory_gb": 2.38,
+   "on_mains": true,
+   "thermal": [],
+   "load": 4.92,
+   "switches": {}
+  },
+  {
+   "case": "viertel",
+   "engine": "original",
+   "repeat": 0,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 27.649,
+    "cache_setup_s": 0.0,
+    "field_s": 16.547,
+    "mesh_setup_s": 0.013,
+    "solve_s": 9.171
+   },
+   "iterations_total": 1188,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 32.765,
+   "first_s": 8.969,
+   "s_per_freq": 0.6097,
+   "peak_memory_gb": 2.53,
+   "on_mains": true,
+   "thermal": [],
+   "load": 5.06,
+   "switches": {}
+  },
+  {
+   "case": "viertel",
+   "engine": "original",
+   "repeat": 1,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 25.92,
+    "cache_setup_s": 0.0,
+    "field_s": 16.033,
+    "mesh_setup_s": 0.006,
+    "solve_s": 8.821
+   },
+   "iterations_total": 1188,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 26.443,
+   "first_s": 1.798,
+   "s_per_freq": 0.6319,
+   "peak_memory_gb": 1.77,
+   "on_mains": true,
+   "thermal": [],
+   "load": 6.02,
+   "switches": {}
+  },
+  {
+   "case": "viertel",
+   "engine": "fork",
+   "repeat": 1,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 24.877,
+    "cache_setup_s": 0.0,
+    "field_s": 15.169,
+    "mesh_setup_s": 0.006,
+    "solve_s": 9.145
+   },
+   "iterations_total": 1188,
+   "source_sha256": "4540a71356c5c1ca44c72068edc0c7b9a581cf0c33d5f9c0afb2f2a4f60b425a",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 25.595,
+   "first_s": 1.792,
+   "s_per_freq": 0.6103,
+   "peak_memory_gb": 1.76,
+   "on_mains": true,
+   "thermal": [],
+   "load": 7.01,
+   "switches": {}
+  },
+  {
+   "case": "viertel",
+   "engine": "fork",
+   "repeat": 2,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 24.428,
+    "cache_setup_s": 0.0,
+    "field_s": 15.076,
+    "mesh_setup_s": 0.006,
+    "solve_s": 8.917
+   },
+   "iterations_total": 1188,
+   "source_sha256": "4540a71356c5c1ca44c72068edc0c7b9a581cf0c33d5f9c0afb2f2a4f60b425a",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 25.196,
+   "first_s": 2.278,
+   "s_per_freq": 0.5876,
+   "peak_memory_gb": 1.78,
+   "on_mains": true,
+   "thermal": [],
+   "load": 7.07,
+   "switches": {}
+  },
+  {
+   "case": "viertel",
+   "engine": "original",
+   "repeat": 2,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 27.202,
+    "cache_setup_s": 0.0,
+    "field_s": 16.928,
+    "mesh_setup_s": 0.006,
+    "solve_s": 9.921
+   },
+   "iterations_total": 1188,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 28.15,
+   "first_s": 2.416,
+   "s_per_freq": 0.6598,
+   "peak_memory_gb": 2.07,
+   "on_mains": true,
+   "thermal": [],
+   "load": 7.23,
+   "switches": {}
+  },
+  {
+   "case": "viertel",
+   "engine": "original",
+   "repeat": 3,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 26.83,
+    "cache_setup_s": 0.0,
+    "field_s": 17.287,
+    "mesh_setup_s": 0.006,
+    "solve_s": 8.974
+   },
+   "iterations_total": 1188,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 27.568,
+   "first_s": 2.495,
+   "s_per_freq": 0.6428,
+   "peak_memory_gb": 1.91,
+   "on_mains": true,
+   "thermal": [],
+   "load": 7.44,
+   "switches": {}
+  },
+  {
+   "case": "viertel",
+   "engine": "fork",
+   "repeat": 3,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 24.752,
+    "cache_setup_s": 0.0,
+    "field_s": 15.548,
+    "mesh_setup_s": 0.006,
+    "solve_s": 8.678
+   },
+   "iterations_total": 1188,
+   "source_sha256": "4540a71356c5c1ca44c72068edc0c7b9a581cf0c33d5f9c0afb2f2a4f60b425a",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 25.439,
+   "first_s": 2.389,
+   "s_per_freq": 0.591,
+   "peak_memory_gb": 1.79,
+   "on_mains": true,
+   "thermal": [],
+   "load": 7.97,
+   "switches": {}
+  },
+  {
+   "case": "viertel",
+   "engine": "fork",
+   "repeat": 4,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 24.422,
+    "cache_setup_s": 0.0,
+    "field_s": 15.123,
+    "mesh_setup_s": 0.006,
+    "solve_s": 8.821
+   },
+   "iterations_total": 1188,
+   "source_sha256": "4540a71356c5c1ca44c72068edc0c7b9a581cf0c33d5f9c0afb2f2a4f60b425a",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 25.139,
+   "first_s": 2.262,
+   "s_per_freq": 0.5866,
+   "peak_memory_gb": 1.82,
+   "on_mains": true,
+   "thermal": [],
+   "load": 8.29,
+   "switches": {}
+  },
+  {
+   "case": "viertel",
+   "engine": "original",
+   "repeat": 4,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 26.734,
+    "cache_setup_s": 0.0,
+    "field_s": 17.279,
+    "mesh_setup_s": 0.006,
+    "solve_s": 8.868
+   },
+   "iterations_total": 1188,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 27.469,
+   "first_s": 2.095,
+   "s_per_freq": 0.6506,
+   "peak_memory_gb": 1.9,
+   "on_mains": true,
+   "thermal": [],
+   "load": 7.09,
+   "switches": {}
+  },
+  {
+   "case": "viertel",
+   "engine": "original",
+   "repeat": 5,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 26.831,
+    "cache_setup_s": 0.0,
+    "field_s": 16.888,
+    "mesh_setup_s": 0.006,
+    "solve_s": 9.686
+   },
+   "iterations_total": 1188,
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 27.966,
+   "first_s": 1.794,
+   "s_per_freq": 0.671,
+   "peak_memory_gb": 2.07,
+   "on_mains": true,
+   "thermal": [],
+   "load": 8.38,
+   "switches": {}
+  },
+  {
+   "case": "viertel",
+   "engine": "fork",
+   "repeat": 5,
+   "n_freq": 40,
+   "timings_total_s": {
+    "assembly_s": 24.299,
+    "cache_setup_s": 0.0,
+    "field_s": 14.755,
+    "mesh_setup_s": 0.006,
+    "solve_s": 9.065
+   },
+   "iterations_total": 1188,
+   "source_sha256": "4540a71356c5c1ca44c72068edc0c7b9a581cf0c33d5f9c0afb2f2a4f60b425a",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": 7,
+   "lookahead": 4,
+   "solve_methods": [
+    "gmres"
+   ],
+   "wall_s": 25.098,
+   "first_s": 2.44,
+   "s_per_freq": 0.5809,
+   "peak_memory_gb": 1.78,
+   "on_mains": true,
+   "thermal": [],
+   "load": 8.08,
+   "switches": {}
+  }
+ ]
+}

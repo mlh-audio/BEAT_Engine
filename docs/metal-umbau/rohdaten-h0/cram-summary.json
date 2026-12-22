@@ -1,0 +1,38 @@
+{
+ "cram": {
+  "original": {
+   "runs": 2,
+   "on_mains": true,
+   "wall_s": {
+    "median": 50.6935,
+    "min": 50.277,
+    "max": 51.11,
+    "spread_pct": 1.64
+   },
+   "s_per_freq": {
+    "median": 0.2475,
+    "min": 0.2454,
+    "max": 0.2495,
+    "spread_pct": 1.66
+   },
+   "assembly_s": {
+    "median": 41.543,
+    "min": 40.881,
+    "max": 42.205,
+    "spread_pct": 3.19
+   },
+   "solve_s": {
+    "median": 3.0085,
+    "min": 2.807,
+    "max": 3.21,
+    "spread_pct": 13.4
+   },
+   "field_s": {
+    "median": 4.7585,
+    "min": 4.714,
+    "max": 4.803,
+    "spread_pct": 1.87
+   }
+  }
+ }
+}

@@ -1,0 +1,74 @@
+{
+ "druckhorn": {
+  "original": {
+   "runs": 5,
+   "on_mains": true,
+   "wall_s": {
+    "median": 232.137,
+    "min": 230.3,
+    "max": 234.181,
+    "spread_pct": 1.67
+   },
+   "s_per_freq": {
+    "median": 5.5902,
+    "min": 5.5534,
+    "max": 5.6433,
+    "spread_pct": 1.61
+   },
+   "assembly_s": {
+    "median": 134.902,
+    "min": 133.65,
+    "max": 138.611,
+    "spread_pct": 3.68
+   },
+   "solve_s": {
+    "median": 220.056,
+    "min": 219.226,
+    "max": 222.661,
+    "spread_pct": 1.56
+   },
+   "field_s": {
+    "median": 4.537,
+    "min": 3.899,
+    "max": 4.973,
+    "spread_pct": 23.67
+   }
+  }
+ },
+ "viertel": {
+  "original": {
+   "runs": 5,
+   "on_mains": true,
+   "wall_s": {
+    "median": 27.181,
+    "min": 26.662,
+    "max": 27.477,
+    "spread_pct": 3.0
+   },
+   "s_per_freq": {
+    "median": 0.6365,
+    "min": 0.6222,
+    "max": 0.6425,
+    "spread_pct": 3.19
+   },
+   "assembly_s": {
+    "median": 26.454,
+    "min": 25.991,
+    "max": 26.747,
+    "spread_pct": 2.86
+   },
+   "solve_s": {
+    "median": 8.686,
+    "min": 8.541,
+    "max": 8.778,
+    "spread_pct": 2.73
+   },
+   "field_s": {
+    "median": 17.281,
+    "min": 16.326,
+    "max": 17.54,
+    "spread_pct": 7.03
+   }
+  }
+ }
+}
