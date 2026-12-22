@@ -21,6 +21,15 @@
     "lab/beat_sym/DH_HF_half_h6.blab.json": "6b459ae10a617506877d2a47a5581b658bf18f2c02a4e4d696899e4fc041453d",
     "lab/beat_sym/DH_HF_half_h6.msh": "cd1650589f1663a025dadba3982e61ef5a8ee779701f8f9e936df8cd9905ad58"
    }
+  },
+  "cram": {
+   "reference_only": true,
+   "project": "examples/2x12_CRAM/2x12_CRAM.blab.json",
+   "sha256": {
+    "examples/2x12_CRAM/2x12_CRAM.blab.json": "291840ed8db6cb6182b555e4934bc1ddf284e236a9fc5159b0656e959d16d001",
+    "examples/2x12_CRAM/2x12CRAMExterior_interface_conformed.msh": "bc1ecbeb9400840e057ec84e100459904644a13a1e2e388edb744b16a22584fd",
+    "examples/2x12_CRAM/2x12CRAMInterior.msh": "ff386fa053d6ec2345bb352e929abf7b9bfd8bb380b30f9df3fd57ddf349a2e0"
+   }
   }
  }
 }

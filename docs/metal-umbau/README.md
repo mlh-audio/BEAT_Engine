@@ -5,7 +5,7 @@ Schnellere Metal-Engine (M1 Max) für 3D-Freiform-Waveguides, ohne Qualitätsver
 | Phase | Inhalt | Status |
 |---|---|---|
 | Einrichtung | Fork, Basis `metal-0.10`, Regeln, Doku | erledigt 22.12.2026 |
-| H0 | Messen, Referenz einfrieren | läuft, Branch `h0-messen` |
+| H0 | Messen, Referenz einfrieren | gemessen, Gate bis auf die Streuung bei viertel erfüllt, siehe [Notiz 002](entscheidungen/002-h0-ergebnis.md) |
 | H1 | Spiegelbilder in einem Durchgang | Entwurf fertig, Umbau nach H0 |
 | H2 | Mehrere Frequenzen je Kernel | Entwurf fertig, Entscheidung nach H0 |
 | H3 | Abstandsadaptive Quadratur | offen, nur wenn Rechnen bremst |
@@ -20,8 +20,7 @@ Schnellere Metal-Engine (M1 Max) für 3D-Freiform-Waveguides, ohne Qualitätsver
 
 ## Stand H0 und Übergabe
 
-Fertig: Benchmark, Referenz, Sweeps, Stufenzeiten, Prototyp-Versuch (Zahlen in `MESSWERTE.md`).
-Offen: Umsortier-Rauschen, Metal System Trace, Original gegen unveränderten Fork, Notiz mit Gate und Empfehlung.
+Zahlen in `MESSWERTE.md`, Bewertung und vorgeschlagene Reihenfolge in [Notiz 002](entscheidungen/002-h0-ergebnis.md).
 
 ```sh
 BL=~/Desktop/boundary-lab/.venv/bin/python

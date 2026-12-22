@@ -108,9 +108,9 @@ def collect(run_dir, out):
             "source_sha256": provenance["engine"]["source_sha256"],
             "julia": provenance["runtime"]["julia_version"],
             "julia_threads": provenance["runtime"]["julia_threads"],
-            "blas_threads": diagnostics["blas_threads"],
+            "blas_threads": diagnostics.get("blas_threads"),
             "lookahead": diagnostics.get("sweep_assembly_lookahead"),
-            "solve_methods": sorted({diagnostics["dense_solve_method"], *info.get("solve_methods", [])}),
+            "solve_methods": sorted({str(diagnostics.get("dense_solve_method")), *info.get("solve_methods", [])}),
         }
     np.savez(
         out, freq_hz=np.array(freqs), iterations=np.array(iterations), **{k: np.stack(v) for k, v in stacks.items()}
@@ -188,13 +188,19 @@ def case_project(name):
 
 
 def run(args):
-    busy = subprocess.run(["pgrep", "-fl", "julia.*(coupled_solver|solver.jl)"], capture_output=True, text=True).stdout
+    busy = subprocess.run(
+        ["pgrep", "-fl", "bin/julia .*(coupled_solver|solver).jl"], capture_output=True, text=True
+    ).stdout
     if busy:
         raise SystemExit(f"Another BEAT worker is running, Metal runs must not overlap:\n{busy}")
     state = machine_state()
     if not state["on_mains"] and not args.allow_battery:
         raise SystemExit("On battery. Plug in the charger, or pass --allow-battery for runs whose times do not count.")
-    names = args.cases.split(",") if args.cases else list(CASES["cases"])
+    names = (
+        args.cases.split(",")
+        if args.cases
+        else [n for n, case in CASES["cases"].items() if not case.get("reference_only")]
+    )
     projects = {name: case_project(name) for name in names}
     args.out.mkdir(parents=True, exist_ok=False)
     awake = subprocess.Popen(["caffeinate", "-dims", "-w", str(os.getpid())])
@@ -310,13 +316,19 @@ def noise(args):
 
 
 def freeze(args):
-    if REFERENCE.exists():
-        raise SystemExit(f"{REFERENCE} exists. The reference is frozen once and never overwritten.")
-    rows = json.loads((args.dir / "runs.json").read_text())["rows"]
-    REFERENCE.mkdir(parents=True)
+    """Store the cases of a run that have no reference yet. An existing one is never overwritten."""
+    index = Path(__file__).parent / "reference.json"
     manifest = {"engine_version": CASES["engine_version"], "files": {}}
+    if index.exists():
+        manifest = json.loads(index.read_text())
+    rows = json.loads((args.dir / "runs.json").read_text())["rows"]
+    REFERENCE.mkdir(parents=True, exist_ok=True)
     for name in CASES["cases"]:
         source = args.dir / f"{name}__original__r1.npz"
+        if not source.exists() or f"{name}.npz" in manifest["files"]:
+            continue
+        if (REFERENCE / f"{name}.npz").exists():
+            raise SystemExit(f"{name}: a reference file exists that reference.json does not list")
         row = next(r for r in rows if (r["case"], r["engine"], r["repeat"]) == (name, "original", 1))
         shutil.copyfile(source, REFERENCE / f"{name}.npz")
         manifest["files"][f"{name}.npz"] = {
@@ -324,10 +336,8 @@ def freeze(args):
             "inputs": CASES["cases"][name]["sha256"],
             **{k: row[k] for k in ("source_sha256", "julia", "julia_threads", "blas_threads", "n_freq")},
         }
-    (REFERENCE / "manifest.json").write_text(json.dumps(manifest, indent=1))
-    (Path(__file__).parent / "reference.json").write_text(json.dumps(manifest, indent=1) + "\n")
-    for file in REFERENCE.iterdir():
-        file.chmod(0o444)
+        (REFERENCE / f"{name}.npz").chmod(0o444)
+    index.write_text(json.dumps(manifest, indent=1) + "\n")
     print(REFERENCE)
 
 
@@ -358,7 +368,9 @@ def main():
     sub.add_parser("serve")
     p = sub.add_parser("run")
     p.add_argument("--engines", default="original")
-    p.add_argument("--cases", help=f"comma-separated, default all: {', '.join(CASES['cases'])}")
+    p.add_argument(
+        "--cases", help=f"comma-separated, of {', '.join(CASES['cases'])}; default without reference-only cases"
+    )
     p.add_argument("--repeats", type=int, default=5, help="timed sweeps per case and engine, after one warm-up")
     p.add_argument("--allow-battery", action="store_true")
     p.add_argument("--out", type=Path, required=True)

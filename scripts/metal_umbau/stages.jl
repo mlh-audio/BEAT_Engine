@@ -3,7 +3,7 @@
 #   E=~/Desktop/boundary-lab/.venv/lib/python3.13/site-packages/beat_engine     # or <fork>/src/beat_engine
 #   julia -t 8 --startup-file=no --project=$E/julia_metal scripts/metal_umbau/stages.jl $E MESH SYMMETRY [hz]
 #
-# STAGES_SCAN=1 times the assembly under the engine's existing switches instead.
+# STAGES_SCAN=16x16:512,32x8:512 times the assembly under the engine's existing switches instead.
 # STAGES_LOOP_S=20 repeats the plain assembly for that long instead (for `xctrace`).
 #
 # Reported, median of 5:
@@ -11,6 +11,7 @@
 #   stage *      BLAB_METAL_GATHER_TIMING=1, synchronized after every stage, therefore slower in total
 #   pairs *      pair kernel alone on every chunk: as in the engine, without its memory traffic (compute),
 #                and only its memory traffic (memory). `write` is the first image, `add` every further one.
+#   near *       the memory traffic with a compact block layout
 #   pipeline     maxTotalThreadsPerThreadgroup: 1024 means registers to spare, lower means pressure
 
 const ENGINE = abspath(expanduser(ARGS[1]))
@@ -92,6 +93,26 @@ function memory_only!(blocks, element_count::Int32, chunk_count::Int32, stride::
     return nothing
 end
 
+# The same traffic with the 24 components of 32 neighbouring pairs next to each other (3 KB) instead of
+# 24 streams that are megabytes apart.
+function memory_near!(blocks, element_count::Int32, chunk_count::Int32, value, ::Val{ACC}) where {ACC}
+    position = thread_position_in_grid_2d()
+    x, y = Int32(position.x), Int32(position.y)
+    (x > element_count || y > chunk_count) && return nothing
+    pair = x - Int32(1) + element_count * (y - Int32(1))
+    base = (pair >> 5) * Int32(24 * 32) + (pair & Int32(31)) + Int32(1)
+    c = Int32(0)
+    while c < Int32(24)
+        if ACC
+            @inbounds blocks[base + c * Int32(32)] += value
+        else
+            @inbounds blocks[base + c * Int32(32)] = value
+        end
+        c += Int32(1)
+    end
+    return nothing
+end
+
 pipeline_of(f, args) = Metal.mtlfunction(f, Tuple{map(a -> typeof(Metal.mtlconvert(a)), args)...}).pipeline
 dispatch(f, args, tile, groups) = (Metal.@metal threads=tile groups=groups f(args...); nothing)
 
@@ -106,13 +127,14 @@ call_of(::Val{:compute}, acc, g) = (compute_only!, (
     Val(g.packed.rule), Val(cache.rule_count), 1.2345678f30))
 call_of(::Val{:memory}, acc, g) =
     (memory_only!, (g.blocks, Int32(g.n), Int32(g.count), Int32(g.n * g.width), 1.0f0, acc))
+call_of(::Val{:near}, acc, g) = (memory_near!, (g.blocks, Int32(g.n), Int32(g.count), 1.0f0, acc))
 
 function pair_kernels(variant, acc; launch=true)
     tables = B._metal_fused_gather_tables(cache)
     packed = B._metal_packed_pair_tables_for(cache)
     n = length(cache.element_indices)
     width = tables.chunk_size
-    blocks = Metal.MtlArray{Float32}(undef, 24 * n * width)
+    blocks = Metal.MtlArray{Float32}(undef, 24 * (n * width + 32))
     tile = B._metal_atomic_tile()
     seconds = @elapsed begin
         for chunk in 1:tables.chunk_count
@@ -135,17 +157,19 @@ if haskey(ENV, "STAGES_LOOP_S")
     stop = time() + parse(Float64, ENV["STAGES_LOOP_S"])
     println("LOOP pid=$(getpid())")
     flush(stdout)
+    # STAGES_LOOP_KERNEL=engine|compute|memory runs only the pair kernel; assemble by default
+    kernel = get(ENV, "STAGES_LOOP_KERNEL", "")
+    step = isempty(kernel) ? assemble : () -> pair_kernels(Val(Symbol(kernel)), Val(haskey(ENV, "STAGES_LOOP_ADD")))
     while time() < stop
-        assemble()
+        step()
     end
     exit()
 end
 
-# STAGES_SCAN=1: whole assembly under the engine's existing switches, first line is the default.
+# STAGES_SCAN=16x16:512,32x8:512  whole assembly under the engine's existing switches, as
+# BLAB_METAL_ATOMIC_TILE:BLAB_METAL_GATHER_BUDGET_MB. The default is 16x16:512.
 if haskey(ENV, "STAGES_SCAN")
-    settings = [(tile, mb) for (tile, mb) in (("16x16", "512"), ("32x8", "512"), ("8x32", "512"), ("32x4", "512"),
-        ("32x16", "512"), ("8x8", "512"), ("16x16", "128"), ("16x16", "64"), ("16x16", "32"), ("16x16", "1024"),
-        ("16x16", "2048"), ("16x16", "512"))]
+    settings = split.(split(ENV["STAGES_SCAN"], ","), ":")
     for (tile, mb) in settings
         ENV["BLAB_METAL_ATOMIC_TILE"] = tile
         ENV["BLAB_METAL_GATHER_BUDGET_MB"] = mb
@@ -175,7 +199,8 @@ for key in sort(collect(keys(first(runs))))
 end
 flush(stdout)
 for (label, variant, acc) in (("engine write", :engine, false), ("engine add", :engine, true),
-        ("compute", :compute, false), ("memory write", :memory, false), ("memory add", :memory, true))
+        ("compute", :compute, false), ("memory write", :memory, false), ("memory add", :memory, true),
+        ("near write", :near, false), ("near add", :near, true))
     pipeline = pair_kernels(Val(variant), Val(acc); launch=false)
     @printf("pairs %-14s %.4f   pipeline maxThreads %d width %d\n", label,
         middle(() -> pair_kernels(Val(variant), Val(acc))),

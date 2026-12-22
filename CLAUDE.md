@@ -24,8 +24,8 @@ Umbauten zusammen (nicht je Umbau). Pegel relativ zum Maximum:
 | bis -20 dB | 0,1 dB |
 | bis -40 dB | 0,5 dB |
 
-Reines Umsortieren (Summationsreihenfolge, Zusammenlegen von Durchgängen) muss im Löser-Rauschen bleiben,
-also in der Streuung zweier Läufe der unveränderten Engine. Verglichen wird der komplexe Druck, nicht nur
+Reines Umsortieren (Summationsreihenfolge, Zusammenlegen von Durchgängen) muss im Löser-Rauschen bleiben. Zwei
+Läufe der unveränderten Engine sind bitgleich, Maßstab ist deshalb das Umsortier-Rauschen in `MESSWERTE.md`. Verglichen wird der komplexe Druck, nicht nur
 der Pegel. Was die Grenze reißt, wird nicht übernommen, egal wie schnell es ist.
 
 ## Befehle (im Repo-Ordner)

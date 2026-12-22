@@ -36,6 +36,19 @@
    "julia_threads": 8,
    "blas_threads": 7,
    "n_freq": 40
+  },
+  "cram.npz": {
+   "sha256": "551cd705e0fca869cada33f1c3b5d9f9a5c18108f8f7f2790b3cfa78f287ed17",
+   "inputs": {
+    "examples/2x12_CRAM/2x12_CRAM.blab.json": "291840ed8db6cb6182b555e4934bc1ddf284e236a9fc5159b0656e959d16d001",
+    "examples/2x12_CRAM/2x12CRAMExterior_interface_conformed.msh": "bc1ecbeb9400840e057ec84e100459904644a13a1e2e388edb744b16a22584fd",
+    "examples/2x12_CRAM/2x12CRAMInterior.msh": "ff386fa053d6ec2345bb352e929abf7b9bfd8bb380b30f9df3fd57ddf349a2e0"
+   },
+   "source_sha256": "c3569d4f4e2bf82ce416b759a6db3cd642dc94d50b7ed8f73d5d899cc36fd4ea",
+   "julia": "1.12.7",
+   "julia_threads": 8,
+   "blas_threads": null,
+   "n_freq": 200
   }
  }
 }
