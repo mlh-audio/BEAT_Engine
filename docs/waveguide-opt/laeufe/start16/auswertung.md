@@ -63,6 +63,9 @@ Regel vorher festlegen, und zwar so, dass bloßes Verbreitern nicht gewinnt: 85 
 Log-Dichte als heute und als die Gegenprobe „Streuung mal 1,2“, Suchergebnis nicht schlechter. Bis dahin keine weiteren Suchen
 auf dem Mac.
 
+**Nachtrag, 22.12.2026:** Eine Verbesserung wurde so geprüft und hat nicht bestanden, der Finder bleibt unverändert
+([STREUUNG.md](../../STREUUNG.md)). An 48 Suchen mit runden Hörnern lag er bei 90 bis 94 %.
+
 ## Die 2,8 dB zwischen feinem und normalem Netz
 
 Größte Abweichung je Suche, Bereich bis -40 dB: 2,4 / 2,5 / 2,8 dB. Alle drei liegen an derselben Stelle: 16 kHz, diagonale Ebene,

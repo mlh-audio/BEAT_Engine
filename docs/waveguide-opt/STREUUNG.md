@@ -3,7 +3,9 @@
 **Anlass:** Bis 16 kHz lagen nur 122 von 144 Ergebnissen in ± 2 Standardabweichungen, verlangt waren 85 %
 ([Auswertung](laeufe/start16/auswertung.md)). Vor allem am Anfang ist der Finder zu sicher.
 
-**Änderung:** eine Stelle in `CurveModel._fit` (`surrogate.py`). Die Streuung kommt nicht mehr aus der Anpassung an die bekannten
+**Ergebnis: nicht bestanden, nicht übernommen.** Der Finder bleibt, wie er ist. Ergebnis und Einordnung stehen am Ende.
+
+**Geprüfte Änderung:** eine Stelle in `CurveModel._fit` (`surrogate.py`). Die Streuung kommt nicht mehr aus der Anpassung an die bekannten
 Formen, sondern daraus, wie gut jede Form von den übrigen vorhergesagt wird. Geteilt wird durch n minus die Zahl der Maße minus 1,
 mindestens durch n / 3. Die vorhergesagten Kurven selbst ändern sich nicht, nur ihre Unsicherheit.
 
@@ -39,3 +41,35 @@ beim heutigen Stand.
    mehr als 0,5 Punkte schlechter, und bei den neuen Suchen liegen 85 bis 99 % im Bereich.
 
 Die verfehlte 85-%-Regel aus Schritt 1 bleibt verfehlt. Diese Prüfung ersetzt sie nicht.
+
+## Ergebnis
+
+Prüfung 1, 1.152 Vorhersagen aus 24 Suchen mit runden Hörnern ([streuung_pruefung.py](streuung_pruefung.py)):
+
+| | in ± 2 Standardabweichungen | Log-Dichte | Form 13 bis 30 | Form 31 bis 60 |
+|---|---:|---:|---:|---:|
+| heute | 93,8 % | **1,251** | 90,7 % | 95,7 % |
+| Gegenprobe, mal 1,2 | 96,3 % | 1,211 | 94,2 % | 97,5 % |
+| neu | 96,8 % | 1,177 | 97,0 % | 96,7 % |
+
+Neu ist in nur 6 von 24 Suchen besser, verlangt waren 17. Mehr Treffer, aber unnötig breite Bereiche: Genau dagegen war die
+Log-Dichte in der Regel. Weil alle drei Prüfungen bestehen müssen, steht das Ergebnis fest. Prüfung 3 lief schon an und
+wurde nach den ersten Formen abgebrochen, Prüfung 2 entfällt.
+
+Nachträglich, ohne Regel: dieselbe Reihe mit 6 statt 3 Maßen (`a_sechs_masse`, wieder 1.152 Vorhersagen).
+
+| | in ± 2 Standardabweichungen | Log-Dichte | Form 13 bis 30 | Form 31 bis 60 |
+|---|---:|---:|---:|---:|
+| heute | 90,4 % | -0,867 | 87,3 % | 92,2 % |
+| Gegenprobe, mal 1,2 | 94,1 % | -0,764 | 91,2 % | 95,8 % |
+| neu | 94,1 % | -0,830 | 93,1 % | 94,7 % |
+
+## Einordnung
+
+- An 48 Suchen, die mit der Auswahl nichts zu tun hatten, liegt der heutige Finder bei 90 bis 94 %, also in der verlangten Spanne.
+  Einen groben Fehler in seiner Streuung gibt es nicht. Runde Hörner sind aber einfacher als eckige.
+- Bei wenigen Formen ist er etwas zu sicher, mit mehr Maßen stärker. Bei eckigen Hörnern mit 5 Maßen ist das am deutlichsten.
+- Läge der wahre Anteil bei 88 %, kämen 122 oder weniger von 144 in rund 14 % der Fälle allein durch Zufall heraus. Bei
+  90 % wären es rund 3 %. Vorhersagen einer Suche hängen zusammen, der Zufall ist also eher größer.
+- Ein Aufschlag, der bei den eckigen Hörnern passt, macht die Vorhersage bei den runden mit 3 Maßen schlechter. Weitere
+  Varianten an denselben Daten zu probieren, führt nur dazu, die Regel irgendwann zufällig zu treffen.
