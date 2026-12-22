@@ -1,0 +1,27 @@
+[
+ {
+  "trial": "a_sechs_masse",
+  "against": "0_drei_masse",
+  "rule": "better",
+  "wins": 21,
+  "median_gain_points": 0.816168277506442,
+  "passed": false,
+  "fine_mesh": {
+   "rule": "better",
+   "wins": 21,
+   "median_gain_points": 0.8182555891204615,
+   "passed": false
+  }
+ },
+ {
+  "trial": "b_unsicher",
+  "against": "0_drei_masse",
+  "rule": "fewer",
+  "wins": 7,
+  "median_shapes_old": 14.0,
+  "median_shapes_new": 15.0,
+  "never_reached": 0,
+  "saved": -0.0714285714285714,
+  "passed": false
+ }
+]
