@@ -17,6 +17,8 @@ Schnellere Metal-Engine (M1 Max) für 3D-Freiform-Waveguides, ohne Qualitätsver
 - [entwurf-h1-h2/ENTWURF.md](entwurf-h1-h2/ENTWURF.md): Entwurf für H1, H2 und den Metal-Kernel-Test, mit Prototypen
   und Messliste für H0
 - [UPSTREAM-0.11-0.14.md](UPSTREAM-0.11-0.14.md): was Upstream seit 0.10.0 geändert hat und warum 0.10.0 Basis bleibt
+- [../../waveguide_opt/README.md](../../waveguide_opt/README.md): Testfall 0 der Waveguide-Optimierung, nutzt die Engine
+  unverändert. Läufe und Erkenntnisse: [../waveguide-opt/VERSUCHSBUCH.md](../waveguide-opt/VERSUCHSBUCH.md)
 
 ## Stand H0 und Übergabe
 
