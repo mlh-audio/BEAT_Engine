@@ -9,6 +9,7 @@ Die Engine bleibt unverändert. Konzept: https://claude.ai/artifact/VBU5uPeCZaW9
 | `engine.py` | ein warmer BEAT-Worker, Netz im Speicher, Druck in 7 Ebenen (0 bis 90 Grad in 15er-Schritten). Die Note liest nur waagerecht, senkrecht und diagonal |
 | `scoring.py` | Abdeckung 50, Welligkeit 31, Schulter 19 Punkte; Nebenkeulen bis 90° ziehen bis zu 20 ab |
 | `evenness.py` | zweite Note in dB, ohne Gewichte: Unruhe und Drift. Steht daneben, die Suche benutzt sie nicht |
+| `steckbrief.py` | feste Zahlen neben der Note, zum Beispiel die Note ab 1 kHz. Nur Anzeige |
 | `pretest.py` | Vorabtest vor dem ersten langen Lauf |
 | `journal.py`, `bericht.py` | wer, wann, womit; Versuchsbuch und Bericht mit Bildern |
 | `druckteil.py` | Druckdateien mit Wand, Front und Treiberanschluss, siehe `docs/waveguide-opt/druck/` |
@@ -175,6 +176,9 @@ wg compare $R/ga_? $R/zufall_?
   nebeneinander: alte Note, Unruhe, Unruhe und Drift (`zweitnote.md`, `zweitnote.jsonl`). Es ändert keine Datei des Laufs.
   Weniger dB ist besser. Mit = markierte Plätze sind wegen des Netzrauschens nicht vom Besten zu unterscheiden, siehe
   [../docs/waveguide-opt/ZWEITE-NOTE.md](../docs/waveguide-opt/ZWEITE-NOTE.md).
+- `steckbrief ORDNER` zeigt zu jedem gespeicherten Horn feste Zahlen neben der Note (`steckbrief.md`, alle Hörner in
+  `steckbrief.jsonl`), ohne zu rechnen und ohne eine Datei des Laufs zu ändern. `bericht` zeigt den des Siegers. Was die
+  Zahlen heißen: [../docs/waveguide-opt/STECKBRIEF.md](../docs/waveguide-opt/STECKBRIEF.md).
 - `netzrauschen ORDNER` misst, ab welchem Abstand zwei Formen nach der zweiten Note wirklich verschieden sind: 8 Formen auf
   1,5-mal feinerem Netz. Nach `check` starten, dessen feine Druckwerte (`fine/`) werden wiederverwendet.
   Für andere, gleich gerechnete Läufe: `zweitnote LAUF --noise-from ORDNER`.
