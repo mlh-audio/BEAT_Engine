@@ -33,6 +33,8 @@ Netze werden nicht gespeichert: Aus Maßen und Commit entstehen sie in 0,1 s neu
 
 - `python -m waveguide_opt bericht ORDNER` schreibt `bericht/bericht.md` mit Bildern: Verlauf, Sieger, Einfluss der Maße,
   Kreuzen gegen Mutieren, Auffälligkeiten und Hinweise für den nächsten Lauf. Das geht jederzeit und beliebig oft.
+- `python -m waveguide_opt steckbrief ORDNER` schreibt zu jedem Horn feste Zahlen neben der Note, siehe
+  [STECKBRIEF.md](STECKBRIEF.md).
 - `python -m waveguide_opt versuchsbuch OBERORDNER` listet alle Läufe darunter, auch abgebrochene, in `versuchsbuch.md`.
   Nach jedem Lauf geschieht das von selbst.
 - [VERSUCHSBUCH.md](VERSUCHSBUCH.md) im Repo ist die Fassung zum Lesen: je Lauf Frage, Ergebnis und was wir daraus lernen.

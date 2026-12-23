@@ -9,6 +9,7 @@ import numpy as np
 
 from .geometry import HALF_WIDTH, LOWER, NAMES, UPPER, Shape, mouth_size, radius
 from .search import diversity
+from .steckbrief import cells, explanation, of_record
 from .surrogate import forecasts
 
 LABELS = {
@@ -295,6 +296,10 @@ def write(folder, setup: dict, records: list[dict]) -> str:
     for record in distinct(ranked):
         values = [record["score"]["total"], *(record["score"]["parts"][p] for p in shown), *record["shape"].values()]
         lines.append("| " + " | ".join(f"{v:.1f}" for v in values) + " |")
+    shown = of_record(folder, setup, best)
+    lines += ["", "## Steckbrief des Siegers", "", "| | |", "|---|---:|"]
+    lines += [f"| {name} | {value} |" for name, value in cells(shown).items()]
+    lines += ["", *explanation(shown), "", "Für alle Hörner: `python -m waveguide_opt steckbrief ORDNER`."]
     lines += ["", "## Verlauf", "", "![Verlauf](verlauf.png)", "", "## Einfluss der Maße", "", "![Maße](masse.png)", ""]
     if model:
         lines.append(
