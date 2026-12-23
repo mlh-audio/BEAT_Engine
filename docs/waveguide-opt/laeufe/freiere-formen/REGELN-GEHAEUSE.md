@@ -8,3 +8,8 @@ Halbmesser, erlaubt sind 190. Das ist eine Frage an die Simulation, kein Vorschl
 - **Das Gehäuse begrenzt**, wenn die große Front in allen 4 Paaren besser ist und im Median mindestens 1 Punkt bringt, auf dem Netz des Macs mit 13
   Frequenzen bis 8 kHz. Dazu wird gezeigt, in welchem Frequenzbereich der Unterschied entsteht.
 - Fehlt die Zeit für alle 4, gibt es kein Urteil.
+
+## Nachtrag, 23.12.2026, 4:50 Uhr, nach dem Ergebnis der ersten vier Suchen
+
+Die große Front allein war rund 2 Punkte **schlechter** (Regel verfehlt), und alle vier Sieger lagen an der Tiefengrenze von 160 mm. Ein größerer Mund braucht vermutlich
+auch mehr Tiefe. Deshalb dieselben vier Suchen noch einmal mit Tiefe bis 240 mm, gleiche Regel. Diese Frage ist erst durch das Ergebnis entstanden, sie zählt nur als Hinweis.
