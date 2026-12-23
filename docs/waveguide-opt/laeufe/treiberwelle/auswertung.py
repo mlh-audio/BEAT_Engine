@@ -100,6 +100,14 @@ def main() -> None:
             ]:
                 parts = lost_per_band(notes[a][angle]) - lost_per_band(notes[b][angle])
                 print(f"     {title}:", ", ".join(f"{n} {v:+.2f}" for n, v in zip(BANDS, parts, strict=True)))
+        print("Größte Pegeländerung gegen flach in dB, relativ zur Achse, bis 60 Grad, ab 8 kHz:")
+        for name in notes:
+            hz, _, p = read(folder / name)
+            level = 20 * np.log10(np.abs(p))
+            level -= level[..., :1]
+            for angle, change in zip(angles[1:], np.abs(level[1:] - level[0]), strict=True):
+                worst = change[:, :, ANGLES_DEG <= 60].max(axis=(1, 2))[hz > 7900]
+                print(f"  {name:12s} {angle:2.0f}:", " ".join(f"{v:.2f}" for v in worst))
         print("Breite waagerecht in Grad ab 8 kHz:")
         for name in ("heute_4", "hals_4", "ohne_beulen", "mit_beulen"):
             for angle in angles:

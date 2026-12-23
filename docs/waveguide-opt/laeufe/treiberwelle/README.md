@@ -16,7 +16,7 @@ Feines Netz, 31 Frequenzen von 500 Hz bis 16 kHz.
 ## Was die Wölbung ändert
 
 - **Alle Hörner verlieren fast gleich viel**, deshalb bleibt der Abstand: rund 0,6 Punkte bei 14 Grad, 1,0 bei 21 Grad, 1,6 bei 31 Grad.
-- **Bis 11 kHz ändert sich fast nichts** (Pegel bis 60 Grad zur Achse höchstens 0,1 dB). Bei 12,7 kHz sind es bis 0,4 dB, bei 14 kHz bis 1,5 dB, bei 16 kHz 2,0 bis 3,4 dB (14 und 21 Grad).
+- **Bis 11 kHz ändert sich fast nichts** (Pegel relativ zur Achse, bis 60 Grad: höchstens 0,1 dB). Bei 12,7 kHz sind es bis 0,4 dB, bei 14 kHz bis 1,5 dB, bei 16 kHz 2,0 bis 3,4 dB (14 und 21 Grad).
 - **Eine stärker gewölbte Welle macht das Horn ganz oben schmaler, nicht breiter.** Breite waagerecht, Startwert 4:
 
 | | 12,7 kHz | 14,3 kHz | 16 kHz |
@@ -25,7 +25,8 @@ Feines Netz, 31 Frequenzen von 500 Hz bis 16 kHz.
 | Hals-Sieger, flach / 14 / 21 Grad | 89 / 89 / 88 | 91 / 88 / 86 | 87 / 81 / 78 |
 
 - Der Hals-Sieger ist bei allen Wellen oben breiter als das heutige Horn. Weiter kommen rund zwei Drittel des Gewinns aus den vier Frequenzen über 11 kHz (0,8 bis 1,3 Punkte), 0,4 bis 0,7 aus 1 bis 8 kHz.
-- Die **absolute Note** hängt bei 14 und 16 kHz also am Treiber, der **Vergleich** dieser Hörner nicht.
+- Die **absolute Note** hängt bei 14 und 16 kHz also am Treiber, der **Vergleich** dieser Hörner kaum: Der Gewinn je Paar ändert sich um bis zu 0,15 Punkte. Abstände in dieser Größe
+  sagen nichts, deutlich größere bleiben.
 
 ## Die zehn gezielten Beulen
 
@@ -39,6 +40,7 @@ Das beste Horn der Druckfehler-Studie mit und ohne Beulen, nur beschrieben:
 | 31 Grad | 78,47 | 81,15 | +2,68 |
 
 Auch dieser Gewinn hängt nicht an der flachen Scheibe. Ob ihn Druckfehler übrig lassen, ist eine andere Frage (Druckfehler-Studie). Es ist nur ein Horn.
+Die erste Beule verschiebt auch den Rand der Halsscheibe (Halbmesser 12,54 statt 12,80 mm). Scheibe und Abstand der Punktquelle sind mit Beulen deshalb 2 % kleiner.
 
 ## Kontrollen
 
@@ -53,7 +55,9 @@ Auch dieser Gewinn hängt nicht an der flachen Scheibe. Ob ihn Druckfehler übri
 Die Beulen-Rechnung mit flacher Welle trifft außerdem die 82,58 Punkte aus der Druckfehler-Studie.
 
 Ein erster Versuch der bekannten Lösung am ganzen Hornkörper war unbrauchbar: Suchnetz, Punktquelle für 31 Grad, 0,6 dB daneben bei 8 kHz und 7 dB bei 16 kHz, weil dort auch die groben Dreiecke der Rückwand (14 mm)
-mitschwingen müssten. Deshalb der kleine, rundum feine Körper mit gleicher Halsscheibe. Er prüft die Quelle, nicht das Hornnetz. Das wurde vor den Regeln entschieden.
+mitschwingen müssten. Deshalb der kleine, rundum feine Körper mit gleicher Halsscheibe. Er prüft die Quelle, nicht das Hornnetz.
+Gewölbt und flach unterscheidet er erst ab etwa 13 kHz, darunter wirkt die Wölbung kaum. Die Umrechnung vom Winkel in den Abstand der Punktquelle prüft er nicht, weil beide Seiten dieselbe benutzen. Sie ist
+von Hand nachgerechnet, auch vom zweiten Claude. Der fand außerdem: Mit absichtlich umgekehrtem Vorzeichen steigt der Fehler (Suchnetz, 21 Grad, 16 kHz) von 0,154 auf 0,752 dB. Das wurde vor den Regeln entschieden.
 
 ## Grenzen
 
@@ -67,7 +71,7 @@ mitschwingen müssten. Deshalb der kleine, rundum feine Körper mit gleicher Hal
 ## Was daraus folgt
 
 - Der Hals-Lauf (Schritt 2 des Plans) ist durch das Treibermodell nicht in Frage gestellt.
-- Suche und Vergleich ähnlicher Hörner können mit der flachen Scheibe weiterlaufen. Sieger werden zusätzlich mit dem Winkel des gewählten Treibers nachgerechnet.
+- Suche und Vergleich ähnlicher Hörner können mit der flachen Scheibe weiterlaufen, solange der Abstand deutlich über 0,15 Punkten liegt. Sieger werden zusätzlich mit dem Winkel des gewählten Treibers nachgerechnet.
 - Punkte bei 14 und 16 kHz bleiben als absolute Zahl unsicher.
 
 ## Nachrechnen
