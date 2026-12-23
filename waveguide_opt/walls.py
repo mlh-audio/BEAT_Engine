@@ -166,7 +166,7 @@ class RosseWall(Wall):
 class FreeWall(Wall):
     """The angle grows from the throat angle through 8 free values. PCHIP joins them without overshoot."""
 
-    PLACES = np.array([0.03, 0.08, 0.18, 0.35, 0.55, 0.75, 0.9, 1.0])  # shares of the wall length, dense at both ends
+    PLACES = np.array([0.03, 0.08, 0.2, 0.4, 0.55, 0.82, 0.93, 1.0])  # shares of the wall length, dense at both ends
     names = tuple(f"angle_{round(100 * place)}" for place in PLACES)
 
     def limits(self):
@@ -177,7 +177,7 @@ class FreeWall(Wall):
             (0.5 * half, 1.4 * half),
             (0.5 * half, 1.4 * half),
             (0.6 * half, 65.0),
-            (0.7 * half, 80.0),
+            (0.7 * half, 85.0),
             (40.0, 90.0),
             (50.0, 90.0),
         ]

@@ -116,7 +116,7 @@ def test_free_wall_can_copy_the_best_round_horns_known():
         copy = wall.fit(r, z)
         assert np.all((copy >= wall.lower) & (copy <= wall.upper))
         assert wall.buildable([wall.unit(copy)])[0]
-        assert walls.distance(wall.profile(copy, 1200), (r, z)) < 0.4
+        assert walls.distance(wall.profile(copy, 1200), (r, z)) < 0.2
 
 
 def test_walls_plug_into_the_learning_search():
