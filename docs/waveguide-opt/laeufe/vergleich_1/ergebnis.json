@@ -1,0 +1,80 @@
+{
+ "pairs": [
+  "90x90, Startwert 1",
+  "90x90, Startwert 2",
+  "90x60, Startwert 1",
+  "90x60, Startwert 2",
+  "60x40, Startwert 1",
+  "60x40, Startwert 2",
+  "75x50, Startwert 1",
+  "75x50, Startwert 2"
+ ],
+ "B": {
+  "shapes_A": [
+   18,
+   24,
+   18,
+   20,
+   20,
+   19,
+   18,
+   28
+  ],
+  "shapes_B": [
+   1,
+   14,
+   1,
+   1,
+   1,
+   4,
+   1,
+   9
+  ],
+  "wins": 8,
+  "median_shapes": 1.0,
+  "median_fine_gain": -0.05561397998830131,
+  "passed": true
+ },
+ "C": {
+  "shapes_A": [
+   18,
+   24,
+   18,
+   20,
+   20,
+   19,
+   18,
+   28
+  ],
+  "shapes_C": [
+   9,
+   7,
+   7,
+   8,
+   6,
+   11,
+   8,
+   11
+  ],
+  "wins": 8,
+  "median_shapes": 8.0,
+  "median_fine_gain": -0.0051105507447744,
+  "passed": true
+ },
+ "try_B_and_C": false,
+ "forecasts": {
+  "A": {
+   "inside": 331,
+   "of": 384
+  },
+  "B": {
+   "inside": 232,
+   "of": 240
+  },
+  "C": {
+   "inside": 242,
+   "of": 288
+  }
+ },
+ "complete": true
+}

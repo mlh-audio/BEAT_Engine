@@ -204,7 +204,8 @@ def test_whole_comparison_from_the_command_line(tmp_path, knowledge, monkeypatch
         def __exit__(self, *_):
             pass
 
-    monkeypatch.setattr(command_line, "open_engine", lambda _args: Opened())
+    # Not `open_engine` itself: it reads the parsed arguments, which this test must cover too.
+    monkeypatch.setattr("waveguide_opt.engine.Engine", lambda *_args, **_options: Opened())
     monkeypatch.setattr(command_line, "engine_identity", lambda: "")
     folders = ["--collection", str(knowledge.folder / "sammlung"), "--round", str(knowledge.folder / "rund")]
     tests = ["--mesh-scale", "4", "--budgets", "14", "2", "5", "--frequencies", *map(str, FREQUENCIES)]
