@@ -55,9 +55,9 @@ Die erste Beule verschiebt auch den Rand der Halsscheibe (Halbmesser 12,54 statt
 Die Beulen-Rechnung mit flacher Welle trifft außerdem die 82,58 Punkte aus der Druckfehler-Studie.
 
 Ein erster Versuch der bekannten Lösung am ganzen Hornkörper war unbrauchbar: Suchnetz, Punktquelle für 31 Grad, 0,6 dB daneben bei 8 kHz und 7 dB bei 16 kHz, weil dort auch die groben Dreiecke der Rückwand (14 mm)
-mitschwingen müssten. Deshalb der kleine, rundum feine Körper mit gleicher Halsscheibe. Er prüft die Quelle, nicht das Hornnetz.
+mitschwingen müssten. Deshalb der kleine, rundum feine Körper mit gleicher Halsscheibe. Er prüft die Quelle, nicht das Hornnetz. Das wurde vor den Regeln entschieden.
 Gewölbt und flach unterscheidet er erst ab etwa 13 kHz, darunter wirkt die Wölbung kaum. Die Umrechnung vom Winkel in den Abstand der Punktquelle prüft er nicht, weil beide Seiten dieselbe benutzen. Sie ist
-von Hand nachgerechnet, auch vom zweiten Claude. Der fand außerdem: Mit absichtlich umgekehrtem Vorzeichen steigt der Fehler (Suchnetz, 21 Grad, 16 kHz) von 0,154 auf 0,752 dB. Das wurde vor den Regeln entschieden.
+von Hand nachgerechnet, auch vom zweiten Claude. Der fand außerdem: Mit absichtlich umgekehrtem Vorzeichen steigt der Fehler (Suchnetz, 21 Grad, 16 kHz) von 0,154 auf 0,752 dB.
 
 ## Grenzen
 
