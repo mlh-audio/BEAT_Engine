@@ -99,7 +99,7 @@ und ihr Ziel (70 x 50 Grad) sind andere.
 
 ## Vorschlag für den nächsten Mac-Lauf (erledigt, siehe [BESTAETIGUNG.md](BESTAETIGUNG.md))
 
-Gelaufen ohne die Prüfung „Hals ± 0,5 mm“, sie ist weiter offen.
+Die Prüfung „Hals ± 0,5 mm“ kam danach in der Cloud: [HALSPROBE.md](HALSPROBE.md).
 
 `throat` als sechstes Maß mit Untergrenze 0,3 statt 0,5, gegen heute, eigene Regeln vorher fest:
 

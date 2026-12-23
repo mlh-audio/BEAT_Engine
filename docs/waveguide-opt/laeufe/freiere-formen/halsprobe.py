@@ -101,7 +101,7 @@ def report(out: Path, mac: Path) -> None:
             print(f"\nGewinn, Netz {mesh_name}, Fehler {kind[1:] or 'keiner'}, Startwerte {seeds}")
             for i, wave in enumerate(WAVES):
                 gain = (new - old)[:, i]
-                passed = len(seeds) == 3 and np.median(gain) >= 1 and (gain > 0).all()
+                passed = bool(np.median(gain) >= 1 and (gain > 0).all()) if len(seeds) == 3 else "nur drei Paare zählen"
                 print(f"  {wave:2.0f} Grad: {gain.round(2)}  Median {np.median(gain):+.3f}  bestanden: {passed}")
             if kind and mesh_name == "suche":
                 for arm, total in (("heute", old), ("throat", new)):
