@@ -1,4 +1,4 @@
-"""Command line: python -m waveguide_opt {pretest,ga,random,model,collect,check,compare,score-msh,rescore,netzrauschen,zweitnote,report,bericht,versuchsbuch}."""
+"""Command line: python -m waveguide_opt {pretest,ga,random,model,collect,check,compare,score-msh,rescore,netzrauschen,zweitnote,steckbrief,report,bericht,versuchsbuch}."""
 
 from __future__ import annotations
 
@@ -257,6 +257,12 @@ def second_score(args) -> str:
     return write(args.folder, ANGLES_DEG, noise_folder=args.noise_from)
 
 
+def horn_profiles(args) -> str:
+    from .steckbrief import write
+
+    return write(args.folder, args.top)
+
+
 def require_same_code(setup: dict) -> None:
     if engine_identity() != setup["engine_id"]:
         raise SystemExit("The engine changed since this run; check with the engine that produced it.")
@@ -457,6 +463,10 @@ def main(argv=None) -> None:
     sub.add_argument("folder", type=Path)
     sub.add_argument("--noise-from", type=Path, help="run folder whose `netzrauschen` sets the limits for ties")
     sub.set_defaults(run=lambda a: print(second_score(a)))
+    sub = commands.add_parser("steckbrief", help="fixed numbers for every stored shape, without solving again")
+    sub.add_argument("folder", type=Path)
+    sub.add_argument("--top", type=int, default=10, help="rows shown per ranking; the file next to it holds all")
+    sub.set_defaults(run=lambda a: print(horn_profiles(a)))
     sub = commands.add_parser("netzrauschen", parents=[solving], help="limits for ties of the second score")
     sub.add_argument("folder", type=Path)
     sub.add_argument("--refine", type=float, default=1.5)
