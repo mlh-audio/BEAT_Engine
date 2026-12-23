@@ -16,8 +16,8 @@ etwa 2,7 kHz. Der Suchteil ist unvollständig und nicht entschieden.
 | Runde 2 | `basis` und `tief` fertig, `hoch` 16 von 60, `beides` nicht begonnen |
 | Runde 3 | nicht begonnen |
 
-424 Hörner, keine fehlgeschlagene Form. Um 0:41 Uhr blieb der Lauf stehen, vermutlich weil der Mac einschlief (nicht belegt). Um
-10:37 Uhr lief er kurz weiter, da verweigerte macOS den Zugriff auf den Ordner. Alle weiteren Starts scheiterten, Ende 10:43 Uhr. Die Zeile
+424 Hörner, keine fehlgeschlagene Form. Um 0:41 Uhr blieb der Lauf stehen: Laut Prüfung auf dem M4 schlief er
+nicht, sondern macOS fragte neu nach dem Zugriff auf den Schreibtisch. Um 10:37 Uhr ging es kurz weiter, der Zugriff war aber verweigert. Alle weiteren Starts scheiterten, Ende 10:43 Uhr. Die Zeile
 "Runde 2 fertig" im Log stimmt deshalb nicht.
 
 ## Teil 1: Karte
