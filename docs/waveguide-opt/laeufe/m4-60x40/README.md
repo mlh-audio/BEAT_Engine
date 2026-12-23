@@ -1,25 +1,29 @@
 # 60 x 40: mehr Tiefe, höherer Mund oder beides? Ergebnis
 
-Lauf auf dem zweiten Mac (M4) in der Nacht zum 23.12.2026, Commit `d4885ba`. Regeln vorab: [REGELN.md](REGELN.md), nicht geändert.
+Lauf auf dem zweiten Mac (M4) am 22. und 23.12.2026, Commit `d4885ba`. Regeln vorab: [REGELN.md](REGELN.md), nicht geändert.
 Ausgewertet in der Cloud mit `auswertung.py`, alle Zahlen in `ergebnis.json`.
 
-**Kurz:** Nach der Regel wirkt Tiefe, Mundhöhe für sich allein nicht. Tiefe entscheidet vor allem, ob ein Horn mit höherem Mund die 50 Grad
-überhaupt unterschreitet. Am frühesten unterschreiten sie Hörner mit 320 mm Tiefe und 370 mm Höhe (etwa 2,0 kHz), sie gehen aber
-darüber wieder auf. Dauerhaft bis 8 kHz halten die besten Hörner der Karte ab etwa 2,5 kHz, die Sieger des Finders ab etwa 2,8 kHz.
-Der Suchteil ist unvollständig und nicht entschieden.
+**Kurz:**
 
-## Was fertig wurde
+- **Haltefrequenz: keine Verbesserung.** In den Suchen halten die 40 Grad senkrecht auch mit mehr Platz kaum früher: im Median ab 2,64 statt
+  2,73 kHz, 0,05 Oktaven, verlangt 0,167.
+- **Note: höher und tiefer zusammen gewinnt,** im Median 1,45 Punkte, in 3 von 3 Runden. Nur höher 0,79 Punkte, nur tiefer nichts.
+- **Karte:** Nach der Regel wirkt Tiefe, Mundhöhe für sich allein nicht. Tiefe entscheidet vor allem, ob ein Horn mit höherem Mund die 50 Grad
+  überhaupt unterschreitet. Am frühesten unterschreiten sie Hörner mit 320 mm Tiefe und 370 mm Höhe (etwa 2,0 kHz), sie gehen aber darüber
+  wieder auf. Dauerhaft bis 8 kHz halten die besten Hörner der Karte ab etwa 2,5 kHz, alle zwölf Sieger des Finders ab 2,8 kHz.
+- Drei Runden sind laut Regeln nur ein Hinweis: Eine von zwei gleich guten Seiten gewinnt in 12,5 % der Fälle alle drei, und es sind fünf
+  Vergleiche.
 
-| Teil | Stand |
-|---|---|
-| Karte | 48 von 48 |
-| Runde 1 | vollständig, 4 x 60 Formen, Sieger nachgerechnet |
-| Runde 2 | `basis` und `tief` fertig, `hoch` 16 von 60, `beides` nicht begonnen |
-| Runde 3 | nicht begonnen |
+## Was gerechnet wurde
 
-424 Hörner, keine fehlgeschlagene Form. Um 0:41 Uhr blieb der Lauf stehen: Laut Prüfung auf dem M4 schlief er
-nicht, sondern macOS fragte neu nach dem Zugriff auf den Schreibtisch. Um 10:37 Uhr ging es kurz weiter, der Zugriff war aber verweigert. Alle weiteren Starts scheiterten, Ende 10:43 Uhr. Die Zeile
-"Runde 2 fertig" im Log stimmt deshalb nicht.
+48 Hörner der Karte und drei Runden mit je vier Suchen zu 60 Formen, zusammen 768 Hörner, keine fehlgeschlagene Form. Runde 4 passte nicht mehr
+in die Zeit.
+
+Der Lauf war unterbrochen. Um 0:41 Uhr blieb er in Runde 2 stehen: Laut Prüfung auf dem M4 schlief der Mac nicht, sondern macOS fragte neu
+nach dem Zugriff auf den Schreibtisch. Um 11:01 Uhr ging es aus einer Kopie im Benutzerordner weiter, gleicher Commit, gleiche Engine-Kennung,
+bis 12:48 Uhr. `hoch` 2 wurde nach 16 Formen fortgesetzt. Alle vorher gerechneten Schalldrücke sind bitgleich erhalten, an die Listen wurde nur
+angehängt. Zwei Meldungen im Log stimmen nicht: "Runde 2 fertig" und "Runde 3 fertig" von 10:39 und 10:43 Uhr gehören zum gescheiterten Neustart.
+Die ersten 424 Hörner waren schon vor der Fortsetzung ausgewertet und berichtet, Regeln und Skripte blieben danach gleich.
 
 ## Teil 1: Karte
 
@@ -56,49 +60,57 @@ Beim Lesen beachten (nachträglich gesehen, keine Regel):
 - Die Hörner mit 320 mm Tiefe und 370 mm Höhe treffen beide Winkel nur bei 1 Frequenz und haben 55 bis 58 Punkte. Die besten der Karte
   (240 mm tief, 260 mm hoch) haben 64.
 
-## Teil 2: Suchen, nur Runde 1
+## Teil 2: Suchen
 
 Sieger auf feinem Netz:
 
 | Seite | Startwert | Note | Haltefrequenz | Tiefe | Mund B x H |
 |---|---|---|---|---|---|
 | `basis` | 1 | 66,55 | 2715 Hz | 240 mm | 346 x 239 mm |
+| | 2 | 66,30 | 2779 Hz | 226 mm | 343 x 240 mm |
+| | 3 | 66,63 | 2731 Hz | 240 mm | 347 x 239 mm |
 | `tief` | 1 | 66,42 | 2780 Hz | 230 mm | 349 x 240 mm |
+| | 2 | 66,59 | 2738 Hz | 236 mm | 342 x 240 mm |
+| | 3 | 66,37 | 2752 Hz | 232 mm | 351 x 240 mm |
 | `hoch` | 1 | 67,34 | 2690 Hz | 240 mm | 378 x 265 mm |
+| | 2 | 67,33 | 2684 Hz | 240 mm | 371 x 261 mm |
+| | 3 | 67,33 | 2689 Hz | 240 mm | 378 x 264 mm |
 | `beides` | 1 | 67,88 | 2651 Hz | 251 mm | 380 x 267 mm |
-| `basis` | 2 (zählt nicht) | 66,30 | 2779 Hz | 226 mm | 343 x 240 mm |
-| `tief` | 2 (zählt nicht) | 66,59 | 2738 Hz | 236 mm | 342 x 240 mm |
+| | 2 | 68,16 | 2639 Hz | 261 mm | 380 x 274 mm |
+| | 3 | 68,08 | 2639 Hz | 257 mm | 380 x 269 mm |
 
-| Vergleich | Haltefrequenz tiefer um (verlangt 1/6 = 0,167) | Note (verlangt 0,5) |
-|---|---|---|
-| `tief` gegen `basis` | -0,034 Oktaven | -0,14 |
-| `hoch` gegen `basis` | 0,014 | +0,79 |
-| `beides` gegen `basis` | 0,035 | +1,33 |
-| `beides` gegen `hoch` | 0,021 | +0,54 |
-| `beides` gegen `tief` | 0,069 | +1,47 |
+Mediane über drei Paare, in Klammern die Zahl der besseren Paare:
 
-Verlangt waren mindestens drei Runden. `auswertung.py` meldet bei der Note viermal "bestanden", das ist bei einem einzigen Paar
-wertlos: **kein Vergleich gilt als bestanden.** Schon fest steht nur, dass `tief` gegen `basis` beide Regeln verfehlt, denn sie verlangen
-alle Paare und das erste ist schlechter.
+| Vergleich | Haltefrequenz tiefer um (verlangt 1/6 = 0,167, alle) | Hilft beim Halten | Note (verlangt 0,5, alle) | Hilft der Note |
+|---|---|---|---|---|
+| `tief` gegen `basis` | -0,011 Oktaven (1) | nein | -0,14 (1) | nein |
+| `hoch` gegen `basis` | 0,022 (3) | nein | +0,79 (3) | **ja** |
+| `beides` gegen `basis` | 0,049 (3) | nein | +1,45 (3) | **ja** |
+| `beides` gegen `hoch` | 0,025 (3) | nein | +0,74 (3) | **ja** |
+| `beides` gegen `tief` | 0,060 (3) | nein | +1,57 (3) | **ja** |
 
-Hinweise, keine Belege:
+Die Note gewinnt also ohne nennenswert tiefere Haltefrequenz. Auch das Zusatzmaß ohne Regel ist überall gleich: Alle zwölf Sieger bleiben ab
+2828 Hz (Rasterwert) bis 8 kHz unter 50 Grad und treffen beide Winkel bei 16 Frequenzen.
 
-- Kein Sieger nutzt die 320 mm. Auch wo sie erlaubt waren, liegen die Sieger bei 230 bis 251 mm. Kein Sieger ist höher als 267 mm, erlaubt
-  waren 380. Dort wurde aber kaum gesucht: In `tief` 1, `tief` 2 und `beides` 1 war je nur 1 von 60 Formen tiefer als 300 mm (44,0, 39,4 und
-  53,6 Punkte), keine davon höher als 320 mm.
-- `hoch` und `beides` gewinnen Note, aber kaum Haltefrequenz. Ihre Sieger sind auch rund 30 mm breiter, der Gewinn kommt also nicht sicher
-  von der Höhe.
+Beim Lesen beachten (nachträglich gesehen, keine Regel):
+
+- Die Sieger brauchen nur wenig mehr Platz: 251 bis 261 mm tief und 261 bis 274 mm hoch. Erlaubt waren 320 und 380 mm. `basis` und `tief`
+  liegen an der Grenze von 240 mm Mundhöhe, `hoch` an der Grenze von 240 mm Tiefe.
+- Sehr tiefe Hörner wurden kaum gesucht: In jeder der sechs Suchen bis 320 mm war nur 1 von 60 Formen tiefer als 300 mm (39 bis 54 Punkte). Dass dort
+  nichts Besseres liegt, ist also nicht gezeigt.
+- Die Sieger von `hoch` und `beides` sind auch rund 25 bis 35 mm breiter als die von `basis`. Der Gewinn kommt also nicht sicher von der Höhe allein.
 - Karte und Suche widersprechen sich nicht: Früheres Unterschreiten ist möglich, ging bei den gerechneten Hörnern aber mit weniger Punkten
   einher, und der Finder sucht nach der Note.
 
-## Offen
+## Folgerung
 
-Zu Ende rechnen: rund 340 Hörner, etwa 1¾ Stunden auf dem M4 (Runde 1 dauerte 75 Minuten), derselbe Befehl setzt fort. Ob tieferes
-Halten mehr zählen soll als bisher, ist eine Frage an die Note und nicht an diesen Lauf.
+Für 60 x 40 lohnen sich als Suchgrenzen etwas mehr Tiefe und Mundhöhe als bisher (die Sieger liegen bei rund 260 und 270 mm), wenn das
+Gehäuse es zulässt. Die 40 Grad halten dadurch nicht tiefer. Ob tieferes Halten in der Note mehr zählen soll, ist eine eigene Entscheidung.
 
 ## Rohdaten
 
-`/mnt/project-files/m4-60x40/`: Archiv in vier Teilen (`cat m4-60x40-rohdaten.tar.gz.teil_* | tar xz`), 784 Dateien, Prüfsumme in
-`SHA256SUMS`. Alle 424 Hörner haben vollständigen Schalldruck (31 Frequenzen, 7 Ebenen, 73 Winkel), Engine `0.10.0+0432bb6e9cb1`, normales
-Netz. Zum Training nur bewusst dazunehmen: 83 Hörner sind tiefer als 240 mm, 50 haben einen halben Winkel unter 15 Grad (teils dieselben).
+Vollständig, 768 Hörner: `/mnt/project-files/m4-60x40-fertig.tar.gz.teil_aa` bis `teil_ag` (`cat m4-60x40-fertig.tar.gz.teil_* | tar xz`),
+Prüfsummen in `m4-60x40-fertig.sha256`. Der Zwischenstand mit 424 Hörnern in `/mnt/project-files/m4-60x40/` ist darin enthalten, zum Training also
+nur eines von beiden nehmen. Alle Hörner haben vollständigen Schalldruck (31 Frequenzen, 7 Ebenen, 73 Winkel), Engine `0.10.0+0432bb6e9cb1`,
+normales Netz. Nur bewusst dazunehmen: 191 Hörner sind tiefer als 240 mm, 68 haben einen halben Winkel unter 15 Grad, zusammen 237 Hörner.
 `setup.json` der Karte nennt die üblichen Suchgrenzen, nicht die der Karte.
