@@ -7,7 +7,9 @@ Ausgewertet in der Cloud mit `auswertung.py`, alle Zahlen in `ergebnis.json`.
 
 - **Haltefrequenz: keine Verbesserung.** In den Suchen halten die 40 Grad senkrecht auch mit mehr Platz kaum früher: im Median ab 2,64 statt
   2,73 kHz, 0,05 Oktaven, verlangt 0,167.
-- **Note: höher und tiefer zusammen gewinnt,** im Median 1,45 Punkte, in 3 von 3 Runden. Nur höher 0,79 Punkte, nur tiefer nichts.
+- **Note: Gegenüber der bisherigen Suche bringt mehr Tiefe 0,74 Punkte** (`beides` gegen `hoch`, 3 von 3 Runden). Die bisherige Suche entspricht
+  `hoch`: 240 mm Tiefe, Mundhöhe nur durch das Gehäuse begrenzt. Die 240 mm Mundhöhe von `basis` und `tief` gab es nur in diesem Versuch. Gegen
+  diese künstlich niedrige Seite sind es +1,45 (`beides`) und +0,79 (`hoch`). Bei niedrigem Mund bringt mehr Tiefe nichts.
 - **Karte:** Nach der Regel wirkt Tiefe, Mundhöhe für sich allein nicht. Tiefe entscheidet vor allem, ob ein Horn mit höherem Mund die 50 Grad
   überhaupt unterschreitet. Am frühesten unterschreiten sie Hörner mit 320 mm Tiefe und 370 mm Höhe (etwa 2,0 kHz), sie gehen aber darüber
   wieder auf. Dauerhaft bis 8 kHz halten die besten Hörner der Karte ab etwa 2,5 kHz, alle zwölf Sieger des Finders ab 2,8 kHz.
@@ -94,18 +96,21 @@ Die Note gewinnt also ohne nennenswert tiefere Haltefrequenz. Auch das Zusatzma�
 
 Beim Lesen beachten (nachträglich gesehen, keine Regel):
 
-- Die Sieger brauchen nur wenig mehr Platz: 251 bis 261 mm tief und 261 bis 274 mm hoch. Erlaubt waren 320 und 380 mm. `basis` und `tief`
-  liegen an der Grenze von 240 mm Mundhöhe, `hoch` an der Grenze von 240 mm Tiefe.
+- `beides` nutzt nur wenig der erlaubten 320 mm Tiefe und 380 mm Höhe: Die Sieger sind 251 bis 261 mm tief und 267 bis 274 mm hoch. `hoch` liegt
+  bei der Grenze von 240 mm Tiefe (261 bis 265 mm hoch), `basis` und `tief` an der Grenze von 240 mm Mundhöhe.
+- Alle drei Sieger von `beides` sind 380 mm breit, das ist die Grenze des Gehäuses. Vermutlich begrenzt also auch das Gehäuse das Ergebnis.
 - Sehr tiefe Hörner wurden kaum gesucht: In jeder der sechs Suchen bis 320 mm war nur 1 von 60 Formen tiefer als 300 mm (39 bis 54 Punkte). Dass dort
   nichts Besseres liegt, ist also nicht gezeigt.
-- Die Sieger von `hoch` und `beides` sind auch rund 25 bis 35 mm breiter als die von `basis`. Der Gewinn kommt also nicht sicher von der Höhe allein.
+- Die Sieger von `hoch` und `beides` sind auch 28 bis 37 mm breiter als die von `basis` (gepaart). Der Gewinn kommt also nicht sicher von der Höhe allein.
 - Karte und Suche widersprechen sich nicht: Früheres Unterschreiten ist möglich, ging bei den gerechneten Hörnern aber mit weniger Punkten
   einher, und der Finder sucht nach der Note.
 
 ## Folgerung
 
-Für 60 x 40 lohnen sich als Suchgrenzen etwas mehr Tiefe und Mundhöhe als bisher (die Sieger liegen bei rund 260 und 270 mm), wenn das
-Gehäuse es zulässt. Die 40 Grad halten dadurch nicht tiefer. Ob tieferes Halten in der Note mehr zählen soll, ist eine eigene Entscheidung.
+Neu gegenüber der bisherigen Suche ist nur die Tiefe über 240 mm. Dafür zählt `beides` gegen `hoch`: +0,74 Punkte (0,54 bis 0,83) in 3 von 3
+Runden, mit Siegern bei 251 bis 261 mm Tiefe. In `vergleich_1` waren die 60 x 40-Sieger bei 240 mm Tiefe schon 252 bis 266 mm hoch, ein höherer Mund ist
+also nichts Neues. Das spricht dafür, die Tiefengrenze für 60 x 40 etwas anzuheben. Drei Runden sind dafür nur ein Hinweis, kein Beleg.
+Die 40 Grad halten dadurch nicht nennenswert tiefer. Ob tieferes Halten in der Note mehr zählen soll, ist eine eigene Entscheidung.
 
 ## Rohdaten
 
