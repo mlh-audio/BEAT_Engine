@@ -135,3 +135,15 @@ def test_all_fields_of_the_plan():
     cases = rm.fields()
     assert len(cases) == 18 and len({(c.ratio, c.coverage_deg) for c in cases}) == 18
     assert json.dumps(rm.Search(cases[0], "present", 1).record())
+
+
+def test_winners_are_judged_field_by_field(tmp_path):
+    searches = [rm.Search(case, "present", seed) for case in (rm.Case(6, 90), rm.Case(12, 90)) for seed in (1, 2)]
+    rm.run_searches(tmp_path, FakeSolver(), searches, budget=6, initial=5, workers=1)
+    result = rm.run_winners(tmp_path, FakeSolver())
+    assert [(f["ratio"], f["coverage_deg"]) for f in result["fields"]] == [(6, 90), (12, 90)]
+    assert not result["map_holds"]  # two fields are not a map
+    row = result["winners"][0]
+    assert row["score"] == pytest.approx(row["search_score"], abs=1e-3)
+    assert len(row["score_by_wave"]) == 3 and row["holds_to_32k_hz"][1] == pytest.approx(32000)
+    assert json.loads((tmp_path / "ergebnis.json").read_text()) == json.loads(json.dumps(result))

@@ -42,6 +42,7 @@ CLEARANCE = 1.6  # throat radii behind the deepest wall of the field
 DEPTHS = (0.4, 1.1)  # share of the depth of a full cone with the target angle
 CONE_DEPTHS = (1.0, 0.85, 0.7)
 HOLDS_WITHIN = 10.0  # degrees
+SIDE, BACK = 4, 5  # element size on the side and the back over the size in the horn, which needs finer ones
 WAVES = (0.0, 14.0, 21.0)  # full angle of the wave at the throat, as in the driver test
 SCORE_SPREAD, HOLD_SPREAD, FIELDS_NEEDED = 0.5, 1 / 6, 15  # rules of phase B
 THROAT_OCTAVES, THROAT_PAIRS = 0.5, 5
@@ -125,8 +126,8 @@ def outline(horn, case: Case, size: float) -> tuple[np.ndarray, int]:
         _resample([[0, z[0]], [r[0], z[0]]], size),
         _resample(np.column_stack([r, z]), size),
         _resample([[r[-1], 0], [edge, 0]], size),
-        _resample([[edge, 0], [edge, back]], 2.5 * size),
-        _resample([[edge, back], [0, back]], 3 * size),
+        _resample([[edge, 0], [edge, back]], SIDE * size),
+        _resample([[edge, back], [0, back]], BACK * size),
     ]
     return np.vstack([parts[0]] + [p[1:] for p in parts[1:]]), len(parts[0]) - 1
 
@@ -161,7 +162,7 @@ def wave(radius, throat_radius: float, k: float, angle_deg: float) -> np.ndarray
 class MapSolver:
     """Far-field levels of round horns from different fields in shared batches."""
 
-    def __init__(self, lab, backend: str = "mlx", per_wave: float = 20, points: int = 60):
+    def __init__(self, lab, backend: str = "mlx", per_wave: float = 40, points: int = 120):
         source = Path(lab) / "v3" / "axibem_gpu.py"
         if not source.exists():
             raise SystemExit(f"{source} is missing; --lab is the folder lab/axibem.")
@@ -180,7 +181,7 @@ class MapSolver:
         return MapSolver(self.folder, backend or self.backend, per_wave or self.per_wave, points or self.points)
 
     def fine(self) -> MapSolver:
-        return self.variant(per_wave=2 * self.per_wave, points=4 * self.points)
+        return self.variant(per_wave=2 * self.per_wave, points=2 * self.points)
 
     def levels(self, horns, frequencies, wave_deg: float = 0.0) -> np.ndarray:
         """Level in dB relative to the axis, (horn, frequency, angle). `horns` are pairs of a wall and its field."""
@@ -390,8 +391,8 @@ class Search:
         return WALLS[self.wall](self.case)
 
 
-def plan() -> list[Search]:
-    return [Search(case, "present", seed) for case in fields() for seed in range(1, SEEDS + 1)]
+def plan(ratios=RATIOS) -> list[Search]:
+    return [Search(case, "present", s) for case in fields() if case.ratio in ratios for s in range(1, SEEDS + 1)]
 
 
 def next_shape(job) -> tuple[np.ndarray, list | None]:
@@ -506,25 +507,30 @@ def solve_winners(folder, solver) -> list[dict]:
         vector = space.vector(units[best, i, : len(space.names)])
         if not stored.exists():
             started, horn = time.perf_counter(), [(space.profile(vector), case)]
-            waves = np.array([fine.levels(horn, SHOWN, angle)[0] for angle in WAVES])
-            # Beyond 16 kHz the usual mesh, already 20 elements per wave, keeps the matrix in memory.
+            exact = fine.levels(horn, SHOWN)[0]
+            waves = np.array([solver.levels(horn, SHOWN, angle)[0] for angle in WAVES])
+            # Beyond 16 kHz the usual mesh, already 40 elements per wave, keeps the matrix in memory.
             beyond = solver.levels(horn, BEYOND)[0] if case.ratio in (6, 12) else np.zeros((0, len(ANGLES_DEG)))
-            _store(stored, vector=vector, waves=waves, beyond=beyond, wall=np.array(horn[0][0]))
+            _store(stored, vector=vector, fine=exact, waves=waves, beyond=beyond, wall=np.array(horn[0][0]))
             print(f"sieger {i + 1}/{len(searches)} {name}  {time.perf_counter() - started:.1f} s", flush=True)
         data = _load(stored)
         used = np.isin(np.round(SHOWN, 3), np.round(frequencies, 3))
-        width = widths(data["waves"])
+        width, by_wave = widths(data["fine"]), widths(data["waves"])
         row = {"name": name, "ratio": case.ratio, "coverage_deg": case.coverage_deg, "seed": search.seed}
         row |= {"wall": search.wall, "vector": dict(zip(space.names, map(float, data["vector"]), strict=True))}
         row |= {"found_at": best + 1, "search_score": float(totals[best]), "keele_hz": case.keele_hz}
-        by_wave = [float(score(data["waves"][[w]][:, used], frequencies, case)[0]) for w in range(len(WAVES))]
-        row |= {"score": by_wave[0], "score_by_wave": dict(zip(map(str, WAVES), by_wave, strict=True))}
-        row["holds_hz"] = hold(SHOWN, width[0], case.coverage_deg)
-        row["holds_hz_by_wave"] = {str(a): hold(SHOWN, w, case.coverage_deg) for a, w in zip(WAVES, width, strict=True)}
-        row["reaches_hz"] = reaches(SHOWN, width[0], case.coverage_deg)
-        row["width_deg"] = width[0].tolist()
+        row["score"] = float(score(data["fine"][None][:, used], frequencies, case)[0])
+        row["holds_hz"] = hold(SHOWN, width, case.coverage_deg)
+        row["reaches_hz"] = reaches(SHOWN, width, case.coverage_deg)
+        row["width_deg"] = width.tolist()
+        # All waves on the mesh of the search, so that only the wave differs between them.
+        totals = score(data["waves"][:, used], frequencies, case).tolist()
+        row["score_by_wave"] = dict(zip(map(str, WAVES), totals, strict=True))
+        row["holds_hz_by_wave"] = {
+            str(a): hold(SHOWN, w, case.coverage_deg) for a, w in zip(WAVES, by_wave, strict=True)
+        }
         if len(data["beyond"]):
-            both = np.r_[width[0], widths(data["beyond"])]
+            both = np.r_[width, widths(data["beyond"])]
             row["holds_to_32k_hz"] = hold(np.r_[SHOWN, BEYOND], both, case.coverage_deg)
         rows.append(row)
     return rows
@@ -562,9 +568,10 @@ def judge_throat(rows) -> dict:
 
 def run_winners(folder, solver) -> dict:
     rows = solve_winners(folder, solver)
-    judged = [
-        judge_field([r for r in rows if (r["ratio"], r["coverage_deg"]) == (c.ratio, c.coverage_deg)]) for c in fields()
-    ]
+    groups = {}
+    for row in rows:
+        groups.setdefault((row["coverage_deg"], row["ratio"]), []).append(row)
+    judged = [judge_field(group) for group in groups.values()]
     agree = sum(f["agrees"] for f in judged)
     result = {"fields_that_agree": agree, "map_holds": agree >= FIELDS_NEEDED, "throat": judge_throat(rows)}
     result |= {"fields": judged, "winners": rows}
@@ -583,6 +590,7 @@ def main(argv=None) -> None:
     parser.add_argument("--backend", default="mlx", choices=("mlx", "numba"), help="numba = CPU")
     parser.add_argument("--workers", type=int, help="processes that choose the next shapes")
     parser.add_argument("--budget", type=int, default=BUDGET)
+    parser.add_argument("--ratios", type=int, nargs="+", default=RATIOS, help="fewer fields, only to try the search")
     args = parser.parse_args(argv)
     with single_run("metal" if args.backend == "mlx" else "cpu"):
         solver = MapSolver(args.lab, args.backend)
@@ -592,7 +600,7 @@ def main(argv=None) -> None:
             if not control(args.folder, solver)["passed"]:
                 raise SystemExit(1)
         elif args.command == "search":
-            run_searches(args.folder, solver, plan(), args.budget, workers=args.workers)
+            run_searches(args.folder, solver, plan(args.ratios), args.budget, workers=args.workers)
         else:
             run_winners(args.folder, solver)
 
