@@ -1,0 +1,392 @@
+[
+ {
+  "ziel": "90x90",
+  "median": 1.62061,
+  "bestanden": true,
+  "paare": [
+   {
+    "startwert": 7,
+    "gewinn": 1.37751,
+    "baender": {
+     "unter 1 kHz": -0.11089,
+     "1 bis 8 kHz": 0.55737,
+     "über 8 kHz": 0.93103
+    },
+    "teile": {
+     "coverage": 1.16363,
+     "ripple": 0.06077,
+     "shoulder": 0.15311,
+     "lobes": 0.0
+    },
+    "gewinn_suchnetz": 1.62906,
+    "heute": {
+     "note": 80.01206,
+     "note_suchnetz": 79.89456,
+     "schritt": 30,
+     "form": {
+      "depth": 137.01812,
+      "angle_h": 43.20484,
+      "angle_v": 43.3425,
+      "flare": 1.26207,
+      "squareness": 2.74349
+     }
+    },
+    "throat": {
+     "note": 81.38957,
+     "note_suchnetz": 81.52361,
+     "schritt": 49,
+     "form": {
+      "depth": 133.23042,
+      "angle_h": 41.28669,
+      "angle_v": 41.02246,
+      "flare": 1.47231,
+      "squareness": 2.92828,
+      "throat": 0.52286
+     }
+    }
+   },
+   {
+    "startwert": 8,
+    "gewinn": 1.62061,
+    "baender": {
+     "unter 1 kHz": 0.00604,
+     "1 bis 8 kHz": 0.33043,
+     "über 8 kHz": 1.28414
+    },
+    "teile": {
+     "coverage": 1.67893,
+     "ripple": 0.00659,
+     "shoulder": -0.06491,
+     "lobes": 0.0
+    },
+    "gewinn_suchnetz": 1.8016,
+    "heute": {
+     "note": 80.05567,
+     "note_suchnetz": 79.95834,
+     "schritt": 40,
+     "form": {
+      "depth": 137.03185,
+      "angle_h": 42.68579,
+      "angle_v": 42.84654,
+      "flare": 1.3101,
+      "squareness": 2.77895
+     }
+    },
+    "throat": {
+     "note": 81.67628,
+     "note_suchnetz": 81.75994,
+     "schritt": 22,
+     "form": {
+      "depth": 136.5716,
+      "angle_h": 40.6008,
+      "angle_v": 40.44211,
+      "flare": 1.42737,
+      "squareness": 3.20585,
+      "throat": 0.48096
+     }
+    }
+   },
+   {
+    "startwert": 9,
+    "gewinn": 1.65006,
+    "baender": {
+     "unter 1 kHz": -0.06609,
+     "1 bis 8 kHz": 0.70655,
+     "über 8 kHz": 1.0096
+    },
+    "teile": {
+     "coverage": 1.58897,
+     "ripple": 0.04556,
+     "shoulder": 0.01552,
+     "lobes": 0.0
+    },
+    "gewinn_suchnetz": 1.81972,
+    "heute": {
+     "note": 80.00606,
+     "note_suchnetz": 79.86663,
+     "schritt": 16,
+     "form": {
+      "depth": 137.13928,
+      "angle_h": 43.30364,
+      "angle_v": 43.00934,
+      "flare": 1.23517,
+      "squareness": 2.7852
+     }
+    },
+    "throat": {
+     "note": 81.65612,
+     "note_suchnetz": 81.68635,
+     "schritt": 21,
+     "form": {
+      "depth": 135.45661,
+      "angle_h": 40.25652,
+      "angle_v": 40.32188,
+      "flare": 1.48677,
+      "squareness": 3.09741,
+      "throat": 0.47343
+     }
+    }
+   }
+  ]
+ },
+ {
+  "ziel": "90x60",
+  "median": 0.97077,
+  "bestanden": false,
+  "paare": [
+   {
+    "startwert": 7,
+    "gewinn": 1.01091,
+    "baender": {
+     "unter 1 kHz": 0.0078,
+     "1 bis 8 kHz": 0.39921,
+     "über 8 kHz": 0.6039
+    },
+    "teile": {
+     "coverage": 1.09065,
+     "ripple": -0.01749,
+     "shoulder": -0.06224,
+     "lobes": 0.0
+    },
+    "gewinn_suchnetz": 1.12781,
+    "heute": {
+     "note": 70.82096,
+     "note_suchnetz": 70.79363,
+     "schritt": 22,
+     "form": {
+      "depth": 143.79714,
+      "angle_h": 44.46574,
+      "angle_v": 27.82549,
+      "flare": 0.93767,
+      "squareness": 3.98749
+     }
+    },
+    "throat": {
+     "note": 71.83187,
+     "note_suchnetz": 71.92144,
+     "schritt": 57,
+     "form": {
+      "depth": 143.23155,
+      "angle_h": 41.96584,
+      "angle_v": 26.01722,
+      "flare": 1.0504,
+      "squareness": 4.13952,
+      "throat": 0.36937
+     }
+    }
+   },
+   {
+    "startwert": 8,
+    "gewinn": 0.97077,
+    "baender": {
+     "unter 1 kHz": 0.00597,
+     "1 bis 8 kHz": 0.18486,
+     "über 8 kHz": 0.77994
+    },
+    "teile": {
+     "coverage": 1.02073,
+     "ripple": 0.0021,
+     "shoulder": -0.05206,
+     "lobes": 0.0
+    },
+    "gewinn_suchnetz": 1.00985,
+    "heute": {
+     "note": 70.75464,
+     "note_suchnetz": 70.7295,
+     "schritt": 25,
+     "form": {
+      "depth": 143.69704,
+      "angle_h": 44.11779,
+      "angle_v": 27.59473,
+      "flare": 0.93468,
+      "squareness": 4.08644
+     }
+    },
+    "throat": {
+     "note": 71.72541,
+     "note_suchnetz": 71.73935,
+     "schritt": 36,
+     "form": {
+      "depth": 142.88596,
+      "angle_h": 42.64725,
+      "angle_v": 26.30613,
+      "flare": 1.02432,
+      "squareness": 3.91781,
+      "throat": 0.5065
+     }
+    }
+   },
+   {
+    "startwert": 9,
+    "gewinn": 0.96281,
+    "baender": {
+     "unter 1 kHz": 0.03176,
+     "1 bis 8 kHz": 0.18643,
+     "über 8 kHz": 0.74462
+    },
+    "teile": {
+     "coverage": 1.0814,
+     "ripple": -0.04733,
+     "shoulder": -0.07127,
+     "lobes": 0.0
+    },
+    "gewinn_suchnetz": 1.0599,
+    "heute": {
+     "note": 70.84028,
+     "note_suchnetz": 70.81131,
+     "schritt": 18,
+     "form": {
+      "depth": 143.95572,
+      "angle_h": 44.18524,
+      "angle_v": 27.76163,
+      "flare": 0.98944,
+      "squareness": 3.42066
+     }
+    },
+    "throat": {
+     "note": 71.80309,
+     "note_suchnetz": 71.8712,
+     "schritt": 29,
+     "form": {
+      "depth": 144.01464,
+      "angle_h": 42.0757,
+      "angle_v": 26.38287,
+      "flare": 1.04747,
+      "squareness": 3.86391,
+      "throat": 0.37359
+     }
+    }
+   }
+  ]
+ },
+ {
+  "ziel": "60x40",
+  "median": 0.04223,
+  "bestanden": false,
+  "paare": [
+   {
+    "startwert": 7,
+    "gewinn": 0.04223,
+    "baender": {
+     "unter 1 kHz": -0.0028,
+     "1 bis 8 kHz": 0.04475,
+     "über 8 kHz": 0.00028
+    },
+    "teile": {
+     "coverage": 0.12266,
+     "ripple": -0.02728,
+     "shoulder": -0.05301,
+     "lobes": -0.00014
+    },
+    "gewinn_suchnetz": 0.01553,
+    "heute": {
+     "note": 67.26337,
+     "note_suchnetz": 67.2606,
+     "schritt": 23,
+     "form": {
+      "depth": 239.5333,
+      "angle_h": 29.22111,
+      "angle_v": 17.42037,
+      "flare": 0.62094,
+      "squareness": 3.13973
+     }
+    },
+    "throat": {
+     "note": 67.3056,
+     "note_suchnetz": 67.27613,
+     "schritt": 39,
+     "form": {
+      "depth": 240.0,
+      "angle_h": 29.20282,
+      "angle_v": 17.1476,
+      "flare": 0.61376,
+      "squareness": 3.10442,
+      "throat": 0.95026
+     }
+    }
+   },
+   {
+    "startwert": 8,
+    "gewinn": 0.2396,
+    "baender": {
+     "unter 1 kHz": 0.03575,
+     "1 bis 8 kHz": 0.40915,
+     "über 8 kHz": -0.2053
+    },
+    "teile": {
+     "coverage": 0.17044,
+     "ripple": -0.05118,
+     "shoulder": 0.11839,
+     "lobes": 0.00196
+    },
+    "gewinn_suchnetz": 0.24625,
+    "heute": {
+     "note": 67.27478,
+     "note_suchnetz": 67.2749,
+     "schritt": 44,
+     "form": {
+      "depth": 240.0,
+      "angle_h": 29.22665,
+      "angle_v": 17.24986,
+      "flare": 0.59971,
+      "squareness": 3.21771
+     }
+    },
+    "throat": {
+     "note": 67.51438,
+     "note_suchnetz": 67.52115,
+     "schritt": 53,
+     "form": {
+      "depth": 240.0,
+      "angle_h": 27.56917,
+      "angle_v": 16.87828,
+      "flare": 0.67115,
+      "squareness": 3.80168,
+      "throat": 0.3
+     }
+    }
+   },
+   {
+    "startwert": 9,
+    "gewinn": -0.03087,
+    "baender": {
+     "unter 1 kHz": -0.01145,
+     "1 bis 8 kHz": -0.09792,
+     "über 8 kHz": 0.0785
+    },
+    "teile": {
+     "coverage": -0.0537,
+     "ripple": 0.03926,
+     "shoulder": -0.01584,
+     "lobes": -0.00059
+    },
+    "gewinn_suchnetz": -0.05834,
+    "heute": {
+     "note": 67.22675,
+     "note_suchnetz": 67.23578,
+     "schritt": 22,
+     "form": {
+      "depth": 240.0,
+      "angle_h": 29.30514,
+      "angle_v": 17.47623,
+      "flare": 0.64311,
+      "squareness": 2.82581
+     }
+    },
+    "throat": {
+     "note": 67.19588,
+     "note_suchnetz": 67.17744,
+     "schritt": 21,
+     "form": {
+      "depth": 239.81711,
+      "angle_h": 30.17295,
+      "angle_v": 17.74362,
+      "flare": 0.60121,
+      "squareness": 2.85052,
+      "throat": 1.41673
+     }
+    }
+   }
+  ]
+ }
+]
