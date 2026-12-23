@@ -2,10 +2,10 @@
 
 import sys
 
+import versuch
+
 from waveguide_opt import geometry
 from waveguide_opt.scoring import Target
-
-import versuch
 
 if __name__ == "__main__":
     half_width, _, deepest = sys.argv[1].partition(":")

@@ -12,11 +12,11 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
+from versuch import EXTRAS, FreeShape, check, search, solve
+
 from waveguide_opt import engine
 from waveguide_opt.__main__ import single_run
 from waveguide_opt.search import sixth_octaves
-
-from versuch import EXTRAS, FreeShape, check, search, solve
 
 SEEDS = (4, 5, 6)  # the start shapes of muster100_4 to _6, the runs with today's five dimensions
 JOBS = (("rim", 60), ("corner", 60), ("+".join(EXTRAS), 100), ("front", 60), ("throat", 60))

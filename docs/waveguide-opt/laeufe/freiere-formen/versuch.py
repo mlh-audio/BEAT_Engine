@@ -15,6 +15,7 @@ from dataclasses import astuple, dataclass
 from pathlib import Path
 
 import numpy as np
+
 from waveguide_opt import engine, geometry
 from waveguide_opt.scoring import Target, score
 from waveguide_opt.search import random_shapes

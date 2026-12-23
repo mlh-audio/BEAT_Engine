@@ -6,6 +6,8 @@
 **Empfehlung: `throat` zuerst, allein.** Bis 16 kHz bringt sie im Median +1,61 Punkte (80,0 auf 81,7), in allen drei Paaren. Eine zweite Stellschraube lohnt sich vorerst nicht. Der Sieger
 der Cloud, der Mundrand, hält bis 16 kHz nicht.
 
+**Nachtrag, 23.12.: Bestätigt für 90 x 90 (+1,62), verfehlt für 90 x 60 (+0,97 statt +1,0) und 60 x 40 (+0,04).** Bericht: [BESTAETIGUNG.md](BESTAETIGUNG.md).
+
 ## Ergebnis der Cloud (CPU, bis 8 kHz, 90 x 90)
 
 **Bis 8 kHz liegt der Mundrand (`rim`) vorn: im Median +0,55 Punkte in Runde 1, bestätigt mit +0,54 bei sechs neuen Startwerten.** Eine zweite Stellschraube dazu
@@ -93,7 +95,9 @@ und ihr Ziel (70 x 50 Grad) sind andere.
 - `rim` wurde als bester von vier ausgesucht. Runde 2 mit neuen Startwerten fängt das ab, beide Runden zusammen sind 11 von 12 Paaren.
 - 0,5 Punkte sind keine Aussage über den Klang.
 
-## Vorschlag für den nächsten Mac-Lauf
+## Vorschlag für den nächsten Mac-Lauf (erledigt, siehe [BESTAETIGUNG.md](BESTAETIGUNG.md))
+
+Gelaufen ohne die Prüfung „Hals ± 0,5 mm“, sie ist weiter offen.
 
 `throat` als sechstes Maß mit Untergrenze 0,3 statt 0,5, gegen heute, eigene Regeln vorher fest:
 
