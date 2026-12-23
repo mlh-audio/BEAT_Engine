@@ -8,7 +8,7 @@ import pytest
 
 from waveguide_opt import wall_trial as wt
 from waveguide_opt.engine import ANGLES_DEG
-from waveguide_opt.round_map import Case
+from waveguide_opt.round_map import SHOWN, Case
 
 
 class Inline(ProcessPoolExecutor):
@@ -29,7 +29,7 @@ def inline(monkeypatch, request):
         monkeypatch.setattr(wt, "ProcessPoolExecutor", Inline)
 
 
-FREQUENCIES = np.array([1122.5, 2000.0, 4000.0])
+FREQUENCIES = np.array([SHOWN[13], SHOWN[18], SHOWN[24]])
 
 
 class FakeSolver:
@@ -136,6 +136,7 @@ def test_winners_are_solved_again_under_every_condition(tmp_path):
     wt.run(tmp_path, FakeSolver(), searches("finder"), 14, 14, FREQUENCIES, workers=1)
     found = wt.solve_winners(tmp_path, FakeSolver())
     assert [set(r["errors"]) for r in found] == [set(wt.CONDITIONS)] * 2
+    assert [r["score"] for r in found] == pytest.approx([r["search_score"] for r in found], abs=0.5)
     solver = FakeSolver()
     assert wt.solve_winners(tmp_path, solver) == found and solver.solved == 0
     json.dumps(found)

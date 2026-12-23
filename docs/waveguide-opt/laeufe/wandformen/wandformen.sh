@@ -32,7 +32,7 @@ if [ ! -e "$R/kontrolle.ok" ]; then
   "$PY" -m waveguide_opt.round_map control "$R" --lab "$LAB" # bricht ab, wenn Grafik oder Netz nicht stimmen
   touch "$R/kontrolle.ok"
 fi
-"$PY" -m waveguide_opt.wall_trial search "$R/suchen" --lab "$LAB" --method "${METHOD:-METHODE}"
+"$PY" -m waveguide_opt.wall_trial search "$R/suchen" --lab "$LAB" --method "finder"
 "$PY" -m waveguide_opt.wall_trial winners "$R/suchen" --lab "$LAB"
 tar czf - -C "$R" suchen kontrolle.json commit wandformen.log | split -b 19000000 - "$R/wandformen.tar.gz.teil_"
 echo "=== FERTIG $(date)"

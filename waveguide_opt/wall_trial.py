@@ -209,20 +209,23 @@ def solve_winners(folder, solver) -> list[dict]:
         vector, stored = space.vector(units[totals.argmax()]), parts / f"{name}.npz"
         if not stored.exists():
             horn = [(space.profile(vector), case)]
-            width = {
-                condition: widths(fine.levels(horn, BETWEEN if condition == "between" else SHOWN, angle)[0])
+            level = {
+                condition: fine.levels(horn, BETWEEN if condition == "between" else SHOWN, angle)[0]
                 for condition, angle in CONDITIONS.items()
             }
-            _store(stored, vector=vector, wall=np.array(horn[0][0]), **width)
+            _store(stored, vector=vector, wall=np.array(horn[0][0]), **level)
             print(f"sieger {len(rows) + 1}/{len(trials)} {name}", flush=True)
         data = _load(stored)
+        width = {condition: widths(data[condition]) for condition in CONDITIONS}
         row = {"name": name, "ratio": case.ratio, "coverage_deg": case.coverage_deg, "wall": trial.wall}
         row |= {"method": trial.method, "seed": trial.seed, "search_score": float(totals.max())}
         row["vector"] = dict(zip(space.names, map(float, data["vector"]), strict=True))
         row["errors"] = {
-            c: angle_error(data[c] if c == "between" else data[c][inside], case.coverage_deg) for c in CONDITIONS
+            c: angle_error(width[c] if c == "between" else width[c][inside], case.coverage_deg) for c in CONDITIONS
         }
-        row["width_deg"] = data["flat"].tolist()
+        row["width_deg"] = width["flat"].tolist()
+        used = np.isin(np.round(SHOWN, 3), np.round(frequencies, 3))
+        row["score"] = float(score(data["flat"][None][:, used], SHOWN[used], case)[0])
         rows.append(row)
     return rows
 
