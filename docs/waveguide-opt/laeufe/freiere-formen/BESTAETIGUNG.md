@@ -4,6 +4,7 @@
 `waveguide_opt/`, Engine, Note und Finder sind unverändert.
 
 **Ergebnis: Bei 90 x 90 bestätigt. Bei 90 x 60 knapp verfehlt, bei 60 x 40 bringt die Stellschraube nichts.** Sie kommt damit nur für 90 x 90 in Frage.
+Das gilt vorerst für die flache Scheibe als Treiber. Die gewölbte Welle ist an diesen Siegern noch nicht gerechnet.
 
 | Ziel | neu minus heute, Startwert 7 / 8 / 9 | besser | Median | verlangt | bestanden |
 |---|---|---|---:|---|---|
@@ -68,14 +69,19 @@ Punkte je Tonbereich (Startwert 7 / 8 / 9). Die drei Bereiche ergeben zusammen d
   gleich, die heutigen Noten streuen nur um 0,09), aber kleiner als vorher verlangt.
 - **Der Gewinn liegt dort, wo der Treiber am meisten zählt.** Für 90 x 90 blieb er in der [Treiber-Probe](../treiberwelle/README.md) auch mit gewölbter Welle erhalten. Geprüft wurden dabei die Sieger des
   Nachtlaufs, nicht diese hier. Für 90 x 60 ist es nicht geprüft.
+- Vom zweiten Claude nachgerechnet, ohne Regel: Zählt man bei 90 x 90 alles über 8 kHz nur halb, bleiben +1,02 / +1,10 / +1,28. Ohne alles über 11 kHz sind es nur +0,44 / +0,48 / +0,70.
 - Laut Treiber-Probe sagen Abstände bis etwa 0,15 Punkte nichts. Bei 60 x 40 liegen zwei von drei Paaren darunter.
 - Drei Paare je Ziel sind wenig. Sie zeigen, dass der Finder jedes Mal ähnlich landet, nicht, dass es keine bessere Form gibt.
 - 1,6 Punkte sind keine Aussage über den Klang.
 
 ## Vorschlag
 
-`throat` als sechste Stellschraube in den Finder einbauen, **nur für 90 x 90**, Bereich 0,3 bis 4. Für andere Ziele bleibt alles wie heute. Das wäre ein eigener Pull Request. Vorher zu
-klären: Die Sammlung eckiger Hörner kennt nur `throat` = 1, und für andere Zielwinkel als diese drei gibt es kein Urteil.
+`throat` als sechste Stellschraube in den Finder einbauen, **nur für 90 x 90**, Bereich 0,3 bis 4. Für andere Ziele bleibt alles wie heute. Das wäre ein eigener Pull Request. Vorher zu klären:
+
+- **Gewölbte Treiberwelle an diesen Siegern.** Bis dahin gilt das Ergebnis laut Regeln nur für die flache Scheibe. Bei den Siegern des Nachtlaufs blieb der Gewinn.
+- **Hals ± 0,5 mm.** Die Wand ist 10 bis 30 mm hinter dem Hals nur 1,0 bis 1,9 mm weiter als beim heutigen Sieger (vom zweiten Claude gemessen). Ob der Gewinn kleine Fertigungsfehler übersteht, ist offen.
+- Die Sammlung eckiger Hörner kennt nur `throat` = 1.
+- Für andere Zielwinkel als diese drei gibt es kein Urteil.
 
 ## Nachrechnen
 

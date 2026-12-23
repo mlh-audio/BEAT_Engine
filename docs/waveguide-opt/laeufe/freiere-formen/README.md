@@ -28,7 +28,9 @@ Heute 82,4 bis 82,7 Punkte, mit `rim` 82,6 bis 83,4 (bis 8 kHz, nicht mit den 80
 
 - **Die Wand vorne hilft eckigen Hörnern nicht.** Der Finder stellt sie in jeder Suche fast auf den alten Wert zurück (höchstens 1,5 % Änderung). Der
   Hinweis aus den runden Hörnern (+0,9) gilt hier also nicht, auch bis 16 kHz nicht.
-- **Was `rim` ändert:** Der Rand biegt etwas früher und sanfter um, Exponent meist 2,5 bis 2,9 statt 3. In Runde 1 sind das vorn 1 bis 4 mm Wand. Der Gewinn kommt fast
+- **Was `rim` ändert:** Der Rand biegt etwas früher und sanfter um, Exponent meist 2,5 bis 2,9 statt 3. In Runde 1 liegt die Wand höchstens 0,8 bis 2,5 mm
+  neben der des heutigen Siegers mit gleichem Startwert, und 0,4 bis 3,5 mm neben derselben Form mit `rim` = 3 (größter Abstand zum nächsten Punkt der anderen Wand, waagerecht,
+  senkrecht und diagonal; senkrecht zur Wand gemessen kam der zweite Claude auf bis zu 5,2 und 7,9 mm). Der Gewinn kommt fast
   ganz aus dem Winkel zwischen 2,5 und 8 kHz, der im Median um 0,4 bis 1,5 Grad genauer wird (nur bei 6,3 kHz 0,5 Grad schlechter).
 - **Vorsicht:** Auf dem groben Suchnetz ist von dem Gewinn in Runde 2 nichts zu sehen (Median -0,02), erst auf dem Netz des Macs. Die Regel zählt das feinere Netz. Der
   Effekt ist so klein wie der Netzfehler der Suche.
