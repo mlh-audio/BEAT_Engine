@@ -52,7 +52,9 @@ Feines Netz: heute 80,02 / 79,98 / 80,07, mit `throat` 81,68 / 81,56 / 81,68.
   5 Grad weniger zu breit.
 - **Warum die Cloud das nicht sah:** Sie rechnete nur bis 8 kHz. Auch die Mac-Sieger liegen in den Frequenzen bis 8 kHz nur 0,7 bis 0,9 Punkte vorn. Umgekehrt bringt `rim` bis 8 kHz auch auf dem
   Mac 0,4 bis 0,6 Punkte, die oben wieder verloren gehen. Dass bis 8 kHz geprüft wurde, war für diese Frage zu wenig.
-- **Alle drei Sieger liegen an der unteren Grenze (0,5).** Das Beste liegt vielleicht noch darunter.
+- **Alle drei Sieger liegen an der unteren Grenze (0,5).** Deshalb nachträglich in der Cloud den Sieger von Startwert 4 mit kleineren Werten gerechnet (Netz und
+  31 Frequenzen der Suche, gleich großer Mund, übrige Maße nicht neu angepasst): 0,5: 81,73, 0,4: 81,51, 0,3: 80,64, 0,2: 79,65. Viel mehr ist unterhalb von 0,5 also wohl nicht
+  zu holen, auch wenn neu angepasste Maße noch etwas bringen können. Der Bereich ab 0,3 reicht für den nächsten Lauf.
 - „Alle sechs“ ist kein Maß für das Mögliche: Startwert 6 blieb an einer schlechten Stelle hängen. Für elf Maße reichen 100 Formen nicht sicher.
 
 **Vorsicht:**
@@ -93,7 +95,7 @@ und ihr Ziel (70 x 50 Grad) sind andere.
 
 ## Vorschlag für den nächsten Mac-Lauf
 
-`throat` als sechstes Maß mit Untergrenze 0,2 statt 0,5, gegen heute, eigene Regeln vorher fest:
+`throat` als sechstes Maß mit Untergrenze 0,3 statt 0,5, gegen heute, eigene Regeln vorher fest:
 
 | Ziel | Suchen | Zeit |
 |---|---|---:|
