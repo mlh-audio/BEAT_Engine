@@ -20,6 +20,8 @@ Gerechnet sind die sechs Sieger aus [`throat_1`](BESTAETIGUNG.md), nicht neu ang
 
 ## Probe 2: Hals 0,5 mm weiter oder enger (Suchnetz, flache Welle)
 
+Nicht direkt mit Probe 1 vergleichen: Auf dem feinen Netz sind die Gewinne rund 0,2 Punkte kleiner, mit und ohne Halsfehler.
+
 Fehler im Halbmesser, am Hals 0,5 mm, nach 50 mm weich auf null.
 
 | Hals | Gewinn bei gleichem Fehler in beiden Hörnern | Median | bestanden |
