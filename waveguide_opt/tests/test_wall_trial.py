@@ -140,3 +140,63 @@ def test_winners_are_solved_again_under_every_condition(tmp_path):
     solver = FakeSolver()
     assert wt.solve_winners(tmp_path, solver) == found and solver.solved == 0
     json.dumps(found)
+
+
+def test_winners_show_what_the_rule_does_not_judge(tmp_path):
+    wt.run(tmp_path, FakeSolver(), searches("finder"), 14, 14, FREQUENCIES, workers=1)
+    for row in wt.solve_winners(tmp_path, FakeSolver()):
+        width = np.array(row["width_deg"])
+        assert row["bump_deg"] == width[(SHOWN > 3500) & (SHOWN < 5700)].max()
+        above = np.abs(np.minimum(width[SHOWN > 8100], 180) - 90).mean()
+        assert row["errors_above"] == {"flat": above, "wave_14": above, "wave_21": above}
+        held = (SHOWN >= Case(9, 90).keele_hz) & (SHOWN < 8100)
+        assert row["error_from_keele"] == pytest.approx(np.abs(np.minimum(width[held], 180) - 90).mean())
+
+
+def test_the_verdict_names_the_wall_for_phase_d_and_the_scatter_of_the_seeds():
+    table = rows(10.0, [7.0] * 6)
+    for row in rows(10.0, [6.0] * 6):
+        if row["wall"] == "free":
+            table.append(row | {"wall": "rosse"})
+    table[1]["errors"] = dict.fromkeys(wt.CONDITIONS, 9.0)
+    result = wt.verdict([r | {"score": 80.0 + r["seed"], "bump_deg": 100.0} for r in table])
+    assert result["chosen"] == "rosse"
+    assert result["walls"]["free"]["passed"]
+    first = next(f for f in result["fields"] if f["ratio"] == 0 and f["wall"] == "free")
+    assert first["error"] == 7.0 and first["error_spread"] == 2.0 and first["score"] == 82.0
+    none = wt.verdict([r | {"score": 80.0, "bump_deg": 100.0} for r in rows(10.0, [9.9] * 6)])
+    assert none["chosen"] == "present"
+
+
+class Shaky(FakeSolver):
+    """The usual mesh errs for one field only."""
+
+    def __init__(self, ratio=None):
+        super().__init__()
+        self.ratio, self.exact = ratio, FakeSolver()
+
+    def fine(self):
+        return self.exact
+
+    def variant(self, backend):
+        return self.exact
+
+    def levels(self, horns, frequencies, wave_deg=0.0):
+        found = super().levels(horns, frequencies, wave_deg)
+        wrong = np.array([case.ratio == self.ratio for _, case in horns])
+        return found * np.where(wrong, 1.1, 1.0)[:, None, None]
+
+
+@pytest.mark.parametrize("ratio, passed", [(None, True), (24, False)])
+def test_control_checks_every_wall_in_every_field(tmp_path, ratio, passed):
+    result = wt.control(tmp_path, Shaky(ratio))
+    assert result["passed"] is passed
+    assert {(h["wall"], h["ratio"], h["coverage_deg"]) for h in result["horns"]} == {
+        (t.wall, t.case.ratio, t.case.coverage_deg) for t in wt.plan("finder")
+    }
+    assert json.loads((tmp_path / "kontrolle.json").read_text())["passed"] is passed
+
+
+def test_control_horns_can_be_built():
+    for trial in wt.plan("finder"):
+        assert trial.space.buildable(np.array([wt.CONTROL[trial.wall, trial.case.coverage_deg]]))[0]

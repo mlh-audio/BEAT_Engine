@@ -1,5 +1,6 @@
 """Phase C: which description of the wall gives the best round horns in the same field?
 
+    python -m waveguide_opt.wall_trial control FOLDER --lab LAB                     mesh and graphics card, every wall
     python -m waveguide_opt.wall_trial search  FOLDER --lab LAB [--method METHOD]   6 fields, 3 walls, 3 seeds
     python -m waveguide_opt.wall_trial winners FOLDER --lab LAB                     fine mesh, curved waves, verdict
 
@@ -30,7 +31,21 @@ import numpy as np
 
 from .polish import Polish
 from .round_bench import _load
-from .round_map import SEARCHED, SHOWN, Case, MapSolver, Search, _padded, _store, _write, next_shape, score, widths
+from .round_map import (
+    MESH_DB,
+    SEARCHED,
+    SHOWN,
+    Case,
+    MapSolver,
+    Search,
+    _gap,
+    _padded,
+    _store,
+    _write,
+    next_shape,
+    score,
+    widths,
+)
 from .surrogate import ELSEWHERE
 from .walls import WALLS
 
@@ -43,6 +58,18 @@ BETWEEN = 1000.0 * 2.0 ** ((np.arange(1, 18) + 0.5) / 6)  # half way between the
 CONDITIONS = {"flat": 0.0, "between": 0.0, "wave_14": 14.0, "wave_21": 21.0}  # wave at the throat in degrees
 WIDEST = max(len(wall.names) for wall in WALLS.values())
 LESS_ERROR, FIELDS_NEEDED = 0.8, 5
+BUMP_HZ = (3500.0, 5700.0)
+# Winners of the cloud test as numbers 0..1, by wall and target angle. `control` solves them in every field.
+CONTROL = {
+    ("present", 90): (0.217, 0.729, 0.144, 0.532),
+    ("rosse", 90): (0.163, 0.015, 0.668, 0.443, 0.225, 1.0),
+    ("free", 90): (0.52, 0.698, 0.472, 0.699, 0.658, 0.904, 1.0, 0.993),
+    ("present", 60): (0.331, 0.642, 0.16, 0.121),
+    ("rosse", 60): (0.634, 0.208, 0.201, 0.302, 0.0, 0.375),
+    ("free", 60): (0.062, 0.355, 0.652, 0.521, 0.488, 0.437, 0.457, 0.684),
+}
+CONTROL_DB = {"cpu": {6: 0.1, 20: 0.2}, "fine_mesh": {6: MESH_DB, 20: 0.3}}  # the limits of `round_map.control`
+CONTROL_SCORE = 0.3
 
 
 @dataclass(frozen=True)
@@ -53,6 +80,28 @@ class Trial(Search):
 def plan(method: str) -> list[Trial]:
     fields = [Case(ratio, coverage) for coverage in COVERAGES for ratio in RATIOS]
     return [Trial(case, wall, seed, method) for case in fields for wall in WALL_NAMES for seed in SEEDS]
+
+
+def control(folder, solver) -> dict:
+    """One good horn of every wall in every field: usual mesh against the CPU and against a mesh twice as fine."""
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    trials = [t for t in plan("finder") if t.seed == SEEDS[0]]
+    horns = [(t.space.profile(t.space.vector(np.array(CONTROL[t.wall, t.case.coverage_deg]))), t.case) for t in trials]
+    found, passed = solver.levels(horns, SEARCHED), True
+    rows = [{"wall": t.wall, "ratio": t.case.ratio, "coverage_deg": t.case.coverage_deg} for t in trials]
+    for name, other in (("cpu", solver.variant("numba")), ("fine_mesh", solver.fine())):
+        expected = other.levels(horns, SEARCHED)
+        for i, (row, trial) in enumerate(zip(rows, trials, strict=True)):
+            gaps = {f"-{down}dB": _gap(found[[i]], expected[[i]], down) for down in CONTROL_DB[name]}
+            points = [score(level[[i]], SEARCHED, trial.case)[0] for level in (found, expected)]
+            good = abs(points[0] - points[1]) <= CONTROL_SCORE
+            good &= all(gaps[f"-{down}dB"] <= limit for down, limit in CONTROL_DB[name].items())
+            row[name] = gaps | {"score": float(points[0] - points[1]), "passed": bool(good)}
+            passed &= row[name]["passed"]
+    result = {"solver": solver.identity, "code": code_identity(), "passed": passed, "horns": rows}
+    _write(Path(folder) / "kontrolle.json", result)
+    print(json.dumps(result, indent=1), flush=True)
+    return result
 
 
 # --------------------------------------------------------------------------------------------------------- search
@@ -223,6 +272,11 @@ def solve_winners(folder, solver) -> list[dict]:
         row["errors"] = {
             c: angle_error(width[c] if c == "between" else width[c][inside], case.coverage_deg) for c in CONDITIONS
         }
+        # Shown, but not judged. Below its Keele frequency a mouth is too small to hold the angle.
+        above, held = SHOWN > RANGE_HZ[1], inside & (SHOWN >= case.keele_hz)
+        row["errors_above"] = {c: angle_error(width[c][above], case.coverage_deg) for c in CONDITIONS if c != "between"}
+        row["error_from_keele"] = angle_error(width["flat"][held], case.coverage_deg)
+        row["bump_deg"] = float(width["flat"][(SHOWN > BUMP_HZ[0]) & (SHOWN < BUMP_HZ[1])].max())
         row["width_deg"] = width["flat"].tolist()
         used = np.isin(np.round(SHOWN, 3), np.round(frequencies, 3))
         row["score"] = float(score(data["flat"][None][:, used], SHOWN[used], case)[0])
@@ -247,11 +301,26 @@ def judge(rows) -> dict:
     return result
 
 
+def verdict(rows) -> dict:
+    """The rule for every new wall, the wall that goes on to phase D, and a line per field and wall."""
+    walls, groups = judge(rows), {}
+    passed = {wall: np.mean(result["error_share"]["flat"]) for wall, result in walls.items() if result["passed"]}
+    for row in rows:
+        groups.setdefault((row["coverage_deg"], row["ratio"], row["wall"]), []).append(row)
+    fields = []
+    for (coverage, ratio, wall), group in groups.items():
+        errors = [r["errors"]["flat"] for r in group]
+        line = {"coverage_deg": coverage, "ratio": ratio, "wall": wall, "error": float(np.median(errors))}
+        line["error_spread"] = float(np.ptp(errors))
+        fields.append(line | {name: float(np.median([r[name] for r in group])) for name in ("score", "bump_deg")})
+    return {"chosen": min(passed, key=passed.get) if passed else "present", "walls": walls, "fields": fields}
+
+
 def main(argv=None) -> None:
     from .__main__ import single_run
 
     parser = argparse.ArgumentParser(prog="waveguide_opt.wall_trial", description=__doc__.splitlines()[0])
-    parser.add_argument("command", choices=("search", "winners"))
+    parser.add_argument("command", choices=("control", "search", "winners"))
     parser.add_argument("folder", type=Path)
     parser.add_argument("--lab", type=Path, required=True, help="the folder lab/axibem")
     parser.add_argument("--backend", default="mlx", choices=("mlx", "numba"), help="numba = CPU")
@@ -260,11 +329,15 @@ def main(argv=None) -> None:
     args = parser.parse_args(argv)
     with single_run("metal" if args.backend == "mlx" else "cpu"):
         solver = MapSolver(args.lab, args.backend)
+        if args.command == "control":
+            if not control(args.folder, solver)["passed"]:
+                raise SystemExit(1)
+            return
         if args.command == "search":
             run(args.folder, solver, plan(args.method), workers=args.workers)
             return
         rows = solve_winners(args.folder, solver)
-        result = {"verdict": judge(rows), "winners": rows}
+        result = {"verdict": verdict(rows), "winners": rows}
         _write(args.folder / "ergebnis.json", result)
         print(json.dumps(result["verdict"], indent=1), flush=True)
 
