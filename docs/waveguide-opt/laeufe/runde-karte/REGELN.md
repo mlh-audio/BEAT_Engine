@@ -75,3 +75,9 @@ in Drittel-Oktaven, Abstand 100 m. Bestanden, wenn der Pegel bis -6 dB höchsten
   alten Grenzen bestehen, sonst hält der Lauf vor der Suche an.
 - Gewölbte Wellen: 14 und 21 Grad und zum Vergleich noch einmal flach auf dem Suchnetz statt auf dem doppelt feinen. Das spart geschätzt 40 Minuten. Die Regeln benutzen weiter nur die
   flache Welle auf dem feinen Netz.
+
+## Erster Start auf dem M4 angehalten, Netz geändert, 23.12.
+
+- Commit 4ff9a52 hielt um 11:53 UTC vor der ersten Suche an: größtes Horn 0,205 dB, erlaubt 0,2. **Die Grenze bleibt.** Ursachen und Belege: [README.md](README.md).
+- Jetzt 50 Elemente je Wellenlänge im Horn, 240 innere Punkte, Seite und Rückwand 5- und 6-mal so grob. Die Rechenart `SUB2` ist aus, dafür mehr Stützstellen rund um die Achse.
+- Neuer Ergebnisordner `karte_2`. Sonst ist an Regeln, Wertung und Suche nichts geändert. Es gab noch kein Suchergebnis, das die Wahl hätte beeinflussen können.

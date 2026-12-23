@@ -1,6 +1,7 @@
 """Checks of the map of round horns without the lab solver."""
 
 import json
+import sys
 
 import numpy as np
 import pytest
@@ -64,6 +65,32 @@ def test_widths_agree_with_the_score():
 
     levels = -6 * (ANGLES_DEG / np.array([30.0, 45.0, 500.0])[:, None]) ** 2
     assert rm.widths(levels) == pytest.approx([beamwidth(row, ANGLES_DEG) for row in levels])
+
+
+LAB = """
+import numpy as np
+c0, ADAPT, SUB2, seen = 343.0, None, True, []
+class Geom:
+    def __init__(self, nodes, vel, chief, ng, nnear):
+        self.vel, self.mid, self.N = vel, (nodes[1:] + nodes[:-1]) / 2, len(vel)
+        self.Nc = self.N + len(chief)
+def solve_batch(geoms, freqs, theta, backend):
+    seen.append((SUB2, ADAPT[0], geoms[0].Nc - geoms[0].N))
+    return None, np.ones((len(geoms), len(theta)), complex)
+"""
+
+
+def test_the_kernels_that_lose_digits_on_the_graphics_card_stay_off(tmp_path, monkeypatch):
+    (tmp_path / "v3").mkdir()
+    (tmp_path / "v3" / "axibem_gpu.py").write_text(LAB)
+    monkeypatch.setattr("sys.path", list(sys.path))
+    monkeypatch.delitem(sys.modules, "axibem_gpu", raising=False)
+    solver, case = rm.MapSolver(tmp_path), rm.Case(6, 90)
+    # round_bench.py shares the module and switches them on.
+    solver.lab.SUB2, solver.lab.ADAPT = True, (2.5, 2.5, 32, 64)
+    solver.levels([(rm.cone(case, 1.0), case)], [2000.0])
+    assert solver.lab.seen == [(False, rm.RING, 240)]
+    del sys.modules["axibem_gpu"]
 
 
 class FakeSolver:

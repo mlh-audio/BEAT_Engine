@@ -42,7 +42,8 @@ CLEARANCE = 1.6  # throat radii behind the deepest wall of the field
 DEPTHS = (0.4, 1.1)  # share of the depth of a full cone with the target angle
 CONE_DEPTHS = (1.0, 0.85, 0.7)
 HOLDS_WITHIN = 10.0  # degrees
-SIDE, BACK = 4, 5  # element size on the side and the back over the size in the horn, which needs finer ones
+SIDE, BACK = 5, 6  # element size on the side and the back over the size in the horn, which needs finer ones
+RING = 6  # points around the ring over k times the largest radius
 WAVES = (0.0, 14.0, 21.0)  # full angle of the wave at the throat, as in the driver test
 SCORE_SPREAD, HOLD_SPREAD, FIELDS_NEEDED = 0.5, 1 / 6, 15  # rules of phase B
 THROAT_OCTAVES, THROAT_PAIRS = 0.5, 5
@@ -162,7 +163,7 @@ def wave(radius, throat_radius: float, k: float, angle_deg: float) -> np.ndarray
 class MapSolver:
     """Far-field levels of round horns from different fields in shared batches."""
 
-    def __init__(self, lab, backend: str = "mlx", per_wave: float = 40, points: int = 120):
+    def __init__(self, lab, backend: str = "mlx", per_wave: float = 50, points: int = 240):
         source = Path(lab) / "v3" / "axibem_gpu.py"
         if not source.exists():
             raise SystemExit(f"{source} is missing; --lab is the folder lab/axibem.")
@@ -170,12 +171,11 @@ class MapSolver:
             sys.path.insert(0, str(source.parent))
         import axibem_gpu
 
-        axibem_gpu.ADAPT, axibem_gpu.SUB2 = (2.5, 2.5, 32, 64), True  # as in round_bench.py
         self.lab, self.folder, self.backend = axibem_gpu, lab, backend
         self.per_wave, self.points = per_wave, points
         self.largest = 0.003 * 28 / per_wave
         digest = hashlib.sha256(source.read_bytes()).hexdigest()[:12]
-        self.identity = f"{digest} {backend} {per_wave:g} per wave, {points} inner points"
+        self.identity = f"{digest} {backend} {per_wave:g} per wave, {points} inner points, ring {RING:g}"
 
     def variant(self, backend=None, per_wave=None, points=None) -> MapSolver:
         return MapSolver(self.folder, backend or self.backend, per_wave or self.per_wave, points or self.points)
@@ -186,6 +186,9 @@ class MapSolver:
     def levels(self, horns, frequencies, wave_deg: float = 0.0) -> np.ndarray:
         """Level in dB relative to the axis, (horn, frequency, angle). `horns` are pairs of a wall and its field."""
         lab, theta = self.lab, np.radians(ANGLES_DEG)
+        # SUB2, which round_bench.py uses, subtracts terms that grow with the square of the size in wavelengths and adds
+        # them again later. In float32 that costs large horns up to 0.13 dB; more points around the ring replace it.
+        lab.ADAPT, lab.SUB2 = (RING, 2.5, 32, 64), False
         out = np.zeros((len(horns), len(frequencies), len(theta)))
         inner, last = [inner_points(wall, case, self.points) for wall, case in horns], None
         for i, frequency in enumerate(frequencies):
@@ -509,7 +512,7 @@ def solve_winners(folder, solver) -> list[dict]:
             started, horn = time.perf_counter(), [(space.profile(vector), case)]
             exact = fine.levels(horn, SHOWN)[0]
             waves = np.array([solver.levels(horn, SHOWN, angle)[0] for angle in WAVES])
-            # Beyond 16 kHz the usual mesh, already 40 elements per wave, keeps the matrix in memory.
+            # Beyond 16 kHz the usual mesh, already 50 elements per wave, keeps the matrix in memory.
             beyond = solver.levels(horn, BEYOND)[0] if case.ratio in (6, 12) else np.zeros((0, len(ANGLES_DEG)))
             _store(stored, vector=vector, fine=exact, waves=waves, beyond=beyond, wall=np.array(horn[0][0]))
             print(f"sieger {i + 1}/{len(searches)} {name}  {time.perf_counter() - started:.1f} s", flush=True)

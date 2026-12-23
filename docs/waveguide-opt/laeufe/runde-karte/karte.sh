@@ -5,7 +5,7 @@
 #
 # PY ist das Python mit mlx, numba, numpy und scipy, LAB der Ordner lab/axibem. KOPIE ist ein eigener Klon des geprüften Commits und liegt
 # im Benutzerordner, nicht auf dem Schreibtisch: Dort hat macOS einem Nachtlauf den Zugriff entzogen. Nie neben einem anderen Metal-Lauf.
-# Alles steht in $R/karte_1.log. Nach einem Abbruch startet es bis zu fünfmal selbst neu, danach denselben Befehl noch einmal
+# Alles steht in $R/$NAME.log. Nach einem Abbruch startet es bis zu fünfmal selbst neu, danach denselben Befehl noch einmal
 # starten: Fertige Schritte werden nicht neu gerechnet.
 set -euo pipefail
 
@@ -15,7 +15,8 @@ R="${R:-$HOME/beat-m4/ergebnisse/runde-karte}"
 BACKEND="${BACKEND:-mlx}"
 BUDGET="${BUDGET:-150}" # kleiner nur zum Ausprobieren
 RATIOS="${RATIOS:-6 9 12 15 19 24}" # ebenso
-F="$R/karte_1"
+NAME="${NAME:-karte_2}" # karte_1 hielt an der Netzprüfung an, siehe README.md
+F="$R/$NAME"
 mkdir -p "$R"
 exec >> "$F.log" 2>&1
 : "${PY:?PY fehlt}" "${LAB:?LAB fehlt}"
@@ -75,5 +76,5 @@ for part in search winners; do
   done
   echo "=== $part fertig, $(date)"
 done
-tar czf "$F.tar.gz" -C "$R" karte_1 karte_1.log karte_1.commit
+tar czf "$F.tar.gz" -C "$R" "$NAME" "$NAME.log" "$NAME.commit"
 echo "=== FERTIG $(date), Archiv $F.tar.gz"
