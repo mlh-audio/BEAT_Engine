@@ -22,14 +22,14 @@ Ziel ist die Endnote von A minus 0,5 Punkte. Noten nie zwischen verschiedenen Zi
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 90 x 90, 1 | 18 | 1 | 9 | 80,00 | 80,06 | 80,06 | 76,3 |
 | 90 x 90, 2 | 24 | 14 | 7 | 80,00 | 79,74 | 80,03 | 75,8 |
-| 90 x 60, 1 | 18 | 1 | 7 | 70,80 | 70,71 | 70,79 | 68,1 |
-| 90 x 60, 2 | 20 | 1 | 8 | 70,81 | 70,79 | 70,81 | 66,8 |
+| 90 x 60, 1 | 18 | 1 | 7 | 70,80 | 70,71 | 70,79 | 69,0 |
+| 90 x 60, 2 | 20 | 1 | 8 | 70,81 | 70,79 | 70,81 | 69,0 |
 | 60 x 40, 1 | 20 | 1 | 6 | 67,10 | 67,06 | 67,09 | 65,9 |
 | 60 x 40, 2 | 19 | 4 | 11 | 67,29 | 67,27 | 67,28 | 65,9 |
 | 75 x 50, 1 | 18 | 1 | 8 | 70,23 | 70,16 | 70,11 | 68,2 |
 | 75 x 50, 2 | 28 | 9 | 11 | 70,21 | 69,97 | 70,20 | 68,2 |
 
-B hat das gute Horn also nicht in der Sammlung gefunden, sondern aus ihr vorhergesagt: In 5 von 8 Paaren saß schon der erste Vorschlag.
+Spiegelbilder mitgezählt. B hat das gute Horn also nicht in der Sammlung gefunden, sondern aus ihr vorhergesagt: In 5 von 8 Paaren saß schon der erste Vorschlag.
 
 ## Aufwand und Nutzen
 
@@ -47,7 +47,8 @@ B hat das gute Horn also nicht in der Sammlung gefunden, sondern aus ihr vorherg
 ## Was dagegen spricht
 
 - **A beginnt mit 12 Zufallsformen**, B mit keiner und C mit 4. Ein Teil des Vorsprungs kommt von diesem kürzeren Anlauf. A mit
-  weniger Zufallsformen ist nicht geprüft.
+  weniger Zufallsformen ist nicht geprüft. Erst ab den Startformen gezählt braucht A 6, 12, 6, 8, 8, 7, 6 und 16 Formen, C 5, 3, 3, 4, 2, 7, 4 und
+  7. C wäre dann in 7 Paaren schneller und einmal gleich. Alles kommt also wohl nicht vom kürzeren Anlauf.
 - **Die 3,5 % für einen Zufallstreffer sind nur eine Untergrenze.** A beginnt bei gleichem Startwert für alle Ziele mit denselben 12 Formen, B und C
   kennen dort dieselben zwei Drittel ihres Vorrats.
 - **Nur ein Hals, ein Gehäuse, 5 Maße**, und je Ziel nur 2 Startwerte.
@@ -80,9 +81,13 @@ Median bei 0,03 Punkten.
 ## Empfehlung
 
 **C, das Vorwissen aus runden Hörnern, als üblicher Start.** Es kostet einmal 6 Minuten je Hals und Gehäuse, lohnt sich nach etwa 3 Suchen und
-endet so gut wie die Suche ohne Vorwissen. Ein Budget von etwa 25 statt 60 Formen reicht nach diesen Daten: Alle 8 Suchen waren nach
-spätestens 11 Formen am Ziel. **B bleibt für das heutige Gehäuse nützlich**, weil die Sammlung schon bezahlt ist und oft der
+endet so gut wie die Suche ohne Vorwissen. Der Vorteil sind im Median etwa 11 Formen, rund 2 Minuten je Suche. Belegt ist das für diesen Hals,
+dieses Gehäuse und 5 Maße. **B bleibt für das heutige Gehäuse nützlich**, weil die Sammlung schon bezahlt ist und oft der
 erste Vorschlag passt. Für einen neuen Treiber lohnt eine eigene eckige Sammlung erst bei etwa 25 Suchen.
+
+**Kürzer suchen geht auch ohne Vorwissen.** A war ebenfalls in allen 8 Paaren nach höchstens 28 Formen am Ziel und nach 30 höchstens 0,2 Punkte
+unter seiner Endnote. C war nach höchstens 11 am Ziel, ein Budget von etwa 25 läge dort nahe. Diese Zahl ist nachträglich gewählt und
+nicht als eigene Suche geprüft.
 
 Das ist noch kein Umbau: Der normale Befehl `model` startet weiter ohne Vorwissen.
 

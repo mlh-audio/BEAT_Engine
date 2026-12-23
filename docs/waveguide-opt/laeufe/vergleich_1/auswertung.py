@@ -21,9 +21,10 @@ def lines(path):
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
-def rescored(path, hz, target) -> float:
+def rescored(path, hz, target, mirror=False) -> float:
     with np.load(path) as data:
-        return score(scored(data["pressure"]), hz, ANGLES_DEG, target)["total"]
+        planes = scored(data["pressure"])
+    return score(planes[:, [1, 0, 2]] if mirror else planes, hz, ANGLES_DEG, target)["total"]
 
 
 def main(folder: Path, collection: Path) -> None:
@@ -36,7 +37,12 @@ def main(folder: Path, collection: Path) -> None:
     for h, v in TARGETS:
         target = Target(coverage_h=h, coverage_v=v)
         hz = json.loads((folder / f"{h}x{v}_1_A" / "setup.json").read_text())["frequencies_hz"]
-        stock = np.array([rescored(collection / "pressure" / f"{key}.npz", hz, target) for key in solved])
+        stock = np.array(
+            [
+                max(rescored(collection / "pressure" / f"{key}.npz", hz, target, m) for m in (False, True))
+                for key in solved
+            ]
+        )
         for seed in (1, 2):
             totals, fine = {}, {}
             for way, budget in WAYS.items():
