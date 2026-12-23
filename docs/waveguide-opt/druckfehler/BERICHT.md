@@ -71,7 +71,7 @@ sind es nur 0,2 dB. Abstände unter 25 mm löst unser Netz nicht sicher auf.
 mit wirklich verschobenem Netz nachgerechnet, auf dem Suchnetz (79,97 auf 82,49) und auf dem 1,5-mal feineren (80,07 auf 82,58). Der Winkel liegt damit
 bei 1 bis 16 kHz im Mittel 1,8 statt 3,2 Grad neben 90, die Diagonale bleibt gleich.
 Ein zweites und drittes Horn gewinnen in der Vorhersage 1,9 und 3,1 Punkte. Zufällige Druckfehler von 0,5 mm nehmen davon im Mittel nur wenig weg
-(82,7 auf 82,0, ohne Beulen 80,0 auf 79,6). Die fünf Maße des Finders können solche Beulen nicht bilden. Das spricht für mehr Stellschrauben
+(vorhergesagt 82,7 auf 82,0, ohne Beulen 80,0 auf 79,6). Die fünf Maße des Finders können solche Beulen nicht bilden. Das spricht für mehr Stellschrauben
 an der ganzen Wand, nicht nur vorne. Es ist noch kein Beleg, dass eine Suche damit so viel gewinnt, und die Beulen sind genau auf unsere Note und eine
 ideale flache Scheibe als Treiber zugeschnitten.
 
@@ -115,4 +115,4 @@ Direkt nachgerechnet mit verschobenen Netzpunkten (hier wächst die Treiberschei
 ## Dateien
 
 `skripte/rechnen.py` (Auswahl und Rechnung), `wandempfindlichkeit.jl` (Rechenweg), `fehler.py` (Fehlerarten), `auswerten.py` (Regeln), `kontrolle.py`,
-`kontrolle_versatz.py`, `netz.py` (Kontrollen), `wellen.py`, `besser.py` (Nebenbefunde), `bild.py`. Zahlen je Horn: Projektordner `druckfehler/`.
+`direkt.jl`, `kontrolle_versatz.py`, `netz.py` (Kontrollen), `wellen.py`, `besser.py` (Nebenbefunde), `bild.py`. Zahlen je Horn: Projektordner `druckfehler/`.
