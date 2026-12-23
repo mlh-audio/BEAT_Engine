@@ -64,7 +64,7 @@ def main() -> None:
     args = parser.parse_args()
     horns = json.loads((HERE / "hoerner.json").read_text())
     todo = []
-    for name in horns if args.names == ["alle"] else args.names:
+    for name in [n for given in args.names for n in (horns if given == "alle" else [given])]:
         folder = args.out / args.mesh / name
         if (folder / "druck.bin").exists():
             continue
