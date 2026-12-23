@@ -61,3 +61,7 @@ Winkel beim Aufsteigen das Ziel zum ersten Mal erreicht.
 36 mit 60 und 40 Grad.
 
 Die alte Regel bleibt oben stehen und wird mit ausgewertet. Ob statt ihr die neue über den Start von Phase B entscheidet, ist Marvins Entscheidung.
+
+**Dritte Prüfung, festgelegt bevor sie gerechnet ist: runder Rechner gegen BEAT.** Eine Faustformel ist ein schwacher Zeuge dafür, ob der Rechner stimmt. Deshalb rechnet
+zusätzlich unsere geprüfte 3D-Engine (CPU, Cloud) zwei Hörner aus Phase A als runden Drehkörper samt Zylindergehäuse: Verhältnis 6 bei 90 Grad und 9 bei 60 Grad, je 85 % Tiefe, 1 bis 8 kHz
+in Drittel-Oktaven, Abstand 100 m. Bestanden, wenn der Pegel bis -6 dB höchstens 0,3 dB und bis -20 dB höchstens 0,5 dB abweicht (0 bis 90 Grad) und der Winkel höchstens 2 Grad.
