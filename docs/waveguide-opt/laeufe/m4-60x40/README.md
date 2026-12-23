@@ -3,9 +3,10 @@
 Lauf auf dem zweiten Mac (M4) in der Nacht zum 23.12.2026, Commit `d4885ba`. Regeln vorab: [REGELN.md](REGELN.md), nicht geändert.
 Ausgewertet in der Cloud mit `auswertung.py`, alle Zahlen in `ergebnis.json`.
 
-**Kurz:** Nach der Regel wirkt Tiefe, Mundhöhe für sich allein nicht. Hoher Mund und viel Tiefe zusammen halten am tiefsten
-(320 mm tief, 370 mm hoch: etwa 2,0 statt 3,2 kHz bei 200 mm Höhe). Der Finder nutzt das nicht: Alle seine Sieger halten erst ab
-etwa 2,7 kHz. Der Suchteil ist unvollständig und nicht entschieden.
+**Kurz:** Nach der Regel wirkt Tiefe, Mundhöhe für sich allein nicht. Tiefe entscheidet vor allem, ob ein Horn mit höherem Mund die 50 Grad
+überhaupt unterschreitet. Am frühesten unterschreiten sie Hörner mit 320 mm Tiefe und 370 mm Höhe (etwa 2,0 kHz), sie gehen aber
+darüber wieder auf. Dauerhaft bis 8 kHz halten die besten Hörner der Karte ab etwa 2,5 kHz, die Sieger des Finders ab etwa 2,8 kHz.
+Der Suchteil ist unvollständig und nicht entschieden.
 
 ## Was fertig wurde
 
@@ -37,15 +38,23 @@ Haltefrequenz in Hz, Median über je 4 Hörner. "nie" heißt: senkrecht nie unte
 
 Beim Lesen beachten (nachträglich gesehen, keine Regel):
 
-- Die 2,58 Oktaven sind keine echte Verschiebung. In 8 von 16 Paaren kommt das flache Horn nie unter 50 Grad, in 2 weiteren erst bei
-  knapp 14 kHz. In den übrigen 6 Paaren sind es 0,07 bis 0,48 Oktaven.
-- Grund ist der Wandwinkel. Ein hoher Mund auf wenig Tiefe braucht steile Wände (160 mm tief, 370 mm hoch: 40 bis 45 Grad halber
-  Winkel), und das Horn strahlt dann breiter als 40 Grad.
-- Bei 320 mm Tiefe hilft der hohe Mund in 4 von 4 Paaren, 0,64 bis 0,73 Oktaven. Bei 240 mm Tiefe hilft er bis 320 mm Höhe
-  (0,27 bis 0,55 Oktaven), bei 370 mm kippt es.
+- **Erstes Unterschreiten ist nicht Halten.** Die Haltefrequenz zählt nur das erste Mal unter 50 Grad. Alle vier Hörner mit 320 mm Tiefe und
+  370 mm Höhe erreichen vor 8 kHz wieder 50 Grad oder mehr (Aufweitung 50 mm: 50 bis 52 Grad, Aufweitung 25 mm: bis 67 Grad).
+- **Zusatzmaß "durchgehend unter 50 Grad bis 8 kHz"** (ohne Regel, vorab vereinbart, nur Rasterwerte): am tiefsten 2520 Hz, bei 320 mm Tiefe
+  mit 260 mm Höhe und Aufweitung 25 mm oder 320 mm Höhe und Aufweitung 50 mm. Andere Hörner mit 320 oder 370 mm Höhe schaffen es
+  nicht. Bei 240 mm Tiefe sind es bestenfalls 2828 Hz (200 oder 260 mm Höhe).
+- **Beide Mediane sind künstlich groß,** weil "nie" als 16 kHz zählt. Tiefe: In 8 von 16 Paaren kommt das flache Horn nie unter 50 Grad, in 2
+  weiteren erst bei knapp 14 kHz. In den übrigen 6 Paaren sind es 0,07 bis 0,48 Oktaven, Median 0,19, nur 2 erreichen 1/3. Mundhöhe: In 8 von
+  12 Paaren kommt das hohe Horn nie unter 50 Grad. Die Regelurteile bleiben. Die Wirkung der Tiefe ist vor allem "hält überhaupt", nicht
+  "hält tiefer".
+- Vermutung zum Grund: Ein hoher Mund auf wenig Tiefe braucht steile Wände (160 mm tief, 370 mm hoch: 40 bis 45 Grad halber Winkel) und
+  strahlt dann breiter. Der Wandwinkel allein erklärt es nicht: Bei 160 mm Tiefe und 260 mm Höhe unterschreiten 32,4 Grad die Grenze bei
+  2579 Hz, 25,2 Grad erst bei 13837 Hz. Aufweitung und Höhe ändern sich immer mit.
+- Bei 320 mm Tiefe senkt der hohe Mund die Haltefrequenz in 4 von 4 Paaren, 0,64 bis 0,73 Oktaven. Bei 240 mm Tiefe hilft er bis 320 mm
+  Höhe (0,27 bis 0,55 Oktaven), bei 370 mm kippt es.
 - 320 statt 240 mm Tiefe bringt bei gleichem Mund bis 320 mm Höhe fast nichts (-0,01 bis 0,13 Oktaven).
-- Tief halten ist nicht gleich gut: Die Hörner mit 320 mm Tiefe und 370 mm Höhe treffen beide Winkel fast nirgends (1 Frequenz) und haben
-  55 bis 58 Punkte. Die besten der Karte (240 mm tief, 260 mm hoch) haben 64.
+- Die Hörner mit 320 mm Tiefe und 370 mm Höhe treffen beide Winkel nur bei 1 Frequenz und haben 55 bis 58 Punkte. Die besten der Karte
+  (240 mm tief, 260 mm hoch) haben 64.
 
 ## Teil 2: Suchen, nur Runde 1
 
@@ -75,19 +84,21 @@ alle Paare und das erste ist schlechter.
 Hinweise, keine Belege:
 
 - Kein Sieger nutzt die 320 mm. Auch wo sie erlaubt waren, liegen die Sieger bei 230 bis 251 mm. Kein Sieger ist höher als 267 mm, erlaubt
-  waren 380.
+  waren 380. Dort wurde aber kaum gesucht: In `tief` 1, `tief` 2 und `beides` 1 war je nur 1 von 60 Formen tiefer als 300 mm (44,0, 39,4 und
+  53,6 Punkte), keine davon höher als 320 mm.
 - `hoch` und `beides` gewinnen Note, aber kaum Haltefrequenz. Ihre Sieger sind auch rund 30 mm breiter, der Gewinn kommt also nicht sicher
   von der Höhe.
-- Karte und Suche widersprechen sich nicht: Tieferes Halten ist möglich, kostet aber Note, und der Finder sucht nach der Note.
+- Karte und Suche widersprechen sich nicht: Früheres Unterschreiten ist möglich, ging bei den gerechneten Hörnern aber mit weniger Punkten
+  einher, und der Finder sucht nach der Note.
 
 ## Offen
 
-Zu Ende rechnen: rund 340 Hörner, etwa 1¾ Stunden auf dem M4 (Runde 1 dauerte 75 Minuten), derselbe Befehl setzt fort. Ob ein tieferes
+Zu Ende rechnen: rund 340 Hörner, etwa 1¾ Stunden auf dem M4 (Runde 1 dauerte 75 Minuten), derselbe Befehl setzt fort. Ob tieferes
 Halten mehr zählen soll als bisher, ist eine Frage an die Note und nicht an diesen Lauf.
 
 ## Rohdaten
 
 `/mnt/project-files/m4-60x40/`: Archiv in vier Teilen (`cat m4-60x40-rohdaten.tar.gz.teil_* | tar xz`), 784 Dateien, Prüfsumme in
 `SHA256SUMS`. Alle 424 Hörner haben vollständigen Schalldruck (31 Frequenzen, 7 Ebenen, 73 Winkel), Engine `0.10.0+0432bb6e9cb1`, normales
-Netz. Zum Training nur bewusst dazunehmen: 82 Hörner sind tiefer als 240 mm, 50 haben einen halben Winkel unter 15 Grad (teils dieselben).
+Netz. Zum Training nur bewusst dazunehmen: 83 Hörner sind tiefer als 240 mm, 50 haben einen halben Winkel unter 15 Grad (teils dieselben).
 `setup.json` der Karte nennt die üblichen Suchgrenzen, nicht die der Karte.
