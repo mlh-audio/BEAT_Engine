@@ -85,6 +85,7 @@ def test_a_stopped_run_continues_with_the_same_shapes(tmp_path, monkeypatch):
     for path in rounds[16:]:
         path.unlink()
     solver = FakeSolver()
+    Inline.asked.clear()
     monkeypatch.setattr(wt, "ProcessPoolExecutor", Inline)
     wt.run(tmp_path / "parts", solver, searches(), **args)
     assert 0 < solver.solved < 64
