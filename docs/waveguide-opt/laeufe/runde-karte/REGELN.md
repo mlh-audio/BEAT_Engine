@@ -48,3 +48,16 @@ nachgerechnet, mit flacher Welle und mit 14 und 21 Grad gewölbter Welle (diesel
   die Vorhersage geschenkt: Sieger der Verhältnisse 6 und 12 werden deshalb bis 32 kHz nachgerechnet, verglichen wird bis 16 kHz echter Frequenz. Eingetroffen bei
   mindestens 5 von 6 Paaren. Eine verfehlte Vorhersage ist ein Ergebnis.
 - Felder mit zu großer Streuung bekommen später mehr Formen. Das ist ein neuer Lauf.
+
+## Nachtrag zu Phase A, 23.12., nach den ersten 17 der 54 Kegelhörner
+
+Gesehen sind nur die Hörner mit 90 Grad (Probe in der Cloud, Fernfeld, 20 Elemente je Wellenlänge). Hier zeigt sich: **Die Regel zur Faustformel misst so das Falsche.** Einfache
+Kegel erreichen den Zielwinkel, werden danach aber rund zwei Oktaven lang zu schmal (bis etwa 45 statt 90 Grad) und kommen erst dann zurück. Diese Einschnürung
+beschreibt Keele selbst. „Hält ab“ liegt deshalb weit über der Faustformel, obwohl der Rechner stimmen kann. Die Faustformel meint die Frequenz, bei der der
+Winkel beim Aufsteigen das Ziel zum ersten Mal erreicht.
+
+**Zusätzliche Messgröße „Erreicht ab“:** tiefste Frequenz, bei der der Winkel auf das Ziel fällt, logarithmisch interpoliert.
+**Zusätzliche Regel:** höchstens 1/3 Oktave neben Keele bei mindestens 43 von 54 Hörnern und, als echte Probe an noch nicht gesehenen Hörnern, bei mindestens 29 der
+36 mit 60 und 40 Grad.
+
+Die alte Regel bleibt oben stehen und wird mit ausgewertet. Ob statt ihr die neue über den Start von Phase B entscheidet, ist Marvins Entscheidung.
