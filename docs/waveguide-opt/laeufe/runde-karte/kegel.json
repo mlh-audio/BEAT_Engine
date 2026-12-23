@@ -1,0 +1,719 @@
+{
+ "solver": "bb1cf930af16 numba 20 per wave, 60 inner points",
+ "holds_near_keele": 28,
+ "reaches_near_keele": 36,
+ "reaches_near_keele_unseen": 24,
+ "of": 54,
+ "of_unseen": 36,
+ "holds_passed": false,
+ "reaches_passed": false,
+ "horns": [
+  {
+   "ratio": 6,
+   "coverage_deg": 90,
+   "depth_share": 1.0,
+   "keele_hz": 1851.8518518518522,
+   "holds_hz": [
+    1826.3804739224536,
+    2417.008332570957
+   ],
+   "reaches_hz": 2121.684961393543,
+   "holds_octaves": -0.01998134689889802,
+   "reaches_octaves": 0.196241765824674
+  },
+  {
+   "ratio": 6,
+   "coverage_deg": 90,
+   "depth_share": 0.85,
+   "keele_hz": 1851.8518518518522,
+   "holds_hz": [
+    7416.000840094122,
+    15437.102354567533
+   ],
+   "reaches_hz": 2230.800292698557,
+   "holds_octaves": 2.0016727197825483,
+   "reaches_octaves": 0.2685926777728892
+  },
+  {
+   "ratio": 6,
+   "coverage_deg": 90,
+   "depth_share": 0.7,
+   "keele_hz": 1851.8518518518522,
+   "holds_hz": [
+    5485.281123392399,
+    9194.364371621814
+   ],
+   "reaches_hz": 2372.5973546364253,
+   "holds_octaves": 1.5665968737521154,
+   "reaches_octaves": 0.3574985988635955
+  },
+  {
+   "ratio": 9,
+   "coverage_deg": 90,
+   "depth_share": 1.0,
+   "keele_hz": 1234.567901234568,
+   "holds_hz": [
+    1214.5686829308727,
+    1607.4182659023925
+   ],
+   "reaches_hz": 1410.130957152002,
+   "holds_octaves": -0.023562111307412304,
+   "reaches_octaves": 0.19182296329466653
+  },
+  {
+   "ratio": 9,
+   "coverage_deg": 90,
+   "depth_share": 0.85,
+   "keele_hz": 1234.567901234568,
+   "holds_hz": [
+    4749.439771407683,
+    11152.78235292495
+   ],
+   "reaches_hz": 1485.0581388563976,
+   "holds_octaves": 1.9437511609369258,
+   "reaches_octaves": 0.2665132256160316
+  },
+  {
+   "ratio": 9,
+   "coverage_deg": 90,
+   "depth_share": 0.7,
+   "keele_hz": 1234.567901234568,
+   "holds_hz": [
+    3466.181969827169,
+    11174.898217271226
+   ],
+   "reaches_hz": 1581.8433329615448,
+   "holds_octaves": 1.4893412091186502,
+   "reaches_octaves": 0.3576005343164209
+  },
+  {
+   "ratio": 12,
+   "coverage_deg": 90,
+   "depth_share": 1.0,
+   "keele_hz": 925.9259259259261,
+   "holds_hz": [
+    907.3032694849396,
+    1204.4419924844556
+   ],
+   "reaches_hz": 1052.234446714036,
+   "holds_octaves": -0.029311924962477545,
+   "reaches_octaves": 0.1844874974638971
+  },
+  {
+   "ratio": 12,
+   "coverage_deg": 90,
+   "depth_share": 0.85,
+   "keele_hz": 925.9259259259261,
+   "holds_hz": [
+    4722.515218848392,
+    16000.0
+   ],
+   "reaches_hz": 1111.7695211492905,
+   "holds_octaves": 2.350586758260562,
+   "reaches_octaves": 0.2638890490484997
+  },
+  {
+   "ratio": 12,
+   "coverage_deg": 90,
+   "depth_share": 0.7,
+   "keele_hz": 925.9259259259261,
+   "holds_hz": [
+    2584.5527424823235,
+    16000.0
+   ],
+   "reaches_hz": 1189.157717903464,
+   "holds_octaves": 1.4809459557798594,
+   "reaches_octaves": 0.36097138470300166
+  },
+  {
+   "ratio": 15,
+   "coverage_deg": 90,
+   "depth_share": 1.0,
+   "keele_hz": 740.7407407407408,
+   "holds_hz": [
+    7211.350058146139,
+    9978.290496706531
+   ],
+   "reaches_hz": 840.4900379222975,
+   "holds_octaves": 3.2832287832278566,
+   "reaches_octaves": 0.1822620321175594
+  },
+  {
+   "ratio": 15,
+   "coverage_deg": 90,
+   "depth_share": 0.85,
+   "keele_hz": 740.7407407407408,
+   "holds_hz": [
+    3792.299081512158,
+    16000.0
+   ],
+   "reaches_hz": 889.0328992196602,
+   "holds_octaves": 2.3560321548454506,
+   "reaches_octaves": 0.2632681202658735
+  },
+  {
+   "ratio": 15,
+   "coverage_deg": 90,
+   "depth_share": 0.7,
+   "keele_hz": 740.7407407407408,
+   "holds_hz": [
+    5147.032437342425,
+    16000.0
+   ],
+   "reaches_hz": 950.3657803399263,
+   "holds_octaves": 2.796700281921893,
+   "reaches_octaves": 0.35951420258604977
+  },
+  {
+   "ratio": 19,
+   "coverage_deg": 90,
+   "depth_share": 1.0,
+   "keele_hz": 584.7953216374269,
+   "holds_hz": [
+    573.9652852133559,
+    759.2287289649216
+   ],
+   "reaches_hz": 662.8080724630287,
+   "holds_octaves": -0.026968287866639844,
+   "reaches_octaves": 0.1806594037419247
+  },
+  {
+   "ratio": 19,
+   "coverage_deg": 90,
+   "depth_share": 0.85,
+   "keele_hz": 584.7953216374269,
+   "holds_hz": [
+    3085.6168467364123,
+    16000.0
+   ],
+   "reaches_hz": 700.7814383463439,
+   "holds_octaves": 2.399555252984862,
+   "reaches_octaves": 0.2610327928907461
+  },
+  {
+   "ratio": 19,
+   "coverage_deg": 90,
+   "depth_share": 0.7,
+   "keele_hz": 584.7953216374269,
+   "holds_hz": [
+    6375.723608827148,
+    16000.0
+   ],
+   "reaches_hz": 749.7755613199388,
+   "holds_octaves": 3.446585414160814,
+   "reaches_octaves": 0.35852703246073964
+  },
+  {
+   "ratio": 24,
+   "coverage_deg": 90,
+   "depth_share": 1.0,
+   "keele_hz": 462.96296296296305,
+   "holds_hz": [
+    454.69851966586714,
+    600.7020395490234
+   ],
+   "reaches_hz": 524.3205076970208,
+   "holds_octaves": -0.025986475302440082,
+   "reaches_octaves": 0.17955219245002366
+  },
+  {
+   "ratio": 24,
+   "coverage_deg": 90,
+   "depth_share": 0.85,
+   "keele_hz": 462.96296296296305,
+   "holds_hz": [
+    2486.8555054036765,
+    16000.0
+   ],
+   "reaches_hz": 554.2355510338081,
+   "holds_octaves": 2.425353996986751,
+   "reaches_octaves": 0.2596024719063857
+  },
+  {
+   "ratio": 24,
+   "coverage_deg": 90,
+   "depth_share": 0.7,
+   "keele_hz": 462.96296296296305,
+   "holds_hz": [
+    5140.1652740783275,
+    16000.0
+   ],
+   "reaches_hz": 593.1522435655994,
+   "holds_octaves": 3.4728460601852924,
+   "reaches_octaves": 0.35750566434214587
+  },
+  {
+   "ratio": 6,
+   "coverage_deg": 60,
+   "depth_share": 1.0,
+   "keele_hz": 2777.7777777777783,
+   "holds_hz": [
+    2698.686928191669,
+    3540.1068587181044
+   ],
+   "reaches_hz": 3061.6616886469146,
+   "holds_octaves": -0.04167356734203175,
+   "reaches_octaves": 0.14038368657693256
+  },
+  {
+   "ratio": 6,
+   "coverage_deg": 60,
+   "depth_share": 0.85,
+   "keele_hz": 2777.7777777777783,
+   "holds_hz": [
+    11016.629173781008,
+    16000.0
+   ],
+   "reaches_hz": 3234.027122708483,
+   "holds_octaves": 1.987679767652184,
+   "reaches_octaves": 0.21940058993276113
+  },
+  {
+   "ratio": 6,
+   "coverage_deg": 60,
+   "depth_share": 0.7,
+   "keele_hz": 2777.7777777777783,
+   "holds_hz": [
+    3003.0468622024323,
+    6162.174961458954
+   ],
+   "reaches_hz": 3683.314356108946,
+   "holds_octaves": 0.11249579982923175,
+   "reaches_octaves": 0.40707334239582815
+  },
+  {
+   "ratio": 9,
+   "coverage_deg": 60,
+   "depth_share": 1.0,
+   "keele_hz": 1851.851851851852,
+   "holds_hz": [
+    1795.7018456657586,
+    2382.4445687054913
+   ],
+   "reaches_hz": 2053.5326406745617,
+   "holds_octaves": -0.04442085951865333,
+   "reaches_octaves": 0.14913919136632595
+  },
+  {
+   "ratio": 9,
+   "coverage_deg": 60,
+   "depth_share": 0.85,
+   "keele_hz": 1851.851851851852,
+   "holds_hz": [
+    7467.0880780208645,
+    16000.0
+   ],
+   "reaches_hz": 2167.42884717994,
+   "holds_octaves": 2.0115770608353687,
+   "reaches_octaves": 0.22701594551033366
+  },
+  {
+   "ratio": 9,
+   "coverage_deg": 60,
+   "depth_share": 0.7,
+   "keele_hz": 1851.851851851852,
+   "holds_hz": [
+    2023.7358703363925,
+    16000.0
+   ],
+   "reaches_hz": 2470.71379097249,
+   "holds_octaves": 0.12805232009791728,
+   "reaches_octaves": 0.4159592100405749
+  },
+  {
+   "ratio": 12,
+   "coverage_deg": 60,
+   "depth_share": 1.0,
+   "keele_hz": 1388.8888888888891,
+   "holds_hz": [
+    1346.9845185396,
+    1760.2663151688148
+   ],
+   "reaches_hz": 1536.8370243364584,
+   "holds_octaves": -0.044197918938653186,
+   "reaches_octaves": 0.14603299254002916
+  },
+  {
+   "ratio": 12,
+   "coverage_deg": 60,
+   "depth_share": 0.85,
+   "keele_hz": 1388.8888888888891,
+   "holds_hz": [
+    5165.601934454294,
+    16000.0
+   ],
+   "reaches_hz": 1630.4443607185865,
+   "holds_octaves": 1.8950052841371101,
+   "reaches_octaves": 0.23133402130043426
+  },
+  {
+   "ratio": 12,
+   "coverage_deg": 60,
+   "depth_share": 0.7,
+   "keele_hz": 1388.8888888888891,
+   "holds_hz": [
+    1516.7631207087502,
+    16000.0
+   ],
+   "reaches_hz": 1855.5347226064578,
+   "holds_octaves": 0.1270646030776938,
+   "reaches_octaves": 0.41790381009641614
+  },
+  {
+   "ratio": 15,
+   "coverage_deg": 60,
+   "depth_share": 1.0,
+   "keele_hz": 1111.111111111111,
+   "holds_hz": [
+    11286.486669467373,
+    15838.717022074861
+   ],
+   "reaches_hz": 1231.9742387674223,
+   "holds_octaves": 3.3445214659980524,
+   "reaches_octaves": 0.14896899538722813
+  },
+  {
+   "ratio": 15,
+   "coverage_deg": 60,
+   "depth_share": 0.85,
+   "keele_hz": 1111.111111111111,
+   "holds_hz": [
+    4145.581782955506,
+    16000.0
+   ],
+   "reaches_hz": 1308.1810041486237,
+   "holds_octaves": 1.8995714875248715,
+   "reaches_octaves": 0.2355590771471454
+  },
+  {
+   "ratio": 15,
+   "coverage_deg": 60,
+   "depth_share": 0.7,
+   "keele_hz": 1111.111111111111,
+   "holds_hz": [
+    1215.8706396024238,
+    16000.0
+   ],
+   "reaches_hz": 1483.616378216749,
+   "holds_octaves": 0.12998665052421585,
+   "reaches_octaves": 0.41711500606665153
+  },
+  {
+   "ratio": 19,
+   "coverage_deg": 60,
+   "depth_share": 1.0,
+   "keele_hz": 877.1929824561405,
+   "holds_hz": [
+    8940.665762606312,
+    12534.724518783318
+   ],
+   "reaches_hz": 972.9406869615308,
+   "holds_octaves": 3.349416089428177,
+   "reaches_octaves": 0.1494575866830264
+  },
+  {
+   "ratio": 19,
+   "coverage_deg": 60,
+   "depth_share": 0.85,
+   "keele_hz": 877.1929824561405,
+   "holds_hz": [
+    5774.385080344299,
+    16000.0
+   ],
+   "reaches_hz": 1033.5537154697533,
+   "holds_octaves": 2.718701145157255,
+   "reaches_octaves": 0.23664719431256975
+  },
+  {
+   "ratio": 19,
+   "coverage_deg": 60,
+   "depth_share": 0.7,
+   "keele_hz": 877.1929824561405,
+   "holds_hz": [
+    961.9334023719241,
+    16000.0
+   ],
+   "reaches_hz": 1172.9074324711382,
+   "holds_octaves": 0.13304274471040023,
+   "reaches_octaves": 0.419122982697149
+  },
+  {
+   "ratio": 24,
+   "coverage_deg": 60,
+   "depth_share": 1.0,
+   "keele_hz": 694.4444444444446,
+   "holds_hz": [
+    7092.8327382316,
+    10044.393421894416
+   ],
+   "reaches_hz": 770.5643054700643,
+   "holds_octaves": 3.3524307383144447,
+   "reaches_octaves": 0.15005607496296183
+  },
+  {
+   "ratio": 24,
+   "coverage_deg": 60,
+   "depth_share": 0.85,
+   "keele_hz": 694.4444444444446,
+   "holds_hz": [
+    4667.98957111196,
+    16000.0
+   ],
+   "reaches_hz": 818.8459252953171,
+   "holds_octaves": 2.7488701495504952,
+   "reaches_octaves": 0.23773273552866167
+  },
+  {
+   "ratio": 24,
+   "coverage_deg": 60,
+   "depth_share": 0.7,
+   "keele_hz": 694.4444444444446,
+   "holds_hz": [
+    762.6966979630236,
+    16000.0
+   ],
+   "reaches_hz": 929.0620032949714,
+   "holds_octaves": 0.13525017051377872,
+   "reaches_octaves": 0.41991559849171656
+  },
+  {
+   "ratio": 6,
+   "coverage_deg": 40,
+   "depth_share": 1.0,
+   "keele_hz": 4166.666666666667,
+   "holds_hz": [
+    3481.0784575736634,
+    6110.663236866086
+   ],
+   "reaches_hz": 4473.966550091594,
+   "holds_octaves": -0.2593593587389206,
+   "reaches_octaves": 0.10266078097838122
+  },
+  {
+   "ratio": 6,
+   "coverage_deg": 40,
+   "depth_share": 0.85,
+   "keele_hz": 4166.666666666667,
+   "holds_hz": [
+    3777.9078727925953,
+    6926.968224839902
+   ],
+   "reaches_hz": 4892.110323944358,
+   "holds_octaves": -0.1413061681334837,
+   "reaches_octaves": 0.23156324997377514
+  },
+  {
+   "ratio": 6,
+   "coverage_deg": 40,
+   "depth_share": 0.7,
+   "keele_hz": 4166.666666666667,
+   "holds_hz": [
+    4254.959278530934,
+    15754.632936180453
+   ],
+   "reaches_hz": 5889.027361966735,
+   "holds_octaves": 0.030251635820630493,
+   "reaches_octaves": 0.4991356876270481
+  },
+  {
+   "ratio": 9,
+   "coverage_deg": 40,
+   "depth_share": 1.0,
+   "keele_hz": 2777.777777777778,
+   "holds_hz": [
+    2391.1095699447487,
+    4119.09863816852
+   ],
+   "reaches_hz": 3062.9399614134095,
+   "holds_octaves": -0.21625094686754937,
+   "reaches_octaves": 0.14098589972099415
+  },
+  {
+   "ratio": 9,
+   "coverage_deg": 40,
+   "depth_share": 0.85,
+   "keele_hz": 2777.777777777778,
+   "holds_hz": [
+    2496.365321220845,
+    4712.504470131725
+   ],
+   "reaches_hz": 3299.739302591589,
+   "holds_octaves": -0.1541021128873004,
+   "reaches_octaves": 0.2484208598613628
+  },
+  {
+   "ratio": 9,
+   "coverage_deg": 40,
+   "depth_share": 0.7,
+   "keele_hz": 2777.777777777778,
+   "holds_hz": [
+    2835.524516322852,
+    16000.0
+   ],
+   "reaches_hz": 4050.1287046987454,
+   "holds_octaves": 0.029684441757360108,
+   "reaches_octaves": 0.5440365662525782
+  },
+  {
+   "ratio": 12,
+   "coverage_deg": 40,
+   "depth_share": 1.0,
+   "keele_hz": 2083.3333333333335,
+   "holds_hz": [
+    1739.295094134747,
+    3034.5919986682866
+   ],
+   "reaches_hz": 2234.388185114587,
+   "holds_octaves": -0.26039096358137886,
+   "reaches_octaves": 0.10098616108685864
+  },
+  {
+   "ratio": 12,
+   "coverage_deg": 40,
+   "depth_share": 0.85,
+   "keele_hz": 2083.3333333333335,
+   "holds_hz": [
+    7312.065555846709,
+    16000.0
+   ],
+   "reaches_hz": 2453.827673520514,
+   "holds_octaves": 1.8113853157886646,
+   "reaches_octaves": 0.23614024646437723
+  },
+  {
+   "ratio": 12,
+   "coverage_deg": 40,
+   "depth_share": 0.7,
+   "keele_hz": 2083.3333333333335,
+   "holds_hz": [
+    2153.0563152406403,
+    16000.0
+   ],
+   "reaches_hz": 3050.8494352908383,
+   "holds_octaves": 0.04749236600933896,
+   "reaches_octaves": 0.5503172931182551
+  },
+  {
+   "ratio": 15,
+   "coverage_deg": 40,
+   "depth_share": 1.0,
+   "keele_hz": 1666.6666666666667,
+   "holds_hz": [
+    1385.5751710813884,
+    2419.9576539489885
+   ],
+   "reaches_hz": 1784.4189349205647,
+   "holds_octaves": -0.2664806112397205,
+   "reaches_octaves": 0.09848876794105203
+  },
+  {
+   "ratio": 15,
+   "coverage_deg": 40,
+   "depth_share": 0.85,
+   "keele_hz": 1666.6666666666667,
+   "holds_hz": [
+    5610.474737183766,
+    16000.0
+   ],
+   "reaches_hz": 1962.6907289352732,
+   "holds_octaves": 1.7511572572388172,
+   "reaches_octaves": 0.23586726382216594
+  },
+  {
+   "ratio": 15,
+   "coverage_deg": 40,
+   "depth_share": 0.7,
+   "keele_hz": 1666.6666666666667,
+   "holds_hz": [
+    1724.3457952376789,
+    16000.0
+   ],
+   "reaches_hz": 2450.3802756104596,
+   "holds_octaves": 0.04908352309696906,
+   "reaches_octaves": 0.5560400649248038
+  },
+  {
+   "ratio": 19,
+   "coverage_deg": 40,
+   "depth_share": 1.0,
+   "keele_hz": 1315.7894736842106,
+   "holds_hz": [
+    1097.2071371424358,
+    1912.9931060192155
+   ],
+   "reaches_hz": 1409.6930451831774,
+   "holds_octaves": -0.2620927645203637,
+   "reaches_octaves": 0.09945237962482052
+  },
+  {
+   "ratio": 19,
+   "coverage_deg": 40,
+   "depth_share": 0.85,
+   "keele_hz": 1315.7894736842106,
+   "holds_hz": [
+    8025.72722436805,
+    16000.0
+   ],
+   "reaches_hz": 1551.0500755184582,
+   "holds_octaves": 2.608703446801592,
+   "reaches_octaves": 0.23731658808022507
+  },
+  {
+   "ratio": 19,
+   "coverage_deg": 40,
+   "depth_share": 0.7,
+   "keele_hz": 1315.7894736842106,
+   "holds_hz": [
+    1364.2785767639893,
+    16000.0
+   ],
+   "reaches_hz": 1939.4523304830795,
+   "holds_octaves": 0.05220958700478108,
+   "reaches_octaves": 0.5597206401822515
+  },
+  {
+   "ratio": 24,
+   "coverage_deg": 40,
+   "depth_share": 1.0,
+   "keele_hz": 1041.6666666666667,
+   "holds_hz": [
+    870.0837730396388,
+    1515.9466403646984
+   ],
+   "reaches_hz": 1116.932758625375,
+   "holds_octaves": -0.2596674713354097,
+   "reaches_octaves": 0.10064864652799212
+  },
+  {
+   "ratio": 24,
+   "coverage_deg": 40,
+   "depth_share": 0.85,
+   "keele_hz": 1041.6666666666667,
+   "holds_hz": [
+    6400.311938458874,
+    16000.0
+   ],
+   "reaches_hz": 1228.7987273423782,
+   "holds_octaves": 2.6192485318560483,
+   "reaches_octaves": 0.23835493793048318
+  },
+  {
+   "ratio": 24,
+   "coverage_deg": 40,
+   "depth_share": 0.7,
+   "keele_hz": 1041.6666666666667,
+   "holds_hz": [
+    1081.5696755573247,
+    16000.0
+   ],
+   "reaches_hz": 1538.465932985608,
+   "holds_octaves": 0.0542329187735046,
+   "reaches_octaves": 0.5625988086595695
+  }
+ ],
+ "mesh_small_db": 0.2452041820339863,
+ "mesh_large_db": 0.4480316170835108,
+ "size_db": 0.05035440769046673,
+ "mesh_passed": false,
+ "size_passed": true
+}
