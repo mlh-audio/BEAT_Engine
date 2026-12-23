@@ -23,7 +23,9 @@ def main() -> None:
         c = np.array([coarse[arm][s] - coarse[base][s] for s in seeds])
         print(f"\n{arm}: Note fein {np.round(a, 2)}  Median {np.median(a):.2f}")
         if arm != base:
-            print(f"  gegen {base}: {np.round(a - b, 2)}  Median {np.median(a - b):+.2f}, besser {(a > b).sum()}/{len(a)}")
+            print(
+                f"  gegen {base}: {np.round(a - b, 2)}  Median {np.median(a - b):+.2f}, besser {(a > b).sum()}/{len(a)}"
+            )
             print(f"  auf dem Suchnetz: {np.round(c, 2)}  Median {np.median(c):+.2f}")
         for seed in seeds:
             print("  ", seed, {k: round(v, 3) for k, v in shapes[arm][seed].items()})

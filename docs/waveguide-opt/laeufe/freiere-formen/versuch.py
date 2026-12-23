@@ -134,7 +134,9 @@ def levels_of(pressure):
     return level - level[..., :1]
 
 
-def search(folder, arm, seed, target=Target()):
+def search(
+    folder, arm, seed, target=Target(), opened=open_engine, scale=MESH_SCALE, frequencies=FREQUENCIES, budget=BUDGET
+):
     """Stores every shape at once; a second start continues."""
     lower = geometry.LOWER.copy()
     if min(target.coverage_h, target.coverage_v) < 90:
@@ -149,8 +151,8 @@ def search(folder, arm, seed, target=Target()):
     if rows:
         theta = rows[-1]["theta"]
     start = space.random(INITIAL, np.random.default_rng(seed))
-    with open_engine() as worker:
-        for step in range(len(rows), BUDGET):
+    with opened() as worker:
+        for step in range(len(rows), budget):
             clock, reason = time.time(), "start"
             if step < len(start):
                 unit = start[step]
@@ -159,25 +161,29 @@ def search(folder, arm, seed, target=Target()):
                 totals = np.array([r["score"] for r in rows])
                 levels = np.array([levels_of(p) for p in pressures])
                 rng = np.random.default_rng([seed, step])
-                found = propose(units, levels, totals, FREQUENCIES, target, rng, theta=theta, space=space)
+                found = propose(units, levels, totals, frequencies, target, rng, theta=theta, space=space)
                 unit, reason, theta = found["unit"], found["record"]["reason"], found["record"]["model"]["theta"]
             chosen, shape = time.time(), space.shape(unit)
-            pressure = solve(worker, shape, MESH_SCALE, FREQUENCIES)
-            result = score(engine.scored(pressure), FREQUENCIES, engine.ANGLES_DEG, target)
+            pressure = solve(worker, shape, scale, frequencies)
+            result = score(engine.scored(pressure), frequencies, engine.ANGLES_DEG, target)
             row = {"step": step, "score": result["total"], "parts": result["parts"], "unit": list(map(float, unit))}
             row |= {"shape": dict(zip(space.names, space.vector(unit).tolist(), strict=True)), "reason": reason}
             row |= {"theta": theta, "seconds": [round(chosen - clock, 2), round(time.time() - chosen, 2)]}
             pressures.append(pressure)
-            np.save(store, np.array(pressures).astype(np.complex64))
+            temporary = store.with_suffix(".tmp.npy")  # a stop while writing must not cost the finished shapes
+            np.save(temporary, np.array(pressures).astype(np.complex64))
+            temporary.replace(store)
             rows.append(row)
-            log.write_text("".join(json.dumps(r) + "\n" for r in rows))
+            temporary = log.with_suffix(".tmp")
+            temporary.write_text("".join(json.dumps(r) + "\n" for r in rows))
+            temporary.replace(log)
     print(name, "fertig", round(max(r["score"] for r in rows), 2), flush=True)
 
 
-def check(folder, scale, high, points, names):
+def check(folder, scale, high, points, names, opened=open_engine):
     """Best shape of each search on another mesh."""
     frequencies = np.geomspace(500, high, points)
-    with open_engine() as worker:
+    with opened() as worker:
         for name in names:
             out = Path(folder) / f"pruef_{scale:g}_{high:g}_{name}.json"
             if out.exists():
