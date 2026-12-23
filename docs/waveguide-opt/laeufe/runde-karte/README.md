@@ -86,9 +86,10 @@ Mund in mm, Tiefe in mm, „hält ab“ in Hz (±10 Grad, längster Bereich), da
 
 - **Einfache Regel für 60 und 40 Grad:** Der Sieger hält ab dem 1,11- bis 1,12-fachen (60 Grad) und dem 1,00- bis 1,04-fachen (40 Grad) der Keele-Frequenz, in allen zwölf Feldern, und dann bis mindestens
   15,9 kHz.
-- **90 Grad ist unruhiger.** Bei Verhältnis 9 bis 15 beginnt der lange Bereich beim rund 1,2-fachen von Keele, endet aber zum Teil schon bei 3,3 bis 5,6 kHz, weil der Winkel an einzelnen Tönen auf 75 bis 79
+- **90 Grad ist unruhiger.** Bei Verhältnis 6 und 24 beginnt der lange Bereich erst beim 1,7- und 2,1-fachen von Keele, weil der Winkel vorher auf 79 (3,2 kHz) und 73 bis 77 Grad (0,8 bis 0,9 kHz) einbricht.
+  Bei Verhältnis 9 bis 15 beginnt der lange Bereich beim rund 1,2-fachen von Keele, endet aber zum Teil schon bei 3,3 bis 5,6 kHz, weil der Winkel an einzelnen Tönen auf 75 bis 79
   oder über 100 Grad springt.
-- **Tiefe:** Die Sieger mit 60 Grad sind bei gleichem Mund rund doppelt so tief wie die mit 90 Grad.
+- **Tiefe:** Die Sieger mit 60 Grad sind bei gleichem Mund 1,9- bis 2,0-mal so tief wie die mit 90 Grad, bei den größten (Verhältnis 19 und 24) 1,8- und 1,7-mal.
 - **Gewölbte Welle:** ändert den Winkel aller 54 Sieger bis 10 kHz um höchstens 0,3 Grad, bei 11,3 kHz um bis zu 1,7, bei 16 kHz um bis zu 11,4 Grad. Bei 1,4 Zoll liegen diese Frequenzen 1,4-mal tiefer.
 
 ### Die beiden verfehlten Felder
@@ -114,26 +115,32 @@ alle drei Sieger ab 995 bis 1030 Hz und bei Verhältnis 19 ab 612 bis 622 Hz. Di
 
 ### Was das für ein kompaktes Top heißt
 
-Trennung 1,2 bis 1,5 kHz. **Alles hier sind runde Hörner** in einem Zylinder, Fernfeld. Ein eckiges Horn mit 90 x 60 Grad ist nicht gerechnet; die Zahlen je Winkel lassen sich nicht einfach auf Breite und Höhe
-übertragen.
+Trennung 1,2 bis 1,5 kHz. **Alles hier sind runde Hörner** in einem Zylinder, Fernfeld. Ein eckiges Horn mit 90 x 60 Grad ist nicht gerechnet.
 
-| Hals | Ziel | Mund | Tiefe | hält ab | Winkel bei 1,2 / 1,5 kHz |
-|---|---|---|---|---|---|
-| 1 Zoll | 90 Grad | 229 mm | 62 mm | 1,48 kHz | 111 / 99 Grad |
-| 1 Zoll | 90 Grad | 305 mm | 81 mm | 1,13 kHz (unsicher, siehe oben) | 96 / 87 Grad |
-| 1,4 Zoll | 90 Grad | 320 mm | 87 mm | 1,06 kHz | 93 / 83 Grad |
-| 1 Zoll | 60 Grad | 305 mm | 162 mm | 1,55 kHz | 86 / 73 Grad |
-| 1,4 Zoll | 60 Grad | 320 mm | 168 mm | 1,48 kHz | 83 / 69 Grad |
-| 1 Zoll | 60 Grad | 381 mm | 207 mm | 1,24 kHz | 72 / 62 Grad |
-| 1,4 Zoll | 60 Grad | 427 mm | 226 mm | 1,11 kHz | 66 / 60 Grad |
+- **Übertragbar:** die Größenumrechnung. Gleiche Form mal 1,4 heißt Frequenz durch 1,4, auch eckig.
+- **Nur als Erwartung:** Ein größerer Mund hält tiefer.
+- **Nicht übertragbar:** Mundmaße je Winkel als Breite und Höhe, Tiefe, Haltegrenzen und Noten. Vor allem die Tiefe: Ein Horn mit 90 x 60 Grad hat nur eine, die runden Sieger wollen bei 305 mm Mund aber
+  81 mm (90 Grad) und 162 mm (60 Grad). Was dazwischen herauskommt, sagt die Karte nicht.
+
+| Hals | Ziel | Mund | Tiefe | hält ab | hält bis | Winkel bei 1,2 / 1,5 kHz |
+|---|---|---|---|---|---|---|
+| 1 Zoll | 90 Grad | 229 mm | 62 mm | 1,48 kHz | 5,6 kHz | 111 / 99 Grad |
+| 1 Zoll | 90 Grad | 305 mm | 81 mm | 1,13 kHz (unsicher, siehe oben) | 4,2 kHz (unsicher) | 96 / 87 Grad |
+| 1,4 Zoll | 90 Grad | 320 mm | 87 mm | 1,06 kHz | 4,0 kHz | 93 / 83 Grad |
+| 1 Zoll | 60 Grad | 305 mm | 162 mm | 1,55 kHz | 16 kHz (Ende der Rechnung) | 86 / 73 Grad |
+| 1,4 Zoll | 60 Grad | 320 mm | 168 mm | 1,48 kHz | 11,4 kHz (Ende der Rechnung) | 83 / 69 Grad |
+| 1 Zoll | 60 Grad | 381 mm | 207 mm | 1,24 kHz | 16 kHz (Ende der Rechnung) | 72 / 62 Grad |
+| 1,4 Zoll | 60 Grad | 427 mm | 226 mm | 1,11 kHz | 15,6 kHz | 66 / 60 Grad |
+
+**90 Grad hält also nicht bis oben durch.** Über der Grenze liegen einzelne Töne um 10 bis 17 Grad daneben (75 bis 107 Grad), dazwischen stimmt der Winkel wieder.
 
 - **Mund, mit den Faktoren von oben umgerechnet:** 90 Grad ab 1,2 / 1,5 kHz braucht rund 28 / 23 cm, 60 Grad rund 39 / 32 cm.
-- **1 gegen 1,4 Zoll:** Bei etwa gleichem Mund (305 und 320 mm) sind Tiefe und untere Grenze praktisch gleich. Das Horn spricht unten also für keine Größe, das entscheiden Reserve, Gewicht und Preis des Treibers.
-- **Oben:** Mit 60 Grad und 320 mm Mund hält 1,4 Zoll bis zum Ende der Rechnung bei 11,4 kHz, 1 Zoll mit 305 mm bis 16 kHz. Bei 1,4 Zoll hängt der Winkel schon ab rund 8 kHz am Treiber, bei 1 Zoll ab rund 11 kHz.
+- **1 gegen 1,4 Zoll, nur rund gezeigt:** Bei etwa gleichem Mund (305 und 320 mm) sind Tiefe und untere Grenze praktisch gleich. Das runde Horn spricht unten also für keine Größe, das entscheiden Reserve, Gewicht und Preis des Treibers.
+- **Oben:** 60 Grad hält bis zum Ende der Rechnung oder fast, 90 Grad nur bis 4 bis 5,6 kHz. Bei 1,4 Zoll hängt der Winkel schon ab rund 8 kHz am Treiber, bei 1 Zoll ab rund 11 kHz.
 
 ### Grenzen
 
 - Runde Hörner, eine Wandformel, Gehäuse als Zylinder mit fester Tiefe je Feld. Noten nicht neben die eckigen stellen.
 - Die Suchen haben fast nur nahe an ihren Siegern gerechnet. Andere Tiefen kommen in der Karte zu selten vor, um zu sagen, was ein flacheres Horn kostet.
-- Einige Sieger liegen an einer Suchgrenze (Winkel bei 60 Grad und Verhältnis 6, Mundrand und Öffnung am Hals bei 40 Grad). Dort könnte mehr Spielraum noch etwas bringen.
+- Einige Sieger liegen an oder nahe an einer Suchgrenze (Winkel bei 60 Grad und Verhältnis 6, Mundrand und Öffnung am Hals bei 40 Grad, Öffnung am Hals bei 90 Grad und Verhältnis 24). Dort könnte mehr Spielraum noch etwas bringen.
 - Kein Vergleich mit BEAT oberhalb von 8 kHz oder bei den Siegern der Karte.
