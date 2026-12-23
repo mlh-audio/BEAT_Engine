@@ -5,8 +5,8 @@ per dimension. The best step is then the one with the best official score of the
 within a distance that grows while the extension proves right and shrinks when it does not. After every solved step the
 slopes are corrected with what was learned (Broyden), so they are measured again only when a step fails.
 
-Asking and telling are separate, so many searches can share one batch of the solver. The solver must keep the number of
-mesh elements while one horn is polished; otherwise the mesh jumps are larger than the slopes.
+Asking and telling are separate, so many searches can share one batch of the solver. The mesh is made anew for every horn;
+its jumps stay far below the effect of `MOVE` (0.005 against 0.07 dB, docs/waveguide-opt/laeufe/wandformen/README.md).
 """
 
 from __future__ import annotations
