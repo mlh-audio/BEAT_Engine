@@ -32,7 +32,8 @@ Lernhörnern in 5 Teilen: vier lernen, der fünfte wird vorhergesagt. Die Regel 
 | Fehler der Breite, 90 % | 5 Grad | 2,28 | 1,77 |
 | Breite in ± 2 sd | 85 bis 99 % | 96,3 % | 95,5 % |
 
-**Bestanden, mit 300 und mit 400.** Die drei neuen Suchen stehen noch aus.
+**Bestanden, mit 300 und mit 400.** Auch die drei neuen Suchen haben ihre Regeln erfüllt, die Frage 3 bleibt offen
+([Ergebnis](laeufe/muster100/README.md)).
 
 - Bessere Hörner belegt das nicht. Am Rechenersatz aus der Sammlung (8 Paare, Wege A und B) enden die Suchen mit 24 und
   100 Mustern gleich gut, höchstens 0,2 Punkte auseinander. Gewonnen sind genauere und ehrlichere Vorhersagen.

@@ -1,7 +1,8 @@
 # Vergleich mit und ohne Vorwissen
 
 Schritt 4 des [Trainingsplans](TRAININGSPLAN.md): Braucht der Finder weniger Rechnungen, wenn er schon etwas weiß? Code:
-`waveguide_opt/priors.py`. Stand 22.12.2026, auf dem Mac noch nicht gelaufen.
+`waveguide_opt/priors.py`. Gelaufen am 22. und 23.12.2026:
+beide Wege mit Vorwissen erfüllen ihre Regeln ([Ergebnis](laeufe/vergleich_1/README.md)).
 
 ## Die drei Wege
 
