@@ -1,4 +1,4 @@
-"""Command line: python -m waveguide_opt {pretest,ga,random,model,collect,check,compare,score-msh,rescore,netzrauschen,zweitnote,steckbrief,report,bericht,versuchsbuch}."""
+"""Command line: python -m waveguide_opt {pretest,ga,random,model,collect,check,compare,score-msh,position,rescore,netzrauschen,zweitnote,steckbrief,report,bericht,versuchsbuch}."""
 
 from __future__ import annotations
 
@@ -11,10 +11,13 @@ import os
 import sys
 import tempfile
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
+from . import cabinet as cabinets
+from .cabinet import Cabinet
 from .engine import ANGLES_DEG, scored
 from .geometry import NAMES, Mesh, MeshSize, Shape, build_mesh, model_identity, write_msh
 from .journal import session, write_logbook
@@ -94,18 +97,19 @@ def frequencies(args) -> tuple[float, ...]:
     return tuple(args.frequencies or sixth_octaves().tolist())
 
 
-def open_engine(args):
+def open_engine(args, kind=None):
     from .engine import Engine
 
+    kind = kind or Engine
     if not args.pair:
-        return Engine(args.backend, julia=args.julia, threads=args.threads)
+        return kind(args.backend, julia=args.julia, threads=args.threads)
     # `threads` does not bound the CPU solve, and two unbounded ones fight for the cores. The worker copies the
     # environment here. Not in engine.py: its hash is part of every run folder's setup.
     name = "OPENBLAS_NUM_THREADS"
     before = os.environ.get(name)
     os.environ[name] = str(PAIR_THREADS)
     try:
-        return Engine(args.backend, julia=args.julia, threads=PAIR_THREADS)
+        return kind(args.backend, julia=args.julia, threads=PAIR_THREADS)
     finally:
         if before is None:
             del os.environ[name]
@@ -120,8 +124,13 @@ def solve_shapes(args, setup_type, work) -> None:
         while True:  # ends: every failure is counted, see Study._fail
             try:
                 # Again on every start: a fresh engine loads the files as they are now.
-                target = steady(Target()) if getattr(args, "score", "standard") == "steady" else Target()
+                wide, high = getattr(args, "target", None) or (90.0, 90.0)
+                target = Target(coverage_h=wide, coverage_v=high)
+                if getattr(args, "score", "standard") == "steady":
+                    target = steady(target)
                 setup = setup_type(frequencies(args), args.mesh_scale, target, args.backend, engine_identity())
+                if getattr(args, "cabinet", None):
+                    setup = replace(setup, cabinet=args.cabinet)
                 with open_engine(args) as engine:
                     study = Study(args.folder, setup, engine.solve)
                     work(study, engine)
@@ -189,7 +198,8 @@ def run_search(args, study: Study) -> None:
     elif args.command == "model":
         from .surrogate import run_model
 
-        run_model(study, args.budget, args.seed, args.initial, report)
+        learner = cabinets.learner(study) if study.setup.cabinet else None
+        run_model(study, args.budget, args.seed, args.initial, report, learner)
     else:
         run_random(study, args.budget, args.seed, report)
 
@@ -266,13 +276,20 @@ def horn_profiles(args) -> str:
 def require_same_code(setup: dict) -> None:
     if engine_identity() != setup["engine_id"]:
         raise SystemExit("The engine changed since this run; check with the engine that produced it.")
-    if model_identity() != setup["model"]:
+    cabinet = Cabinet.stored(setup)
+    if (cabinets.identity(cabinet) if cabinet else model_identity()) != setup["model"]:
         raise SystemExit("Geometry or engine request changed since this run; check with the code that produced it.")
+
+
+def stored_mesh(setup: dict, shape: Shape, size: MeshSize) -> Mesh:
+    """The mesh of a stored run, in its cabinet."""
+    cabinet = Cabinet.stored(setup)
+    return cabinets.build_quarter(shape, size, cabinet) if cabinet else build_mesh(shape, size)
 
 
 def solve_fine(engine, folder, setup: dict, record: dict, refine: float):
     """Pressure of a stored shape on a finer mesh, kept in `fine/` so that no other command solves it again."""
-    fine = build_mesh(Shape(**record["shape"]), MeshSize().scaled(setup["mesh_scale"] / refine))
+    fine = stored_mesh(setup, Shape(**record["shape"]), MeshSize().scaled(setup["mesh_scale"] / refine))
     pressure, _ = engine.solve(fine, setup["frequencies_hz"])
     path = Path(folder) / "fine" / f"{record['key']}.npz"
     path.parent.mkdir(exist_ok=True)
@@ -323,8 +340,34 @@ def check(args) -> None:
             rows.append({"rank": rank, "key": record["key"], "score": record["score"]["total"]})
             rows[-1] |= {"fine_score": result["total"], "difference": difference, "fine_nodes": len(fine.points)}
             print(json.dumps(rows[-1]), flush=True)
-            write_msh(Path(args.folder) / f"best_{rank}.msh", build_mesh(shape, MeshSize().scaled(setup["mesh_scale"])))
+            write_msh(
+                Path(args.folder) / f"best_{rank}.msh",
+                stored_mesh(setup, shape, MeshSize().scaled(setup["mesh_scale"])),
+            )
     (Path(args.folder) / "check.json").write_text(json.dumps(rows, indent=1))
+
+
+def position(args) -> None:
+    """Solve the best shapes with the horn at its true place in the front, where a search has it in the centre."""
+    setup, records = load(args.folder)
+    cabinet = Cabinet.stored(setup)
+    if cabinet is None or cabinet.horn_below_top is None:
+        raise SystemExit("This run has no place for the horn: set horn_below_top in the file for --cabinet.")
+    require_same_code(setup)
+    args.backend = setup["backend"]
+    size, target = MeshSize().scaled(setup["mesh_scale"] / args.refine), stored_target(setup["target"])
+    folder, rows = Path(args.folder), []
+    (folder / "position").mkdir(exist_ok=True)
+    with single_run(args.backend), open_engine(args, cabinets.PositionEngine) as engine:
+        for rank, record in enumerate(sorted(records, key=lambda r: -r["score"]["total"])[: args.top], 1):
+            mesh = cabinets.build_half(Shape(**record["shape"]), size, cabinet)
+            pressure, _ = engine.solve(mesh, setup["frequencies_hz"])
+            np.savez_compressed(folder / "position" / f"{record['key']}.npz", pressure=pressure, refine=args.refine)
+            result = cabinets.judge_position(pressure, setup["frequencies_hz"], target)
+            rows.append({"rank": rank, "key": record["key"], "search_score": record["score"]["total"], **result})
+            text = f"{result['score']:6.2f} (up {result['score_up']:.2f}, down {result['score_down']:.2f})"
+            print(f"{rank:3d}  search {record['score']['total']:6.2f}  true place {text}", flush=True)
+    (folder / "position.json").write_text(json.dumps(rows, indent=1))
 
 
 def compare(args) -> None:
@@ -390,7 +433,10 @@ def rescore(args) -> None:
     setup, records = load(source)
     target.mkdir(parents=True)
     (target / "pressure").symlink_to((source / "pressure").resolve())
-    setup["target"] = json.loads(json.dumps(Target().__dict__))
+    # Runs in a cabinet were searched for its own angles; 90 x 90 would judge them by another goal.
+    goal = setup["target"] if "cabinet" in setup else {"coverage_h": 90.0, "coverage_v": 90.0}
+    goal = Target(coverage_h=goal["coverage_h"], coverage_v=goal["coverage_v"])
+    setup["target"] = json.loads(json.dumps(goal.__dict__))
     setup["scoring"] = scoring_identity()
     (target / "setup.json").write_text(json.dumps(setup, indent=1))
     # The mark keeps a search from continuing here: its shapes were chosen by the old scores.
@@ -399,7 +445,7 @@ def rescore(args) -> None:
     with (target / "evaluations.jsonl").open("w", encoding="utf-8") as handle:
         for record in records:
             pressure = np.load(source / "pressure" / f"{record['key']}.npz")["pressure"]
-            record["score"] = score(scored(pressure), setup["frequencies_hz"], ANGLES_DEG)
+            record["score"] = score(scored(pressure), setup["frequencies_hz"], ANGLES_DEG, goal)
             handle.write(json.dumps(record) + "\n")
     print(write_report(target))
 
@@ -428,6 +474,8 @@ def main(argv=None) -> None:
         sub.add_argument("--budget", type=int, default=budget, help="simulated shapes")
         sub.add_argument("--seed", type=int, default=1)
         sub.add_argument("--mesh-scale", type=float, default=1.0, help="2 = edges twice as long, tests only")
+        sub.add_argument("--cabinet", type=Cabinet.read, help="JSON file with cabinet, place of the horn and throat")
+        sub.add_argument("--target", type=float, nargs=2, metavar=("H", "V"), help="degrees; default 90 90")
         text = "steady: also the diagonal angle and jumps of the angle, see steady.py"
         sub.add_argument("--score", default="standard", choices=("standard", "steady"), help=text)
         sub.add_argument("--pause", type=float, default=10.0, help="seconds before a restart after a failed solve")
@@ -449,6 +497,11 @@ def main(argv=None) -> None:
     sub.add_argument("--top", type=int, default=5)
     sub.add_argument("--refine", type=float, default=1.5)
     sub.set_defaults(run=check)
+    sub = commands.add_parser("position", parents=[solving], help="best shapes with the horn at its true place")
+    sub.add_argument("folder", type=Path)
+    sub.add_argument("--top", type=int, default=5)
+    sub.add_argument("--refine", type=float, default=1.0)
+    sub.set_defaults(run=position)
     sub = commands.add_parser("compare")
     sub.add_argument("folders", type=Path, nargs="+")
     sub.set_defaults(run=compare)

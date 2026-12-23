@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
+from . import cabinet as cabinets
+from .cabinet import Cabinet
 from .geometry import HALF_WIDTH, LOWER, NAMES, UPPER, Shape, mouth_size, radius
 from .search import diversity
 from .steckbrief import cells, explanation, of_record
@@ -58,11 +60,12 @@ def _features(unit: np.ndarray) -> np.ndarray:
     return np.column_stack([np.ones(len(unit)), unit, *pairs])
 
 
-def influence(vectors: np.ndarray, totals: np.ndarray) -> tuple[dict[str, float], float] | None:
+def influence(vectors: np.ndarray, totals: np.ndarray, bounds=(LOWER, UPPER)) -> tuple[dict[str, float], float] | None:
     """Points of extra error when one dimension is shuffled, and R2 on shapes the fit has not seen."""
     if len(totals) < 60:
         return None
-    unit = 2 * (vectors - LOWER) / (UPPER - LOWER) - 1
+    lower, upper = bounds
+    unit = 2 * (vectors - lower) / (upper - lower) - 1
     rng = np.random.default_rng(0)
     fold = rng.permutation(len(totals)) % 5
     predicted, shuffled = np.zeros(len(totals)), np.zeros((len(NAMES), len(totals)))
@@ -79,11 +82,11 @@ def influence(vectors: np.ndarray, totals: np.ndarray) -> tuple[dict[str, float]
     return gain, float(1 - np.mean((predicted - totals) ** 2) / np.var(totals))
 
 
-def distinct(ranked: list[dict], count: int = 3, apart: float = 0.25) -> list[dict]:
+def distinct(ranked: list[dict], count: int = 3, apart: float = 0.25, bounds=(LOWER, UPPER)) -> list[dict]:
     """Best shapes that differ clearly: at least `apart` in the space scaled to 0..1."""
-    chosen = []
+    chosen, (lower, upper) = [], bounds
     for record in ranked:
-        place = (np.array(list(record["shape"].values())) - LOWER) / (UPPER - LOWER)
+        place = (np.array(list(record["shape"].values())) - lower) / (upper - lower)
         if all(np.linalg.norm(place - other) >= apart for other, _ in chosen):
             chosen.append((place, record))
         if len(chosen) == count:
@@ -120,13 +123,13 @@ def _course(plt, path, totals, generations) -> None:
     plt.close(figure)
 
 
-def _dimensions(plt, path, vectors, totals, gain) -> None:
+def _dimensions(plt, path, vectors, totals, gain, bounds) -> None:
     figure, axes = plt.subplots(2, 3, figsize=(10, 6), sharey=True)
     best = int(np.argmax(totals))
     for i, (axis, name) in enumerate(zip(axes.flat, NAMES, strict=False)):
         axis.scatter(vectors[:, i], totals, s=12, color=BLUE, alpha=0.4, linewidths=0)
         axis.scatter(vectors[best, i], totals[best], s=60, color=ORANGE, edgecolors="white", linewidths=1.5, zorder=3)
-        axis.set(title=LABELS[name], xlim=(LOWER[i], UPPER[i]))
+        axis.set(title=LABELS[name], xlim=(bounds[0][i], bounds[1][i]))
     for axis in axes[:, 0]:
         axis.set_ylabel("Punkte")
     last = axes.flat[-1]
@@ -154,38 +157,45 @@ def log_ticks(axis, frequencies) -> None:
     axis.minorticks_off()
 
 
-def _winner(plt, path, record, stored) -> None:
-    shape = Shape(**record["shape"])
+def _winner(plt, path, record, stored, setup) -> None:
+    shape, cabinet = Shape(**record["shape"]), Cabinet.stored(setup)
     levels = 20 * np.log10(np.maximum(np.abs(stored["pressure"]), 1e-30))
     levels = levels - levels[:, :, :1]
+
+    def wall(z, phi):
+        return cabinets.radius(shape, z, phi, cabinet) if cabinet else radius(shape, z, phi)
+
     frequencies, angles = stored["frequencies_hz"], stored["angles_deg"]
     figure, axes = plt.subplots(2, 2, figsize=(10, 7.5))
+    goals = setup["target"]["coverage_h"] / 2, setup["target"]["coverage_v"] / 2
     for axis, plane, title in ((axes[0, 0], 0, "Horizontal"), (axes[0, 1], 1, "Vertikal")):
+        goal = goals[plane]
         steps = np.arange(-30, 4, 3)
         drawn = axis.contourf(
             frequencies, angles, np.clip(levels[:, plane].T, -30, 3), steps, cmap="Blues", extend="max"
         )
         axis.contour(frequencies, angles, levels[:, plane].T, [-6], colors=ORANGE, linewidths=2, linestyles="solid")
-        axis.axhline(45, color=INK, lw=1, ls=":")
-        axis.set(title=f"{title}: Pegel gegen Achse (orange = -6 dB, Ziel 45°)", ylim=(0, 120), xscale="log")
+        axis.axhline(goal, color=INK, lw=1, ls=":")
+        axis.set(title=f"{title}: Pegel gegen Achse (orange = -6 dB, Ziel {goal:g}°)", ylim=(0, 120), xscale="log")
         axis.set(xlabel="Frequenz (Hz)", ylabel="Winkel zur Seite (°)")
         log_ticks(axis, frequencies)
         axis.grid(False)
         figure.colorbar(drawn, ax=axis, label="dB")
     z = np.linspace(0, shape.depth, 300)
     side = axes[1, 0]
-    side.plot(z, radius(shape, z, 0.0), color=BLUE, lw=2, label="horizontal")
-    side.plot(z, radius(shape, z, np.pi / 2), color=ORANGE, lw=2, label="vertikal")
+    side.plot(z, wall(z, 0.0), color=BLUE, lw=2, label="horizontal")
+    side.plot(z, wall(z, np.pi / 2), color=ORANGE, lw=2, label="vertikal")
     side.set(title="Längsschnitt", xlabel="Abstand vom Treiber (mm)", ylabel="Abstand von der Achse (mm)")
     side.set_ylim(0)
     side.legend(loc="upper left")
     front, phi = axes[1, 1], np.linspace(0, 2 * np.pi, 721)
     folded = np.abs(np.arctan2(np.abs(np.sin(phi)), np.abs(np.cos(phi))))
-    mouth = radius(shape, shape.depth, folded)
+    mouth = wall(shape.depth, folded)
     front.fill(mouth * np.cos(phi), mouth * np.sin(phi), color=BLUE, alpha=0.25)
     front.plot(mouth * np.cos(phi), mouth * np.sin(phi), color=BLUE, lw=2)
-    b = HALF_WIDTH
-    front.plot([-b, b, b, -b, -b], [-b, -b, b, b, -b], color=MUTED, lw=1)
+    b = cabinet.width / 2 if cabinet else HALF_WIDTH
+    above, below = cabinet.above_and_below() if cabinet else (HALF_WIDTH, HALF_WIDTH)
+    front.plot([-b, b, b, -b, -b], [-below, -below, above, above, -below], color=MUTED, lw=1)
     front.set(title="Mund in der Front (mm)", aspect="equal")
     figure.tight_layout()
     figure.savefig(path)
@@ -223,12 +233,12 @@ def _forecast_text(rows) -> list[str]:
     return lines
 
 
-def _hints(ranked, totals, generations, model) -> list[str]:
+def _hints(ranked, totals, generations, model, bounds) -> list[str]:
     """Plain observations with their basis. They are hints for the next run, not proofs."""
     hints = []
     winner = np.array(list(ranked[0]["shape"].values()))
-    place = (winner - LOWER) / (UPPER - LOWER)
-    for name, value, low, high in zip(NAMES, place, LOWER, UPPER, strict=True):
+    place = (winner - bounds[0]) / (bounds[1] - bounds[0])
+    for name, value, low, high in zip(NAMES, place, *bounds, strict=True):
         if value < 0.05 or value > 0.95:
             edge = f"untere Grenze {low:g}" if value < 0.05 else f"obere Grenze {high:g}"
             hints.append(f"{LABELS[name]}: Der Sieger liegt an der {edge}. Bereich beim nächsten Lauf erweitern.")
@@ -274,15 +284,19 @@ def write(folder, setup: dict, records: list[dict]) -> str:
     totals = np.array([r["score"]["total"] for r in records])
     vectors = np.array([list(r["shape"].values()) for r in records])
     ranked = sorted(records, key=lambda r: -r["score"]["total"])
-    model = influence(vectors, totals)
+    cabinet = Cabinet.stored(setup)
+    bounds = cabinet.bounds() if cabinet else (LOWER, UPPER)
+    model = influence(vectors, totals, bounds)
     plt = _plt()
     _course(plt, output / "verlauf.png", totals, generations)
-    _dimensions(plt, output / "masse.png", vectors, totals, model[0] if model else None)
-    _winner(plt, output / "sieger.png", ranked[0], np.load(folder / "pressure" / f"{ranked[0]['key']}.npz"))
+    _dimensions(plt, output / "masse.png", vectors, totals, model[0] if model else None, bounds)
+    stored = np.load(folder / "pressure" / f"{ranked[0]['key']}.npz")
+    _winner(plt, output / "sieger.png", ranked[0], stored, setup)
 
     run = json.loads((folder / "run.json").read_text())
     best = ranked[0]
-    width, height = mouth_size(Shape(**best["shape"]))
+    winner = Shape(**best["shape"])
+    width, height = cabinets.mouth_size(winner, cabinet) if cabinet else mouth_size(winner)
     hours = sum(r["timings"]["total_s"] for r in records) / 3600
     kind = {"ga": "Evolution", "model": "Lernender Formenfinder"}.get(run["command"], "Zufall")
     lines = [f"# Bericht: {folder.name}", ""]
@@ -293,7 +307,7 @@ def write(folder, setup: dict, records: list[dict]) -> str:
     shown = PARTS | ({"jumps": "Sprünge"} if "jumps" in ranked[0]["score"]["parts"] else {})
     head = ["Note", *shown.values(), *LABELS.values()]
     lines += ["| " + " | ".join(head) + " |", "|" + "---:|" * len(head)]
-    for record in distinct(ranked):
+    for record in distinct(ranked, bounds=bounds):
         values = [record["score"]["total"], *(record["score"]["parts"][p] for p in shown), *record["shape"].values()]
         lines.append("| " + " | ".join(f"{v:.1f}" for v in values) + " |")
     shown = of_record(folder, setup, best)
@@ -321,7 +335,7 @@ def write(folder, setup: dict, records: list[dict]) -> str:
         lines += ["", "## Vorhersage gegen Rechnung", "", "![Vorhersage](vorhersage.png)", ""]
         lines += _forecast_text(predictions)
     lines += ["", "## Hinweise für den nächsten Lauf", ""]
-    lines += [f"- {hint}" for hint in _hints(ranked, totals, generations, model)]
+    lines += [f"- {hint}" for hint in _hints(ranked, totals, generations, model, bounds)]
     lines += ["", "## Verlässlichkeit", ""]
     lines += [f"- {line}" for line in _trust(folder, records)]
     text = "\n".join(lines) + "\n"

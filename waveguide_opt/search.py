@@ -13,6 +13,8 @@ from pathlib import Path
 
 import numpy as np
 
+from . import cabinet as cabinets
+from .cabinet import Cabinet
 from .engine import ANGLES_DEG, PLANES, scored
 from .geometry import LOWER, NAMES, UPPER, MeshSize, Shape, build_mesh, margin, mesh_quality, model_identity
 from .scoring import Target, scoring_identity
@@ -43,6 +45,19 @@ class Setup:
     target: Target = Target()
     backend: str = "cpu"
     engine_id: str = ""
+    cabinet: Cabinet | None = None  # None = the test box of geometry.py, described as before there was a choice
+
+    def model(self) -> dict:
+        return cabinets.identity(self.cabinet) if self.cabinet else model_identity()
+
+    def bounds(self) -> tuple[np.ndarray, np.ndarray]:
+        return self.cabinet.bounds() if self.cabinet else (LOWER, UPPER)
+
+    def margin(self, shape: Shape) -> float:
+        return cabinets.margin(shape, self.cabinet) if self.cabinet else margin(shape)
+
+    def mesh(self, shape: Shape, size: MeshSize):
+        return cabinets.build_quarter(shape, size, self.cabinet) if self.cabinet else build_mesh(shape, size)
 
     def physics_key(self) -> dict:
         """What a stored pressure depends on. Scoring is left out: it can be redone."""
@@ -51,14 +66,18 @@ class Setup:
             "mesh_scale": self.mesh_scale,
             "backend": self.backend,
             "engine": self.engine_id,
-            "model": model_identity(),
+            "model": self.model(),
         }
 
     def describe(self) -> dict:
         """Written to `setup.json`; a folder is only continued, and runs only compared, when equal."""
-        identity = {"model": model_identity(), "scoring": scoring_identity() + steady_identity(self.target)}
-        bounds = {"lower": LOWER.tolist(), "upper": UPPER.tolist()}
-        return json.loads(json.dumps({**asdict(self), **identity, "bounds": bounds}))
+        identity = {"model": self.model(), "scoring": scoring_identity() + steady_identity(self.target)}
+        lower, upper = self.bounds()
+        values = asdict(self)
+        if self.cabinet is None:
+            del values["cabinet"]
+        bounds = {"lower": lower.tolist(), "upper": upper.tolist()}
+        return json.loads(json.dumps({**values, **identity, "bounds": bounds}))
 
 
 class Study:
@@ -170,7 +189,7 @@ class Study:
         self._wait_while_paused()
         started = time.perf_counter()
         try:
-            mesh = build_mesh(shape, MeshSize().scaled(self.setup.mesh_scale))
+            mesh = self.setup.mesh(shape, MeshSize().scaled(self.setup.mesh_scale))
             mesh_s = time.perf_counter() - started
             pressure, info = self._solve(mesh, self.setup.frequencies_hz)
         except (RuntimeError, OSError) as error:
@@ -203,27 +222,29 @@ class Study:
         return sorted((self.records[k] for k in keys), key=lambda r: -r["score"]["total"])
 
 
-def random_shapes(count: int, rng: np.random.Generator) -> list[Shape]:
+def random_shapes(count: int, rng: np.random.Generator, cabinet: Cabinet | None = None) -> list[Shape]:
     """Uniform shapes that fit the enclosure."""
+    lower, upper = cabinet.bounds() if cabinet else (LOWER, UPPER)
     shapes = []
     while len(shapes) < count:
-        shape = Shape.from_vector(LOWER + rng.random(len(LOWER)) * (UPPER - LOWER))
-        if margin(shape) >= 0:
+        shape = Shape.from_vector(lower + rng.random(len(lower)) * (upper - lower))
+        if (cabinets.margin(shape, cabinet) if cabinet else margin(shape)) >= 0:
             shapes.append(shape)
     return shapes
 
 
 def run_random(study: Study, budget: int, seed: int, report: Callable = print) -> None:
-    for shape in random_shapes(budget, np.random.default_rng(seed)):
+    for shape in random_shapes(budget, np.random.default_rng(seed), study.setup.cabinet):
         if study.key(shape) in study.skipped():
             continue
         study.evaluate(shape)
         report(study)
 
 
-def diversity(vectors: np.ndarray) -> float:
+def diversity(vectors: np.ndarray, bounds: tuple[np.ndarray, np.ndarray] | None = None) -> float:
     """Mean distance between shapes with every dimension scaled to its range; random shapes give about 0.8."""
-    scaled = (np.asarray(vectors, float) - LOWER) / (UPPER - LOWER)
+    lower, upper = bounds or (LOWER, UPPER)
+    scaled = (np.asarray(vectors, float) - lower) / (upper - lower)
     distance = np.linalg.norm(scaled[:, None] - scaled[None], axis=2)
     count = len(scaled)
     return float(distance.sum() / (count * (count - 1))) if count > 1 else 0.0
@@ -266,8 +287,10 @@ def run_genetic(study: Study, budget: int, seed: int, population: int = 30, repo
     from pymoo.operators.mutation.pm import PM
     from pymoo.problems.static import StaticProblem
 
-    problem = Problem(n_var=len(LOWER), n_obj=1, n_ieq_constr=1, xl=LOWER, xu=UPPER)
-    start = np.array([s.vector() for s in random_shapes(population, np.random.default_rng(seed))])
+    lower, upper = study.setup.bounds()
+    problem = Problem(n_var=len(lower), n_obj=1, n_ieq_constr=1, xl=lower, xu=upper)
+    rng = np.random.default_rng(seed)
+    start = np.array([s.vector() for s in random_shapes(population, rng, study.setup.cabinet)])
     algorithm = GA(pop_size=population, sampling=start, crossover=_traced_sbx(prob=0.9, eta=15), mutation=PM(eta=20))
     algorithm.setup(problem, termination=("n_gen", 100 * (budget // population + 1)), seed=seed, verbose=False)
     generations = study.folder / "generations.jsonl"
@@ -280,7 +303,7 @@ def run_genetic(study: Study, budget: int, seed: int, population: int = 30, repo
         for child in children:
             vector, parents = child.get("X"), child.get("parents")
             shape = Shape.from_vector(vector)
-            room = margin(shape)
+            room = study.setup.margin(shape)
             key = study.key(shape)
             known = key in study.order
             wanted = room >= 0 and (len(study.order) < budget or known)
@@ -310,6 +333,7 @@ def _log_generation(path: Path, number: int, study: Study, population, family: l
     line["kept"] = [study.key(Shape.from_vector(v)) for v in vectors]
     if kept:
         line |= {"best": max(scores), "median": float(np.median(scores)), "worst": min(scores)}
-        line |= {"diversity": diversity(vectors), "spread": dict(zip(NAMES, vectors.std(axis=0).tolist(), strict=True))}
+        line |= {"diversity": diversity(vectors, study.setup.bounds())}
+        line |= {"spread": dict(zip(NAMES, vectors.std(axis=0).tolist(), strict=True))}
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(line) + "\n")

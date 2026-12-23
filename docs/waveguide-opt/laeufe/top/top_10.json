@@ -1,0 +1,12 @@
+{
+ "width": 330,
+ "height": 565,
+ "depth": 310,
+ "horn_below_top": 145,
+ "mouth_width": 300,
+ "mouth_height": 220,
+ "throat_diameter": 25.4,
+ "throat_angle": 6.5,
+ "lower": [80, 15, 15, 0.2, 2],
+ "upper": [200, 52, 52, 2, 5]
+}

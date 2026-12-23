@@ -15,6 +15,7 @@ from zipfile import BadZipFile
 
 import numpy as np
 
+from .cabinet import Cabinet
 from .geometry import LOWER, UPPER
 from .scoring import beamwidth
 
@@ -132,7 +133,9 @@ def noise_shapes(folder, angles_deg) -> list[str]:
     A search ends with many copies of its winner, which all change alike and would hide the noise. So each shape has
     to be at least `NOISE_APART` away from those before it, in the space of the bounds scaled to 0..1.
     """
-    _, kept, results, _ = judge_run(folder, angles_deg)
+    setup, kept, results, _ = judge_run(folder, angles_deg)
+    cabinet = Cabinet.stored(setup)
+    lower, upper = cabinet.bounds() if cabinet else (LOWER, UPPER)
     orders = [sorted(range(len(kept)), key=lambda i: -kept[i]["score"]["total"])]
     for measure in NOISE_DB:
         place, _ = places(results, measure)
@@ -141,7 +144,7 @@ def noise_shapes(folder, angles_deg) -> list[str]:
     queue = orders[0][:3] + [i for same_place in zip(*orders, strict=True) for i in same_place]
     chosen: dict[str, np.ndarray] = {}
     for i in queue:
-        place = (np.array(list(kept[i]["shape"].values())) - LOWER) / (UPPER - LOWER)
+        place = (np.array(list(kept[i]["shape"].values())) - lower) / (upper - lower)
         if len(chosen) < NOISE_SHAPES and all(
             np.linalg.norm(place - other) >= NOISE_APART for other in chosen.values()
         ):
