@@ -14,6 +14,7 @@ K="$(cd "$D/../../../.." && pwd)"
 R="${R:-$HOME/beat-m4/ergebnisse/runde-karte}"
 BACKEND="${BACKEND:-mlx}"
 BUDGET="${BUDGET:-150}" # kleiner nur zum Ausprobieren
+RATIOS="${RATIOS:-6 9 12 15 19 24}" # ebenso
 F="$R/karte_1"
 mkdir -p "$R"
 exec >> "$F.log" 2>&1
@@ -43,7 +44,8 @@ if [ ! -e "$F.commit" ] && [ -e "$F" ]; then
 fi
 echo "$commit" > "$F.commit"
 
-map() { "$PY" -m waveguide_opt.round_map "$1" "$F" --lab "$LAB" --backend "$BACKEND" --budget "$BUDGET"; }
+# shellcheck disable=SC2086
+map() { "$PY" -m waveguide_opt.round_map "$1" "$F" --lab "$LAB" --backend "$BACKEND" --budget "$BUDGET" --ratios $RATIOS; }
 
 passed() { "$PY" -c 'import json, sys; sys.exit(not json.load(open(sys.argv[1]))["passed"])' "$F/kontrolle.json"; }
 if [ ! -e "$F/kontrolle.json" ] || ! passed; then
@@ -52,6 +54,14 @@ if [ ! -e "$F/kontrolle.json" ] || ! passed; then
     exit 1
   fi
 fi
+# Phase A noch einmal auf der Grafik. Netz und Größe müssen stimmen; über die Faustformel hat Marvin entschieden (REGELN.md).
+[ -e "$F/kegel.json" ] || map cones
+"$PY" -c 'import json, sys; r = json.load(open(sys.argv[1])); sys.exit(not (r["mesh_passed"] and r["size_passed"]))' \
+  "$F/kegel.json" || {
+  echo "ABGEBROCHEN: Netz oder Größe nicht bestanden, $(date)."
+  exit 1
+}
+echo "=== Phase A fertig, $(date)"
 for part in search winners; do
   tries=0
   until map "$part"; do

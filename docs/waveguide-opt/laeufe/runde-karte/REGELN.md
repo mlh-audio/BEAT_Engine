@@ -65,3 +65,13 @@ Die alte Regel bleibt oben stehen und wird mit ausgewertet. Ob statt ihr die neu
 **Dritte Prüfung, festgelegt bevor sie gerechnet ist: runder Rechner gegen BEAT.** Eine Faustformel ist ein schwacher Zeuge dafür, ob der Rechner stimmt. Deshalb rechnet
 zusätzlich unsere geprüfte 3D-Engine (CPU, Cloud) zwei Hörner aus Phase A als runden Drehkörper samt Zylindergehäuse: Verhältnis 6 bei 90 Grad und 9 bei 60 Grad, je 85 % Tiefe, 1 bis 8 kHz
 in Drittel-Oktaven, Abstand 100 m. Bestanden, wenn der Pegel bis -6 dB höchstens 0,3 dB und bis -20 dB höchstens 0,5 dB abweicht (0 bis 90 Grad) und der Winkel höchstens 2 Grad.
+
+## Ergebnis der Vorprüfung und Änderungen vor dem Lauf, 23.12.
+
+- Phase A in der Cloud: Faustformel nach alter Regel 28 von 54 und nach der ergänzten 36 von 54 (24 von 36 ungesehenen), **beide verfehlt.** Größe 0,05 dB, bestanden. BEAT-Vergleich bestanden.
+  Netz mit 20 Elementen je Wellenlänge 0,25 und 0,45 dB, verfehlt. Einzelheiten: [README.md](README.md).
+- **Marvin hat trotzdem den Start von Phase B freigegeben** (23.12., 11:02 UTC). Der Nachtrag oben hat also keine Wirkung auf den Start mehr.
+- Netz: jetzt 40 Elemente je Wellenlänge im Horn und 120 innere Punkte, dafür Seite und Rückwand 4- und 5-mal so grob wie das Horn. Netz und Größe müssen auf dem Mac mit den
+  alten Grenzen bestehen, sonst hält der Lauf vor der Suche an.
+- Gewölbte Wellen: 14 und 21 Grad und zum Vergleich noch einmal flach auf dem Suchnetz statt auf dem doppelt feinen. Das spart geschätzt 40 Minuten. Die Regeln benutzen weiter nur die
+  flache Welle auf dem feinen Netz.
