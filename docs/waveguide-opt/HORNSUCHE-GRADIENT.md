@@ -5,7 +5,7 @@ nichts umgebaut. Die Kontrollen sind nachträglich entworfen, ohne vorher festge
 
 ## Befund
 
-1. **Der Gradient ist auch über 8 kHz am Hals brauchbar.** Die Richtung stimmte in der Kontrolle bis 16 kHz auf 2 bis 6 % (komplexer Druck). Daneben lagen die Vorhersagen der
+1. **Der Gradient ist auch über 8 kHz am Hals brauchbar.** Die Richtung stimmte in der Kontrolle an einem Horn bis 16 kHz auf 2 bis 6 % (komplexer Druck). Daneben lagen die Vorhersagen der
    Druckfehler-Studie, weil 0,5 und 1 mm am Hals bei 14 bis 16 kHz zu große Schritte für eine gerade Linie sind.
 2. **Er kostet wenig:** eine normale Rechnung plus einen kleinen Aufschlag, egal wie viele Stellen der Wand sich bewegen dürfen.
 3. **Tempo:** Fast die ganze Zeit steckt in zwei gleich großen Blöcken, die nebeneinander laufen. Nur einen davon zu beschleunigen bringt fast nichts.
@@ -33,7 +33,11 @@ Zwischen zwei Hörnern liegen im Median 10 s, der Finder selbst kostet also fast
 |---|---|---|
 | Seiten und Rückwand behalten (bei allen Hörnern gleich, 35 % der Dreiecke) | höchstens 12,5 % der Matrix, 4 % der Lösung | lohnt nicht. Die Wechselwirkung mit dem Horn ist jedes Mal neu |
 | warmer Prozess, übersetzte Kernel | | gibt es schon |
-| **zwei Netze: gröber bis 8 kHz, heutiges darüber** | hochgerechnet 5 bis 6 statt 9,6 s | lohnt, braucht eigenen Nachweis |
+| **zwei Netze: gröber bis 8 kHz, heutiges darüber** | hochgerechnet 6 bis 7 statt 9,6 s, nicht gemessen | lohnt wahrscheinlich, braucht eigenen Nachweis |
+
+Rechenweg: Die Matrix dauert je Frequenz 0,88 / 0,46 / 0,29 s bei 10.768 / 7.862 / 5.822 Dreiecken (`mac.json`), hat also einen festen Anteil. Bei 3.294 Dreiecken
+bleiben danach 0,43 der heutigen Zeit: 6 Frequenzen voll und 25 zu 0,43 ergeben 4,3 statt 7,9 s. Dazu 1,8 s, die heute neben der Matrix anfallen, und etwas zusätzlicher Anlauf für
+das zweite Netz.
 
 Das zweite Netz ist keine Wiederverwendung, trifft aber beide großen Blöcke: 25 der 31 Frequenzen liegen bis 8 kHz. Geprüft an zwei Hörnern gegen das feine Netz S.5
 bei 1, 2, 4, 5,7 und 8 kHz, größte Abweichung über 0 bis 90 Grad, waagerecht, senkrecht und diagonal:
@@ -59,13 +63,16 @@ Schritten von 0,05 mm. Zahlen: Pegel zur Achse, 0 bis 45 Grad, größter Wert, h
 | Beule bei 92 mm | 1,12 dB | 0,02 dB |
 | Wand überall | 0,59 dB | 0,11 dB |
 
+**Keine unabhängige Probe:** Der Rechenweg enthält eine angepasste Zahl (`NODAL = 0.25`), und die wurde an genau diesem Horn bei 16 kHz eingestellt. "Beule am Hals" und "Wand überall"
+sind außerdem mit mitwachsender Treiberscheibe gerechnet. Beim echten Schleifen bleibt der Treiber gleich, dieser Fall ist nicht direkt geprüft.
+
 Bei 8, 12,7 und 14,3 kHz liegt der Fehler bei höchstens 0,04 dB. Für echte 0,5 mm "Wand überall" bei 16 kHz:
 
 | Vorhersage aus | Fehler bei +0,5 / -0,5 mm |
 |---|---:|
 | Gradient | 0,43 / 0,56 dB |
 | wirklich gemessener Steigung | 0,51 / 0,49 dB |
-| gemessener Steigung und Krümmung | 0,02 / 0,05 dB |
+| gemessener Steigung und Krümmung (aus 0,05 und 0,25 mm) | 0,01 / 0,07 dB |
 
 Auch die perfekte Richtung liegt also genauso daneben. Es fehlt die Krümmung, nicht Genauigkeit im Rechenweg.
 
@@ -84,8 +91,8 @@ ist dafür nicht nötig.
 
 ## 4. Wo baut man ihn ein?
 
-- **In der Engine** direkt nach dem Lösen (`BeatEngineCompiledDriver.jl`, `solve_exterior_direct_metal_system`). Die zerlegte Matrix ist dort schon da und bedient beliebig viele
-  rechte Seiten. Neu wären je Messpunkt eine rechte Seite und eine Ausgabe "Wirkung je Wanddreieck". Das ist nur eine zusätzliche Ausgabe, der Schalldruck bleibt gleich.
+- **In der Engine** direkt nach dem Lösen (`BeatEngineCompiledDriver.jl`, `solve_exterior_direct_metal_system`). Die zerlegte Matrix bedient beliebig viele
+  rechte Seiten, wird heute aber gleich verworfen (`_beat_dense_lu_solve`). Man müsste sie zurückgeben oder die neuen rechten Seiten vor dem Lösen anhängen. Neu wären je Messpunkt eine rechte Seite und eine Ausgabe "Wirkung je Wanddreieck". Das ist nur eine zusätzliche Ausgabe, der Schalldruck bleibt gleich.
 - **Vorlage:** `wandempfindlichkeit.jl`, Branch `claude/project-thread-fzu8h6`, nicht gemergt, ohne Review. Auf der Cloud-CPU 6,5 s je Frequenz, davon 5,4 s Matrix; Lösen und Gradient
   zusammen 1,1 s. Auf Metal ist der Aufschlag nicht gemessen.
 - **Vorsicht beim feinen Netz:** Dort löst die Engine mit GMRES, das nichts zerlegt. Für den Gradienten muss LU gewählt werden.
