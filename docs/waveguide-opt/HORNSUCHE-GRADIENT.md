@@ -5,7 +5,8 @@ nichts umgebaut. Die Kontrollen sind nachträglich entworfen, ohne vorher festge
 
 ## Befund
 
-1. **Der Gradient ist auch über 8 kHz am Hals brauchbar.** Die Richtung stimmte in der Kontrolle an einem Horn bis 16 kHz auf 2 bis 6 % (komplexer Druck). Daneben lagen die Vorhersagen der
+1. **Der Gradient ist auch über 8 kHz am Hals brauchbar.** Die Richtung stimmte an drei Hörnern bis 16 kHz auf 9 % oder besser (komplexer Druck),
+   bei festem Treiberring und Wandverschiebung direkt an der Scheibe auf rund 15 %. Daneben lagen die Vorhersagen der
    Druckfehler-Studie, weil 0,5 und 1 mm am Hals bei 14 bis 16 kHz zu große Schritte für eine gerade Linie sind.
 2. **Er kostet wenig:** eine normale Rechnung plus einen kleinen Aufschlag, egal wie viele Stellen der Wand sich bewegen dürfen.
 3. **Tempo:** Fast die ganze Zeit steckt in zwei gleich großen Blöcken, die nebeneinander laufen. Nur einen davon zu beschleunigen bringt fast nichts.
@@ -63,10 +64,23 @@ Schritten von 0,05 mm. Zahlen: Pegel zur Achse, 0 bis 45 Grad, größter Wert, h
 | Beule bei 92 mm | 1,12 dB | 0,02 dB |
 | Wand überall | 0,59 dB | 0,11 dB |
 
-**Keine unabhängige Probe:** Der Rechenweg enthält eine angepasste Zahl (`NODAL = 0.25`), und die wurde an genau diesem Horn bei 16 kHz eingestellt. "Beule am Hals" und "Wand überall"
-sind außerdem mit mitwachsender Treiberscheibe gerechnet. Beim echten Schleifen bleibt der Treiber gleich, dieser Fall ist nicht direkt geprüft.
+Bei 8, 12,7 und 14,3 kHz liegt der Fehler bei höchstens 0,04 dB.
 
-Bei 8, 12,7 und 14,3 kHz liegt der Fehler bei höchstens 0,04 dB. Für echte 0,5 mm "Wand überall" bei 16 kHz:
+**Unabhängige Probe** (zweiter Claude, Hörner `fe03e3` und `b5df60`, gleiches Netz, Schritte 0,05 mm). Nötig, weil der Rechenweg eine angepasste Zahl enthält (`NODAL = 0.25`), die am Horn
+oben bei 16 kHz eingestellt wurde. Fehler des Gradienten bei 16 kHz:
+
+| Verschiebung | komplexer Druck | Pegel, auf 0,5 mm hochgerechnet |
+|---|---:|---:|
+| Beule am Hals, Treiberscheibe wächst mit | 5 / 5 % | 0,05 / 0,07 dB |
+| Beule bei 25 mm, Scheibe fest | 9 / 7 % | 0,06 / 0,06 dB |
+| Beule bei 92 mm | 5 / 5 % | 0,03 / 0,02 dB |
+| Wand überall, Scheibe wächst mit | 6 / 5 % | 0,06 / 0,06 dB |
+| Wand überall, Scheibe fest | 15 / 16 % | 0,13 / 0,16 dB |
+
+Bis 8 kHz sind es höchstens 5 %. Beim echten Schleifen bleibt die Scheibe fest. Die letzte Zeile ist ein harter Fall, weil die Wand in der ersten Dreiecksreihe springt. Die Wirkung auf den Pegel ist
+dort klein (0,24 / 0,04 dB), beim zweiten Horn kleiner als der Fehler. Änderungen direkt an der Scheibe also klein halten oder weglassen.
+
+Für echte 0,5 mm "Wand überall" bei 16 kHz:
 
 | Vorhersage aus | Fehler bei +0,5 / -0,5 mm |
 |---|---:|
@@ -83,7 +97,8 @@ passt der Verlauf der Krümmung (0,25 mm, "Wand überall"), sie ist direkt daran
 |---|---:|---:|---:|---:|---:|---:|
 | Krümmung in dB | 0,00 | 0,02 | 0,04 | **0,15** | 0,05 | 0,03 |
 
-Über 16 kHz ist das Netz nicht geprüft, diese zwei Werte sind nur ein Hinweis. Bei einem 1,4-Zoll-Hals (35,6 mm) läge die Schwelle bei 11,8 kHz, das Problem begänne also tiefer. Das ist
+Auch bei den zwei anderen Hörnern ist sie bei 16 kHz am größten (0,12 / 0,16 dB, bei 14,3 kHz 0,01 / 0,03 und bei 17 kHz 0,03 / 0,06).
+Über 16 kHz ist das Netz nicht geprüft, diese Werte sind nur ein Hinweis. Bei einem 1,4-Zoll-Hals (35,6 mm) läge die Schwelle bei 11,8 kHz, das Problem begänne also tiefer. Das ist
 gerechnet, nicht simuliert.
 
 **Folge:** Am Hals kleine Schritte (0,1 bis 0,25 mm), nach jedem Schritt neu rechnen und einen Schritt zurücknehmen, wenn die Vorhersage nicht stimmt. Eine genauere Formel
@@ -110,4 +125,4 @@ Rechenweg der Studie prüfen lassen und als eigenen Teil neben dem Finder einbau
 gleiche Rechenzeit gegen den Finder allein. Der Sieger zählt nur, wenn der Gewinn auf dem feinen Netz, mit gewölbter Treiberwelle und bei Bewertung nur bis 8 kHz bleibt.
 Für das kompakte Top muss vorher feststehen, welcher Hals und welche Winkel gelten.
 
-Rohdaten und Skripte: Projektordner `hornsuche-gradient/`.
+Rohdaten und Skripte: Projektordner `hornsuche-gradient/`, unabhängige Probe in `pruefung/`.
