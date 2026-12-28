@@ -11,7 +11,7 @@
 - **300 neue Prüfhörner** (`pruef`, kein Modell lernt je daraus): 150 zufällige (Startwert 2001) und 150 Veränderungen des besten
   Zehntels der 900 (Startwert 2002). Sie dienen nur dem Modellvergleich.
 - **3 Suchen zu je 100 Hörnern**, Startwerte 11 bis 13, ohne zufällige Startformen. Jeder Sieger wird fein nachgerechnet.
-- **Dauer:** geschätzt 2,5 bis 3 Stunden (10,5 s je Horn gemessen, Bedenkzeit mit 900 Hörnern in der Cloud im Mittel 10 s).
+- **Dauer:** geschätzt 2,5 bis 3 Stunden (10,5 s je Horn gemessen, Bedenkzeit mit 900 Hörnern in der Cloud im Mittel 12 s).
 
 ## Was sich an der Suche ändert
 
@@ -24,6 +24,9 @@
 neuronales Netz aus allen 900 Hörnern spielt die Wirklichkeit, 6 Paare ab dem 60. Horn, je 100 Schritte. Beste Note gegen das
 einfache Umsehen: -0,63 / +0,58 / -0,33 / +0,43 / -0,19 / +0,08. Das ist kein Vorteil, also bleibt es einfach. In dieser Probe kam
 auch Start 2 weiter (81,3 auf 83,2 und 83,6). Sie ist freundlicher als die Wirklichkeit, weil ihr Netz glatt ist.
+
+Mit allen 900 Hörnern stieg die beste Note in derselben Probe in 50 Schritten von 83,1 auf 83,8 / 83,8 / 84,1 (Suchnetz). Das zeigt,
+dass der Weg arbeitet, nicht, was auf dem Mac herauskommt.
 
 ## Regeln für die Suche
 
