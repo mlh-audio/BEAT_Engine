@@ -1,5 +1,7 @@
 # Suche mit einem Baukasten von außerhalb des Repos (`baukasten_1`)
 
+**Ergebnis:** [laeufe/baukasten_1](laeufe/baukasten_1/README.md).
+
 **Stand:** 28.12.2026, vor dem Lauf auf dem Mac geschrieben. Die Regeln unten stehen fest, bevor dort ein Horn gerechnet ist.
 
 **Frage:** Findet der Finder von null bessere quadratische 90 x 90 Hörner, wenn er mit einer Formenfamilie nach Art der Solana
@@ -101,7 +103,8 @@ Baukasten wurden danach einige Grenzen erweitert, weil ein Sieger an ihnen lag.
   wie beim bisherigen Finder. Mit diesem Hals hätten die Maße des Nachbaus 72,8 statt 70,8 Punkte, rund 2 Punkte Unterschied
   kommen also allein vom Hals. Jeder Sieger wird fein nachgerechnet.
 - **Bisheriger Baukasten:** wird nicht noch einmal gerechnet. `start16` lief mit derselben Engine, demselben Formcode und
-  denselben Startwerten 1 bis 3 (fein 80,07 / 80,07 / 80,08), mit freier Öffnung am Hals `throat_1` (81,39 / 81,68 / 81,66).
+  denselben Startwerten 1 bis 3 (fein 80,07 / 80,07 / 80,08), mit freier Öffnung am Hals `throat_1` (Startwerte
+  7 bis 9: 81,39 / 81,68 / 81,66).
 - **Dauer:** geschätzt 4 bis 5 Stunden, bei rund 14 s je Horn. Gemessen ist das auf dem Mac noch nicht.
 
 `baukasten.sh` macht das alles in dieser Reihenfolge und lässt sich nach einem Abbruch mit demselben Befehl fortsetzen.
