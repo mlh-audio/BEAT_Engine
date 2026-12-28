@@ -3,7 +3,10 @@
 **Stand:** 28.12.2026, Cloud-CPU, Daten von [`baukasten_1`](laeufe/baukasten_1/README.md). Die Regel stand fest, bevor das Netz
 gerechnet hat.
 
-**Kurz:** Das Netz ersetzt das heutige Modell nicht, Bedingung 1 ist verfehlt. Entschieden ist die Frage damit nicht: Bei den
+**Nachtrag:** Mit 300 neuen Prüfhörnern ist die Frage entschieden, das heutige Modell ist nahe an guten Hörnern mehr als doppelt so
+genau: [Bericht](laeufe/baukasten_2/README.md).
+
+**Kurz (Stand des ersten Vergleichs):** Das Netz ersetzt das heutige Modell nicht, Bedingung 1 ist verfehlt. Entschieden ist die Frage damit nicht: Bei den
 Prüfhörnern sind 40 zu wenige für ein Urteil. In fremder Umgebung war das Netz im Mittel genauer und viel ehrlicher.
 
 ## Aufbau

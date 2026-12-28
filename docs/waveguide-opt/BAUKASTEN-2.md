@@ -1,6 +1,7 @@
 # Zweite Suche mit dem Baukasten von außerhalb des Repos (`baukasten_2`)
 
 **Stand:** 28.12.2026, vor dem Lauf geschrieben. Die Regeln unten stehen fest, bevor auf dem Mac ein Horn gerechnet ist.
+Ergebnis: [Bericht](laeufe/baukasten_2/README.md).
 
 **Frage:** Findet der Finder bessere und gleichmäßigere 90 x 90 Hörner, wenn jede Suche von Anfang an alle 900 Hörner aus
 [`baukasten_1`](laeufe/baukasten_1/README.md) kennt?
