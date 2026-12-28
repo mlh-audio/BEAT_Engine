@@ -161,6 +161,10 @@ class Space:
     def planes(self, levels: np.ndarray) -> np.ndarray:
         return levels
 
+    def candidates(self, units: np.ndarray, totals: np.ndarray, avoid: np.ndarray, rng) -> np.ndarray:
+        """Buildable places that `propose` chooses from."""
+        return _candidates(units[int(np.argmax(totals))], units, avoid, rng, space=self)
+
 
 def _candidates(best, known, avoid, rng, count: int = 300, space: Space = Space()) -> np.ndarray:
     """Buildable places: half anywhere, half around the best shape in three step sizes."""
@@ -199,9 +203,7 @@ def propose(
     # The model smooths mesh noise away, so it may promise more than was ever solved at the very same place.
     # An improvement has to beat this promise too, otherwise the search would never leave that place.
     best = float(max(np.max(totals), scores(model.latent(units)[0])[0].max()))
-    pool = _candidates(
-        units[int(np.argmax(totals))], units, np.reshape(avoid, (-1, len(space.names))), rng, space=space
-    )
+    pool = space.candidates(units, np.asarray(totals), np.reshape(avoid, (-1, len(space.names))), rng)
     mean, sd = model.latent(pool)
     expected = scores(mean)[0]
     # Sampling is the slow part, so only the best and the least known candidates get there.
@@ -324,7 +326,7 @@ def run_model(
     while len(study.order) < budget:
         if step < len(stored):
             entry = stored[step]
-            shape = Shape(**entry["shape"])
+            shape = study.setup.shape(entry["shape"])
             if study.key(shape) != entry["key"]:
                 raise ValueError(f"{path} belongs to another setup; use a new folder")
         else:
@@ -335,14 +337,14 @@ def run_model(
                 clock = time.perf_counter()
                 proposal = learner.next(avoid, np.random.default_rng([seed, step]), theta)
                 proposal["record"]["model"]["seconds"] = round(time.perf_counter() - clock, 3)
-                shape = Shape.from_vector(learner.space.vector(proposal["unit"]))
+                shape = study.setup.shape(learner.space.vector(proposal["unit"]))
                 kind, extra = "model", proposal["record"]
             key = study.key(shape)
             if proposal:
                 arrays = {name: proposal[name].astype(np.float32) for name in ("levels_db", "sd_db")}
                 np.savez_compressed(curves / f"{key}.npz", **arrays)
             entry = {"step": step, "kind": kind, "key": key}
-            entry |= {"shape": dict(zip(NAMES, shape.vector().tolist(), strict=True)), **extra}
+            entry |= {"shape": dict(zip(study.setup.names, shape.vector().tolist(), strict=True)), **extra}
             with path.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(entry) + "\n")
         if "model" in entry:

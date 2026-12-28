@@ -1,0 +1,229 @@
+"""Search with a kind of horn that lives outside this repository: a kit, one Python file named on the command line.
+
+    python -m waveguide_opt model FOLDER --kit ~/path/kit.py --budget 300 --initial 24
+
+The file defines
+
+    NAMES, LOWER, UPPER        the dimensions and their limits
+    wall(vector, directions)   distances from the throat in mm, and the radius for every distance and direction
+    buildable(vectors)         one truth value per row; many at once, because the search asks for thousands
+    FILES                      optional: further source files the shapes depend on, relative to the kit
+    why(vector)                optional: the reason a shape cannot be built, for the log
+    MIRROR                     optional: pairs of dimensions that swap when the horn is laid on its side
+
+The horn sits in the enclosure of `geometry.py`; mesh, engine, score and log are those of every other run. The kit and
+its files are copied into the run folder, so that every stored horn can be rebuilt later. The run refuses to continue
+with a changed kit.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import shutil
+import sys
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+
+from .engine import ANGLES_DEG
+from .geometry import MeshSize, model_identity
+from .search import Setup, Study
+from .star_mesh import DIRECTIONS, Wall, build
+from .surrogate import AVOID, SAME, Space, _Learner, batch_scores
+
+TOPS, APART = 4, 0.15  # moves start from up to four good shapes at least this far from each other
+STEPS = (0.2, 0.07, 0.025)  # as a share of each range
+
+
+@dataclass(frozen=True)
+class KitShape:
+    """Dimensions of one horn in the order of the kit's `NAMES`."""
+
+    values: tuple[float, ...]
+
+    def vector(self) -> np.ndarray:
+        return np.array(self.values)
+
+
+def sources(path) -> list[Path]:
+    """The kit file and the files it names, in a fixed order."""
+    path = Path(path).expanduser().resolve()
+    files = [path.parent / name for name in getattr(load(path), "FILES", ())]
+    missing = [str(f) for f in files if not f.is_file()]
+    if missing:
+        raise ValueError(f"The kit names files that do not exist: {', '.join(missing)}")
+    return [path, *files]
+
+
+@lru_cache
+def load(path: Path):
+    """The kit as a module. Its folder goes on the path, so that it finds its own files."""
+    if not path.is_file():
+        raise ValueError(f"No kit at {path}")
+    if str(path.parent) not in sys.path:
+        sys.path.append(str(path.parent))
+    spec = importlib.util.spec_from_file_location(f"waveguide_kit_{path.stem}", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    lower, upper = np.asarray(module.LOWER, float), np.asarray(module.UPPER, float)
+    if not (len(module.NAMES) == len(lower) == len(upper) and np.all(lower < upper)):
+        raise ValueError(f"{path}: NAMES, LOWER and UPPER do not fit together")
+    return module
+
+
+def identity(path) -> str:
+    """Hash of the kit, its files and the mesh builder: whatever a stored pressure depends on besides the shape."""
+    parts = [*sources(path), Path(__file__).with_name("star_mesh.py")]
+    return hashlib.sha256(b"".join(hashlib.sha256(p.read_bytes()).digest() for p in parts)).hexdigest()[:12]
+
+
+@dataclass(frozen=True)
+class KitSetup(Setup):
+    """The setup of a search with a kit. Everything the base class takes from `Shape` comes from the kit here."""
+
+    kit: str = ""
+
+    @property
+    def module(self):
+        return load(Path(self.kit).expanduser().resolve())
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        return tuple(self.module.NAMES)
+
+    def shape(self, values) -> KitShape:
+        values = [values[name] for name in self.names] if isinstance(values, dict) else values
+        return KitShape(tuple(float(v) for v in values))
+
+    def mesh(self, shape: KitShape, scale: float | None = None):
+        if not self.module.buildable(shape.vector()[None])[0]:
+            raise ValueError(f"Shape cannot be built: {shape}")
+        z, radius = self.module.wall(shape.vector(), DIRECTIONS)
+        return build(Wall(z, radius), MeshSize().scaled(self.mesh_scale if scale is None else scale))
+
+    def model(self) -> dict:
+        return {**model_identity(), "kit": Path(self.kit).stem, "kit_code": identity(self.kit)}
+
+    def describe(self) -> dict:
+        """The place of the kit is left out: a moved copy of the same kit continues the same run."""
+        described = super().describe()
+        del described["kit"]
+        limits = {name: np.asarray(getattr(self.module, name.upper()), float).tolist() for name in ("lower", "upper")}
+        return described | {"names": list(self.names), "bounds": limits}
+
+
+class KitSpace(Space):
+    """The dimensions of a kit as numbers 0..1."""
+
+    def __init__(self, module):
+        self.module, self.names = module, tuple(module.NAMES)
+        self.lower, self.upper = np.asarray(module.LOWER, float), np.asarray(module.UPPER, float)
+        self.checked, self.rejected = 0, []  # since the last look, for the log
+
+    def buildable(self, units) -> np.ndarray:
+        units = np.atleast_2d(units)
+        if not len(units):
+            return np.zeros(0, bool)
+        fits = np.asarray(self.module.buildable(self.vector(units)), bool)
+        self.checked += len(units)
+        self.rejected += list(units[~fits])
+        return fits
+
+    def random(self, count: int, rng) -> np.ndarray:
+        found, tried = np.zeros((0, len(self.names))), 0
+        while len(found) < count:
+            units = rng.random((max(64, 4 * count), len(self.names)))
+            found, tried = np.vstack([found, units[self.buildable(units)]]), tried + len(units)
+            if tried > 200_000 and len(found) < tried / 10_000:
+                raise RuntimeError(f"Hardly any shape of {self.module.__name__} can be built")
+        return found[:count]
+
+    def candidates(self, units, totals, avoid, rng, count: int = 400) -> np.ndarray:
+        """Many dimensions need more places than `_candidates` offers: moves from several good shapes, most of them in
+        few dimensions at once, because a step in all of them hardly ever helps."""
+        order, size = np.argsort(-totals), len(self.names)
+        tops = [units[order[0]]]
+        for i in order[1:60]:
+            if len(tops) < TOPS and min(np.abs(units[i] - t).max() for t in tops) > APART:
+                tops.append(units[i])
+        pools = [self.random(300, rng)]
+        for rank, top in enumerate(tops):
+            for step in STEPS:
+                n = count if rank == 0 else count // 4
+                moved = rng.random((n, size)) < rng.choice([1.5 / size, 4 / size, 0.5], size=(n, 1))
+                pools.append(np.clip(top + step * rng.normal(size=(n, size)) * moved, 0, 1))
+        pool = np.vstack(pools)
+        allowed = np.abs(pool[:, None] - units[None]).max(axis=2).min(axis=1) > SAME
+        if len(avoid):
+            allowed &= np.abs(pool[:, None] - avoid[None]).max(axis=2).min(axis=1) > AVOID
+        pool = pool[allowed]
+        return pool[self.buildable(pool)]
+
+    def mirrored(self, units: np.ndarray, levels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Every horn also lying on its side, as far as its dimensions stay within the limits."""
+        pairs = getattr(self.module, "MIRROR", ())
+        if not pairs:
+            return units, levels
+        vectors = self.vector(units)
+        turned = vectors.copy()
+        for a, b in pairs:
+            i, j = self.names.index(a), self.names.index(b)
+            turned[:, [i, j]] = vectors[:, [j, i]]
+        turned = self.unit(turned)
+        kept = np.all((turned >= -1e-9) & (turned <= 1 + 1e-9), axis=1) & (np.abs(turned - units).max(axis=1) > SAME)
+        return np.vstack([units, turned[kept]]), np.concatenate([levels, levels[kept][:, :, [1, 0, 2]]])
+
+
+class KitLearner(_Learner):
+    """Knows nothing at the start. Learns every solved horn and its mirror image."""
+
+    def __init__(self, study: Study):
+        super().__init__(study)
+        self.space = KitSpace(study.setup.module)
+
+    def start(self, count: int, seed: int) -> list[KitShape]:
+        self.space.checked, self.space.rejected = 0, []
+        units = self.space.random(count, np.random.default_rng(seed)) if count else []
+        path = self.study.folder / "rejected.jsonl"
+        if not path.exists():  # a restart draws the same shapes again
+            why = getattr(self.space.module, "why", lambda _vector: "not buildable")
+            with path.open("w", encoding="utf-8") as handle:
+                for unit in self.space.rejected:
+                    vector = self.space.vector(unit)
+                    entry = {"shape": dict(zip(self.space.names, vector.tolist(), strict=True)), "reason": why(vector)}
+                    handle.write(json.dumps(entry) + "\n")
+        return [self.study.setup.shape(self.space.vector(u)) for u in units]
+
+    def next(self, avoid, rng, theta) -> dict:
+        units, levels, _ = self.solved()
+        units, levels = self.space.mirrored(units, levels)
+        setup = self.study.setup
+        totals = batch_scores(levels, setup.frequencies_hz, ANGLES_DEG, setup.target)[0]
+        self.space.checked, self.space.rejected = 0, []
+        proposal = self.propose((units, levels, totals), avoid, rng, theta)
+        proposal["record"]["candidates"] = {
+            "checked": self.space.checked,
+            "not_buildable": len(self.space.rejected),
+        }
+        return proposal
+
+
+def keep_copy(path, folder) -> None:
+    """The kit as it was, inside the run folder, with a list of hashes. An existing copy has to be the same."""
+    files = sources(path)
+    root = files[0].parent
+    target = Path(folder) / "kit"
+    listing = {f.relative_to(root).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
+    index = target / "kit.json"
+    if index.exists():
+        if json.loads(index.read_text())["files"] != listing:
+            raise ValueError(f"{folder} was started with another kit; use a new folder")
+        return
+    for name in listing:
+        (target / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / name, target / name)
+    index.write_text(json.dumps({"kit": files[0].name, "files": listing}, indent=1), encoding="utf-8")

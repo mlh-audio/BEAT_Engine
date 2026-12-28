@@ -44,6 +44,21 @@ class Setup:
     backend: str = "cpu"
     engine_id: str = ""
 
+    # What a search varies. `kit.KitSetup` replaces these four, so that `Study` and the searches fit any kind of horn.
+    @property
+    def names(self) -> tuple[str, ...]:
+        return NAMES
+
+    def shape(self, values):
+        """A shape from a vector, or from the dimensions by name as stored in the log."""
+        return Shape(**values) if isinstance(values, dict) else Shape.from_vector(values)
+
+    def mesh(self, shape, scale: float | None = None):
+        return build_mesh(shape, MeshSize().scaled(self.mesh_scale if scale is None else scale))
+
+    def model(self) -> dict:
+        return model_identity()
+
     def physics_key(self) -> dict:
         """What a stored pressure depends on. Scoring is left out: it can be redone."""
         return {
@@ -51,12 +66,12 @@ class Setup:
             "mesh_scale": self.mesh_scale,
             "backend": self.backend,
             "engine": self.engine_id,
-            "model": model_identity(),
+            "model": self.model(),
         }
 
     def describe(self) -> dict:
         """Written to `setup.json`; a folder is only continued, and runs only compared, when equal."""
-        identity = {"model": model_identity(), "scoring": scoring_identity() + steady_identity(self.target)}
+        identity = {"model": self.model(), "scoring": scoring_identity() + steady_identity(self.target)}
         bounds = {"lower": LOWER.tolist(), "upper": UPPER.tolist()}
         return json.loads(json.dumps({**asdict(self), **identity, "bounds": bounds}))
 
@@ -127,7 +142,7 @@ class Study:
         entry = {
             "utc": now(),
             "key": key,
-            "shape": dict(zip(NAMES, shape.vector().tolist(), strict=True)),
+            "shape": dict(zip(self.setup.names, shape.vector().tolist(), strict=True)),
             "error": str(error)[-2000:],
         }
         with self.failures.open("a", encoding="utf-8") as handle:
@@ -170,7 +185,7 @@ class Study:
         self._wait_while_paused()
         started = time.perf_counter()
         try:
-            mesh = build_mesh(shape, MeshSize().scaled(self.setup.mesh_scale))
+            mesh = self.setup.mesh(shape)
             mesh_s = time.perf_counter() - started
             pressure, info = self._solve(mesh, self.setup.frequencies_hz)
         except (RuntimeError, OSError) as error:
@@ -179,7 +194,7 @@ class Study:
         record = {
             "key": key,
             "finished_utc": now(),
-            "shape": dict(zip(NAMES, shape.vector().tolist(), strict=True)),
+            "shape": dict(zip(self.setup.names, shape.vector().tolist(), strict=True)),
             "score": score(scored(pressure), self.setup.frequencies_hz, ANGLES_DEG, self.setup.target),
             "mesh": mesh_quality(mesh),
             "timings": {"mesh_s": mesh_s, "total_s": time.perf_counter() - started, **timings},
@@ -213,8 +228,9 @@ def random_shapes(count: int, rng: np.random.Generator) -> list[Shape]:
     return shapes
 
 
-def run_random(study: Study, budget: int, seed: int, report: Callable = print) -> None:
-    for shape in random_shapes(budget, np.random.default_rng(seed)):
+def run_random(study: Study, budget: int, seed: int, report: Callable = print, shapes=None) -> None:
+    """Solves random shapes; `shapes` replaces those of the five dimensions."""
+    for shape in random_shapes(budget, np.random.default_rng(seed)) if shapes is None else shapes:
         if study.key(shape) in study.skipped():
             continue
         study.evaluate(shape)
