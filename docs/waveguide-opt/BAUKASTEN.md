@@ -79,6 +79,8 @@ Baukasten wurden danach einige Grenzen erweitert, weil ein Sieger an ihnen lag.
 - **Dauer:** geschätzt 4 bis 5 Stunden, bei rund 14 s je Horn. Gemessen ist das auf dem Mac noch nicht.
 
 `baukasten.sh` macht das alles in dieser Reihenfolge und lässt sich nach einem Abbruch mit demselben Befehl fortsetzen.
+Solange es läuft, sperrt `lab/MAC_BELEGT_finder` den Mac für andere Läufe. Liegt dort schon eine andere Sperre, startet es
+nicht.
 
 ## Regeln
 

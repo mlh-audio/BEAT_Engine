@@ -34,6 +34,22 @@ if [ "$(cat "$H/baukasten_1.commit" 2> /dev/null || echo "$commit")" != "$commit
   echo "ABGEBROCHEN: Die Läufe baukasten_1 gehören zu Commit $(cat "$H/baukasten_1.commit")."
   exit 1
 fi
+# Sperre für andere Läufe auf dem Mac. Sie verschwindet mit dem Skript, auch nach einem Abbruch. Eine Sperre, deren Skript
+# nicht mehr lebt (Stromausfall), zählt nicht. Bei kill wartet das Skript auf das laufende Programm und gibt erst dann frei.
+sperre="$(dirname "$H")/MAC_BELEGT_finder"
+if [ -e "$sperre" ] && kill -0 "$(cat "$sperre")" 2> /dev/null; then
+  echo "ABGEBROCHEN: Das Skript läuft schon (Prozess $(cat "$sperre"))."
+  exit 1
+fi
+echo $$ > "$sperre"
+trap 'rm -f "$sperre"' EXIT
+trap 'exit 143' TERM INT HUP
+for andere in "$(dirname "$H")"/MAC_BELEGT*; do
+  if [ "$andere" != "$sperre" ]; then
+    echo "ABGEBROCHEN: Der Mac ist belegt ($andere)."
+    exit 1
+  fi
+done
 trap 'echo "ABGEBROCHEN in Zeile $LINENO, $(date). Denselben Befehl noch einmal starten."' ERR
 "$PY" -m beat_engine instantiate --backend "$BACKEND"
 paths="$("$PY" -m beat_engine paths --backend "$BACKEND")"
