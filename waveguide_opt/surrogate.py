@@ -84,7 +84,7 @@ class CurveModel:
     All components share one length per dimension and one noise share (`theta`, natural logarithms).
     """
 
-    def __init__(self, units: np.ndarray, levels: np.ndarray, theta=None):
+    def __init__(self, units: np.ndarray, levels: np.ndarray, theta=None, refit: bool = True):
         self.units, self.shape = np.asarray(units, float), levels.shape[1:]
         flat = np.maximum(levels, FLOOR_DB).reshape(len(levels), -1)
         self.mean = flat.mean(axis=0)
@@ -95,9 +95,9 @@ class CurveModel:
         latent = (flat - self.mean) @ self.directions.T
         self.rest = ((flat - self.mean - latent @ self.directions) ** 2).mean(axis=0)  # variance the components miss
         self.scale = latent.std(axis=0) + 1e-9
-        self._fit(latent / self.scale, theta)
+        self._fit(latent / self.scale, theta, refit)
 
-    def _fit(self, y: np.ndarray, theta) -> None:
+    def _fit(self, y: np.ndarray, theta, refit: bool) -> None:
         count, dimensions = self.units.shape
         weight = self.scale**2 / (self.scale**2).sum()  # strong components decide on the lengths
 
@@ -112,7 +112,9 @@ class CurveModel:
 
         start = np.r_[np.zeros(dimensions), np.log(1e-4)] if theta is None else np.asarray(theta, float)
         bounds = [(np.log(0.1), np.log(10.0))] * dimensions + [(np.log(1e-6), np.log(1e-2))]
-        self.theta = minimize(cost, start, method="L-BFGS-B", bounds=bounds, options={"maxiter": 15}).x
+        self.theta = start
+        if refit:  # the slow part with many shapes
+            self.theta = minimize(cost, start, method="L-BFGS-B", bounds=bounds, options={"maxiter": 15}).x
         self.factor = self._factor(self.theta)
         self.weights = cho_solve(self.factor, y)
         self.spread = (y * self.weights).sum(axis=0) / count
@@ -191,14 +193,9 @@ def propose(
     theta=None,
     space: Space = Space(),
     learn: Callable = CurveModel,
-    among=slice(None),
 ) -> dict:
-    """The next shape to solve, with the prediction it was chosen for.
-
-    The model learns from all shapes. The best score to beat and the place to look around come from those in `among`.
-    """
+    """The next shape to solve, with the prediction it was chosen for."""
     model = learn(units, levels, theta)
-    units, totals = units[among], np.asarray(totals)[among]
 
     def scores(latent):
         flat = space.planes(model.levels(latent.reshape(-1, latent.shape[-1])))
@@ -208,7 +205,7 @@ def propose(
     # The model smooths mesh noise away, so it may promise more than was ever solved at the very same place.
     # An improvement has to beat this promise too, otherwise the search would never leave that place.
     best = float(max(np.max(totals), scores(model.latent(units)[0])[0].max()))
-    pool = space.candidates(units, totals, np.reshape(avoid, (-1, len(space.names))), rng)
+    pool = space.candidates(units, np.asarray(totals), np.reshape(avoid, (-1, len(space.names))), rng)
     mean, sd = model.latent(pool)
     expected = scores(mean)[0]
     # Sampling is the slow part, so only the best and the least known candidates get there.
@@ -235,7 +232,7 @@ def propose(
     return {
         "unit": pool[chosen],
         "record": {
-            "trained_on": len(levels),
+            "trained_on": len(units),
             "best_so_far": float(np.max(totals)),
             "to_beat": best,
             "reason": reason,
@@ -307,10 +304,10 @@ class _Learner:
         levels = np.array([self._curves(r["key"]) for r in records])
         return units, levels, np.array([r["score"]["total"] for r in records])
 
-    def propose(self, known, avoid: list[Shape], rng, theta, learn: Callable = CurveModel, among=slice(None)) -> dict:
+    def propose(self, known, avoid: list[Shape], rng, theta, learn: Callable = CurveModel) -> dict:
         setup = self.study.setup
         places = self.space.unit([s.vector() for s in avoid]) if avoid else ()
-        return propose(*known, setup.frequencies_hz, setup.target, rng, places, theta, self.space, learn, among)
+        return propose(*known, setup.frequencies_hz, setup.target, rng, places, theta, self.space, learn)
 
     def next(self, avoid: list[Shape], rng, theta) -> dict:
         return self.propose(self.solved(), avoid, rng, theta)

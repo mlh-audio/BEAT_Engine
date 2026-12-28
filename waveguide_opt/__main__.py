@@ -178,6 +178,12 @@ def run_search(args, study: Study) -> None:
     run = {"command": args.command, "seed": args.seed}
     option = {"ga": "population", "model": "initial"}.get(args.command)
     role = {"role": "pruef"} if getattr(args, "test_horns", False) else {}
+    known = None
+    if getattr(args, "known", None):
+        from .kit import load_known
+
+        *known, digest = load_known(args.known, study.setup)
+        role |= {"known": [Path(f).name for f in args.known], "known_horns": len(known[0]), "knowledge": digest}
     study.claim(run | role | ({option: getattr(args, option)} if option else {}))
     best = [-np.inf]
 
@@ -199,7 +205,7 @@ def run_search(args, study: Study) -> None:
         learner = None
         if args.kit:
             keep_copy(args.kit, study.folder)
-            learner = KitLearner(study)
+            learner = KitLearner(study, known)
         run_model(study, args.budget, args.seed, args.initial, report, learner)
     else:
         shapes = None
@@ -209,7 +215,8 @@ def run_search(args, study: Study) -> None:
             from .kit import KitLearner, keep_copy
 
             keep_copy(args.kit, study.folder)
-            shapes = KitLearner(study).start(args.budget, args.seed)
+            learner = KitLearner(study, known)
+            shapes = (learner.relatives if known else learner.start)(args.budget, args.seed)
         run_random(study, args.budget, args.seed, report, shapes)
 
 
@@ -474,6 +481,9 @@ def main(argv=None) -> None:
             sub.add_argument("--shapes", type=Path, required=True, help="JSON list of dimensions by name")
         if name == "random":
             sub.add_argument("--test-horns", action="store_true", help="mark them: no model may ever learn from them")
+        if name in ("random", "model"):
+            text = "finished runs with the same kit. model: learn from them, random: small changes of their best horns"
+            sub.add_argument("--known", type=Path, nargs="+", help=text)
         if name == "ga":
             sub.add_argument("--population", type=int, default=30)
         if name == "model":
@@ -529,6 +539,8 @@ def main(argv=None) -> None:
     args = parser.parse_args(argv)
     if args.pair and args.threads != "auto":
         parser.error(f"--pair sets the threads itself ({PAIR_THREADS} per run), leave out --threads")
+    if getattr(args, "known", None) and not args.kit:
+        parser.error("--known needs --kit")
     args.run(args)
 
 
