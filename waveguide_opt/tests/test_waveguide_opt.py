@@ -307,6 +307,17 @@ def test_changed_scoring_code_is_noticed_and_rescored_folder_is_closed(tmp_path,
         again.claim(run)
 
 
+def test_rescore_keeps_the_angles_of_the_run(tmp_path):
+    setup = Setup(FREQUENCIES, 4.0, target=Target(coverage_v=60))
+    study = Study(tmp_path / "old", setup, FakeEngine().solve)
+    study.claim({"command": "random", "seed": 1})
+    run_random(study, 3, seed=1, report=quiet)
+    rescore(type("Args", (), {"folder": tmp_path / "old", "output": tmp_path / "new"}))
+    before, after = load(tmp_path / "old"), load(tmp_path / "new")
+    assert after[0]["target"] == before[0]["target"]
+    assert [r["score"] for r in after[1]] == [r["score"] for r in before[1]]
+
+
 class BrokenShape(FakeEngine):
     """Fails on the n-th new shape, or on every shape."""
 

@@ -436,7 +436,9 @@ def rescore(args) -> None:
     setup, records = load(source)
     target.mkdir(parents=True)
     (target / "pressure").symlink_to((source / "pressure").resolve())
-    setup["target"] = json.loads(json.dumps(Target().__dict__))
+    # The angles belong to the run, only the formula is renewed.
+    goal = Target(**{name: setup["target"][name] for name in ("coverage_h", "coverage_v")})
+    setup["target"] = json.loads(json.dumps(goal.__dict__))
     setup["scoring"] = scoring_identity()
     (target / "setup.json").write_text(json.dumps(setup, indent=1))
     # The mark keeps a search from continuing here: its shapes were chosen by the old scores.
@@ -445,7 +447,7 @@ def rescore(args) -> None:
     with (target / "evaluations.jsonl").open("w", encoding="utf-8") as handle:
         for record in records:
             pressure = np.load(source / "pressure" / f"{record['key']}.npz")["pressure"]
-            record["score"] = score(scored(pressure), setup["frequencies_hz"], ANGLES_DEG)
+            record["score"] = score(scored(pressure), setup["frequencies_hz"], ANGLES_DEG, goal)
             handle.write(json.dumps(record) + "\n")
     print(write_report(target))
 
