@@ -36,7 +36,7 @@ Punkte je Tonbereich, feines Netz. Die Zahlen einer Zeile ergeben die Note:
   halten 87 bis 92. Rund 1,2 Punkte davon schafft auch der freie Hals. Dieser Bereich hängt am stärksten am Treiber, und wir
   rechnen mit einer flachen Scheibe. Die Note ist dort unsicherer als unten.
 - **Von 1 bis 8 kHz** gewinnen Start 1 und 3 je 0,7 bis 0,8 Punkte, Start 2 verliert 0,4. Der bekannte Buckel um 4,5 kHz (waagerecht
-  101 bis 102 Grad bei allen bisherigen Siegern) ist kleiner: 93 bis 96 Grad.
+  101 bis 102 Grad bei `start16`, 98 bis 100 bei `throat_1`) ist kleiner: 93 bis 96 Grad.
 - **Unter 1 kHz** ist kein Unterschied. Das bestimmt die Größe des Horns.
 
 ## Warum die drei Starts verschieden enden
@@ -57,29 +57,36 @@ Beste Note auf dem Suchnetz nach so vielen Hörnern:
 | Start 2 | 72,1 | | 72,8 |
 | Start 3 | 70,8 | 75,0 | |
 
-Start 2 stand deshalb ab dem 50. Horn fast still, obwohl bessere Hörner ganz in der Nähe lagen: Die Sieger sind nach Wirkung
-gewichtet nur 0,13 bis 0,22 voneinander entfernt, zwei zufällige Hörner rund 0,4.
+**Die Suche hat die besseren Hörner in der Nähe selbst gesperrt.** Die Sieger sind nach Wirkung gewichtet nur 0,13 bis 0,22
+voneinander entfernt, zwei zufällige Hörner im Median 0,35. Ein Schritt in eine „andere Gegend“ schließt aber alles aus, was
+näher als 0,2 am besten Horn liegt. In Start 2 war so ab dem 50. Horn die Stelle von Sieger 1 in allen 122 solchen Schritten
+ausgeschlossen, in Start 1 die von Sieger 2 in allen 108 (vom Prüfer mit den gespeicherten Wirkungen nachgerechnet).
+
+Beides zusammen erklärt wahrscheinlich, warum Start 2 ab dem 50. Horn fast stillstand. Belegt wäre es erst durch einen neuen Lauf.
 
 **Regel 4 hat das nicht bemerkt.** Sie prüft nur Hörner, die der Finder selbst vorschlägt, also meist bekannte Gegend. Bei den guten
-Hörnern der anderen Starts lagen nur 6 bis 57 % in ± 2 Standardabweichungen, mit einer Ausnahme (Start 1 für Start 2: 97 %).
+Hörnern der anderen Starts lagen nur rund 10 bis 60 % in ± 2 Standardabweichungen, mit einer Ausnahme (Start 1 für Start 2: 97 %).
 
 **Der Umbau „andere Gegend“ hat sich nicht ausgezahlt.** 356 der 828 Vorschläge gingen an andere Gegenden, keiner davon ergab ein
-neues bestes Horn. Der Hinweis aus dem groben Vorversuch hat sich auf dem Mac nicht bestätigt.
+neues bestes Horn. Ein Grund ist die Sperre oben. Der Hinweis aus dem groben Vorversuch hat sich auf dem Mac nicht bestätigt.
 
 ## Was daraus folgt
 
-Der Plan sagt für diesen Fall: Die Hörner aller drei Starts werden zum Vorwissen, als neuer Versuch mit eigener Regel. Dafür
-spricht auch die Nachrechnung. Ein Modell aus allen 900 Hörnern sagt die 40 Prüfhörner mit 4,2 statt 6,8 bis 8,0 Punkten Fehler
-voraus (quadratisches Mittel). Es hält Hörner bis 84,2 Punkte für möglich, mit Unsicherheit gerechnet aber im Mittel nur 81,8. Ob es
-wirklich bessere findet, muss der Versuch zeigen.
+Der Plan sagt für diesen Fall: Die Hörner aller drei Starts werden zum Vorwissen, als neuer Versuch mit eigener Regel. Mehr
+Daten helfen dem Modell: Aus allen 900 Hörnern sagt es die 40 Prüfhörner mit rund 4,3 Punkten Fehler voraus, aus den 300 eines
+Starts mit 6,8 bis 8,0 (quadratisches Mittel). Das liegt an der Menge, nicht an der Mischung: 300 zufällig aus allen Starts
+gezogene Hörner ergeben 8,5, 600 ergeben 5,4. Und es sagt wenig über gute Hörner, denn die Prüfhörner haben im Mittel nur 46
+Punkte. Das Modell hält Hörner bis 84,2 Punkte für möglich, mit Unsicherheit gerechnet aber im Mittel nur 81,8. Ob es wirklich
+bessere findet, muss der Versuch zeigen.
 
 Vorschlag für den nächsten Versuch:
 
 1. Kurze Suchen mit diesem Vorwissen und neuen Startwerten. Regel wieder vorher: gleiche Spanne von höchstens 1,0 Punkten, und
    mindestens so gut wie der beste Sieger hier.
-2. Die Hälfte der Vorschläge, die jetzt in andere Gegenden ging, für Hörner verwenden, bei denen das Modell unsicher ist.
+2. „Andere Gegend“ ersetzen: keine Sperre von 0,2 mehr, die Schritte gehen an Hörner in der Nähe, bei denen das Modell
+   unsicher ist.
 3. Vorher den Vergleich von neuronalem Netz und heutigem Modell an denselben 900 Hörnern und den 40 Prüfhörnern. Er braucht
-   keinen Mac, und die 4,2 Punkte Fehler sind der Wert, den das Netz schlagen muss.
+   keinen Mac, und die rund 4,3 Punkte Fehler sind der Wert, den das Netz schlagen muss.
 
 ## Grenzen
 
