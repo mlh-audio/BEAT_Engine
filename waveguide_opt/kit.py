@@ -9,6 +9,7 @@ The file defines
     buildable(vectors)         one truth value per row; many at once, because the search asks for thousands
     FILES                      optional: further source files the shapes depend on, relative to the kit
     why(vector)                optional: the reason a shape cannot be built, for the log
+    FIXED                      optional: fixed dimensions by name, such as the throat, for the log
     MIRROR                     optional: pairs of dimensions that swap when the horn is laid on its side
 
 The horn sits in the enclosure of `geometry.py`; mesh, engine, score and log are those of every other run. The kit and
@@ -106,7 +107,13 @@ class KitSetup(Setup):
         return build(Wall(z, radius), MeshSize().scaled(self.mesh_scale if scale is None else scale))
 
     def model(self) -> dict:
-        return {**model_identity(), "kit": Path(self.kit).stem, "kit_code": identity(self.kit)}
+        shared = {k: v for k, v in model_identity().items() if not k.startswith(("throat", "flare"))}  # of `Shape`
+        return {
+            **shared,
+            **getattr(self.module, "FIXED", {}),
+            "kit": Path(self.kit).stem,
+            "kit_code": identity(self.kit),
+        }
 
     def describe(self) -> dict:
         """The place of the kit is left out: a moved copy of the same kit continues the same run."""

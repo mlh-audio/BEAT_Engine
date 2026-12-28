@@ -1,4 +1,4 @@
-"""Command line: python -m waveguide_opt {pretest,ga,random,model,collect,check,compare,score-msh,rescore,netzrauschen,zweitnote,steckbrief,report,bericht,archiv,versuchsbuch}."""
+"""Command line: python -m waveguide_opt {pretest,ga,random,model,given,collect,check,compare,score-msh,rescore,netzrauschen,zweitnote,steckbrief,report,bericht,archiv,versuchsbuch}."""
 
 from __future__ import annotations
 
@@ -203,12 +203,30 @@ def run_search(args, study: Study) -> None:
         run_model(study, args.budget, args.seed, args.initial, report, learner)
     else:
         shapes = None
-        if args.kit:
+        if args.command == "given":
+            shapes = given_shapes(args, study)
+        elif args.kit:
             from .kit import KitLearner, keep_copy
 
             keep_copy(args.kit, study.folder)
             shapes = KitLearner(study).start(args.budget, args.seed)
         run_random(study, args.budget, args.seed, report, shapes)
+
+
+def given_shapes(args, study: Study) -> list:
+    """Shapes from a JSON file, a list of dimensions by name: references, or a horn found elsewhere."""
+    if args.kit:
+        from .kit import keep_copy
+
+        keep_copy(args.kit, study.folder)
+    text = args.shapes.read_text(encoding="utf-8")
+    copy = study.folder / "given.json"
+    if copy.exists() and copy.read_text(encoding="utf-8") != text:
+        raise SystemExit(f"{study.folder} holds other shapes; use a new folder.")
+    copy.write_text(text, encoding="utf-8")
+    shapes = [study.setup.shape(values) for values in json.loads(text)]
+    args.budget = len(shapes)
+    return shapes
 
 
 def load(folder) -> tuple[dict, list[dict]]:
@@ -440,7 +458,7 @@ def main(argv=None) -> None:
     sub.add_argument("--backend", default="metal", choices=("cpu", "metal"))
     sub.add_argument("--budget", type=int, default=600, help="shapes of the run that follows")
     sub.set_defaults(run=pretest)
-    for name, budget in (("ga", 600), ("random", 600), ("model", 60)):
+    for name, budget in (("ga", 600), ("random", 600), ("model", 60), ("given", 0)):
         sub = commands.add_parser(name, parents=[choosing])
         sub.add_argument("folder", type=Path)
         sub.add_argument("--budget", type=int, default=budget, help="simulated shapes")
@@ -452,6 +470,8 @@ def main(argv=None) -> None:
         sub.add_argument("--pair", action="store_true", help="allow one other --pair search on Metal at the same time")
         if name != "ga":
             sub.add_argument("--kit", type=Path, help="Python file with another kind of horn, see kit.py")
+        if name == "given":
+            sub.add_argument("--shapes", type=Path, required=True, help="JSON list of dimensions by name")
         if name == "random":
             sub.add_argument("--test-horns", action="store_true", help="mark them: no model may ever learn from them")
         if name == "ga":

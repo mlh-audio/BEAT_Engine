@@ -112,6 +112,11 @@ def test_command_line_search_check_and_archive(tmp_path, monkeypatch):
     cli.main(["model", str(root / "laeufe" / "suche_1"), "--budget", "14", "--initial", "8", *common])
     cli.main(["random", str(root / "laeufe" / "pruef"), "--budget", "5", "--seed", "9", "--test-horns", *common])
     cli.main(["check", str(root / "laeufe" / "suche_1"), "--top", "1"])
+    wanted = [dict(zip(SETUP.names, (120.0, 150.0, w, 1.0), strict=True)) for w in (120.0, 140.0)]
+    (tmp_path / "shapes.json").write_text(json.dumps(wanted))
+    given = tmp_path / "vorgabe"
+    cli.main(["given", str(given), "--shapes", str(tmp_path / "shapes.json"), *common])
+    assert [json.loads(line)["shape"] for line in (given / "evaluations.jsonl").read_text().splitlines()] == wanted
     assert "width" in (root / "laeufe" / "suche_1" / "report.md").read_text()
     result = write_archive(root)
     assert (result["laeufe"], result["hoerner"], result["pruefhoerner"]) == (2, 19, 5)
