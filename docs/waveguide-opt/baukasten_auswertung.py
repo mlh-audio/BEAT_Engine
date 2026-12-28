@@ -1,4 +1,5 @@
 """Wendet die Regeln aus BAUKASTEN.md auf die fertigen Läufe an: python baukasten_auswertung.py HORNDATEN
+Tor 1 vor der Suche: python baukasten_auswertung.py tor HORNDATEN GRENZE
 
 Die Regeln und die Vergleichswerte des bisherigen Finders stehen hier fest, bevor auf dem Mac ein Horn gerechnet ist.
 """
@@ -65,5 +66,18 @@ def main(ordner) -> dict:
     return {"referenz": referenz, "sieger": sieger, **urteil(referenz, sieger, treffer)}
 
 
-if __name__ == "__main__":
+def tor(ordner, grenze: float) -> None:
+    """Hält das Skript an, wenn die Referenz auf dem Suchnetz und auf dem feinen Netz zu verschieden benotet wird."""
+    r = json.loads((Path(ordner).expanduser() / "laeufe" / "referenz_1" / "check.json").read_text())[0]
+    abstand = abs(r["score"] - r["fine_score"])
+    print(
+        f"Tor 1: Suchnetz {r['score']:.2f}, feines Netz {r['fine_score']:.2f}, Abstand {abstand:.2f}, erlaubt {grenze}"
+    )
+    if not abstand <= grenze:
+        sys.exit("Tor 1 nicht bestanden: Die Suche startet nicht.")
+
+
+if __name__ == "__main__" and sys.argv[1] == "tor":
+    tor(sys.argv[2], float(sys.argv[3]))
+elif __name__ == "__main__":
     print(json.dumps(main(sys.argv[1]), indent=1, ensure_ascii=False))

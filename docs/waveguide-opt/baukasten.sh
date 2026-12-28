@@ -16,6 +16,7 @@ H="${H:-$HOME/Desktop/boundary-lab/lab/horndaten}"
 ALT="${ALT:-$HOME/Desktop/boundary-lab/lab/waveguide_opt}"
 BACKEND="${BACKEND:-metal}"
 BUDGET="${BUDGET:-300}" INITIAL="${INITIAL:-24}" PRUEF="${PRUEF:-40}"
+TOR="${TOR:-0.5}" # erlaubter Unterschied der Referenz zwischen Suchnetz und feinem Netz, Regel in BAUKASTEN.md
 EXTRA="${EXTRA:-}" # nur zum Ausprobieren, zum Beispiel "--mesh-scale 4"
 export PATH="$HOME/.juliaup/bin:$PATH" PYTHONPATH="$K/src:$K"
 cd "$K"
@@ -53,6 +54,7 @@ fein() { [ -e "$1/check.json" ] || wg check "$1" --top 1; }
 # shellcheck disable=SC2086
 wg given "$L/referenz_1" --kit "$REFERENZ" --shapes "$MASSE" --backend "$BACKEND" $EXTRA
 fein "$L/referenz_1"
+"$PY" docs/waveguide-opt/baukasten_auswertung.py tor "$H" "$TOR"
 # 2. Prüfhörner, bevor irgendein Modell lernt. Startwert 1001 kommt in keiner Suche vor.
 # shellcheck disable=SC2086
 wg random "$L/pruef_1" --kit "$KIT" --test-horns --seed 1001 --budget "$PRUEF" --backend "$BACKEND" $EXTRA
