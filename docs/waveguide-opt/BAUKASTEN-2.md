@@ -8,8 +8,12 @@
 ## Aufbau
 
 - Ziel, Baukasten, Netz, Frequenzen, Engine und Note wie in `baukasten_1`.
-- **300 neue Prüfhörner** (`pruef`, kein Modell lernt je daraus): 150 zufällige (Startwert 2001) und 150 Veränderungen des besten
-  Zehntels der 900 (Startwert 2002). Sie dienen nur dem Modellvergleich.
+- **300 neue Prüfhörner** (`pruef`, kein Modell lernt je daraus): 60 zufällige (Startwert 2001) und 240 nahe (Startwert 2002).
+  Sie dienen nur dem Modellvergleich.
+- **Nahe Prüfhörner:** Veränderungen der besten 30 Hörner jeder der drei Suchen, reihum. Jedes Maß ändert sich mit 30 %
+  Wahrscheinlichkeit, um etwa 7 % seines Bereichs. Abstand zum nächsten Lernhorn im Median 0,027 des Bereichs je Maß (echte
+  Suchvorschläge 0,015), erwartete Note im Median 80,0. Der erste Entwurf änderte alle Maße stark: Abstand 0,071, Note um 71.
+  So sehen Suchvorschläge nicht aus.
 - **3 Suchen zu je 100 Hörnern**, Startwerte 11 bis 13, ohne zufällige Startformen. Jeder Sieger wird fein nachgerechnet.
 - **Dauer:** geschätzt 2,5 bis 3 Stunden (10,5 s je Horn gemessen, Bedenkzeit mit 900 Hörnern in der Cloud im Mittel 12 s).
 
@@ -58,9 +62,13 @@ Das Netz gewinnt, wenn alles gilt:
 
 1. **Nahe Hörner** (darauf kommt es beim Suchen an): Fehler der Note mindestens 10 % kleiner, und der 95-%-Bereich des Verhältnisses
    (20.000 Ziehungen) liegt ganz unter 1.
-2. **Zufällige Hörner:** Fehler der Note höchstens 10 % größer.
+2. **Zufällige Hörner:** Fehler der Note höchstens 10 % größer. Mit 60 Hörnern ist das nur eine grobe Sicherung.
 3. **Nahe Hörner:** 85 bis 100 % in ± 2 Standardabweichungen.
 
 Umgekehrt ist das heutige Modell belegt besser, wenn der Bereich bei den nahen Hörnern ganz über 1 liegt. Dazwischen ist es
 unentschieden, und das heutige Modell bleibt. Gewinnt das Netz, ist der nächste Schritt eine Suche mit dem Netz als eigener Versuch,
 nicht der sofortige Einbau.
+
+**Was 240 nahe Hörner zeigen können:** Mit der Streuung aus dem ersten Vergleich gewinnt ein wirklich 10 % besseres Netz in rund
+40 % der Fälle, ein 20 % besseres in rund 95 %. Unentschieden heißt also nicht gleich gut. Die Hörner stammen von 90 Eltern ab und
+sind damit nicht ganz unabhängig, der Bereich ist eher zu eng.

@@ -25,6 +25,9 @@ Prüfhörnern sind 40 zu wenige für ein Urteil. In fremder Umgebung war das Net
 | B, gute aus Suche 2 | 156 | 2,75 | 3,06 | 1,06 bis 1,17 | 78 % | 100 % |
 | B, gute aus Suche 3 | 160 | 6,54 | 5,18 | 0,73 bis 0,86 | 21 % | 98 % |
 
+**Die 4 % in Test A sind Zufall des Trainings:** Ein zweites Netz gleicher Bauart, unabhängig nachgebaut und mit anderem Zufall,
+kam auf 4,28 und war damit schlechter als das heutige Modell. In Test B kam es auf 2,73 / 3,03 / 5,60, das bestätigt dort das Bild.
+
 Fehler ist das quadratische Mittel in Punkten. Der Bereich in B ist zu eng: Hörner einer Suche ähneln sich, es sind eher drei
 Fälle als 482.
 

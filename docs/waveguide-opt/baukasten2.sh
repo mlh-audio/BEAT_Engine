@@ -12,7 +12,7 @@ PY="${PY:-$HOME/Desktop/boundary-lab/lab/.venv/bin/python}"
 H="${H:-$HOME/Desktop/boundary-lab/lab/horndaten}"
 ALT="${ALT:-$HOME/Desktop/boundary-lab/lab/waveguide_opt}"
 BACKEND="${BACKEND:-metal}"
-BUDGET="${BUDGET:-100}" PRUEF="${PRUEF:-150}"
+BUDGET="${BUDGET:-100}" ZUFALL="${ZUFALL:-60}" NAH="${NAH:-240}"
 EXTRA="${EXTRA:-}" # nur zum Ausprobieren, zum Beispiel "--mesh-scale 4"
 export PATH="$HOME/.juliaup/bin:$PATH" PYTHONPATH="$K/src:$K"
 cd "$K"
@@ -66,9 +66,9 @@ alt=("$L/baukasten_1_1" "$L/baukasten_1_2" "$L/baukasten_1_3")
 
 # 1. Prüfhörner, bevor ein Modell weiterlernt: zufällige und Veränderungen guter Hörner
 # shellcheck disable=SC2086
-wg random "$L/pruef_2_zufall" --kit "$KIT" --test-horns --seed 2001 --budget "$PRUEF" --backend "$BACKEND" $EXTRA
+wg random "$L/pruef_2_zufall" --kit "$KIT" --test-horns --seed 2001 --budget "$ZUFALL" --backend "$BACKEND" $EXTRA
 # shellcheck disable=SC2086
-wg random "$L/pruef_2_nah" --kit "$KIT" --test-horns --seed 2002 --budget "$PRUEF" --known "${alt[@]}" --backend "$BACKEND" $EXTRA
+wg random "$L/pruef_2_nah" --kit "$KIT" --test-horns --seed 2002 --budget "$NAH" --known "${alt[@]}" --backend "$BACKEND" $EXTRA
 # 2. Drei Suchen mit neuen Startwerten, jeder Sieger danach auf dem feinen Netz
 for s in 11 12 13; do
   # shellcheck disable=SC2086

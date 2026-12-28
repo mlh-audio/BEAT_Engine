@@ -11,7 +11,8 @@ import pytest
 from waveguide_opt import __main__ as cli
 from waveguide_opt import geometry as g
 from waveguide_opt.archiv import write_archive
-from waveguide_opt.kit import KitLearner, KitSetup, KitSpace, identity, keep_copy
+from waveguide_opt.engine import ANGLES_DEG
+from waveguide_opt.kit import NEAR_STEP, KitLearner, KitSetup, KitSpace, identity, keep_copy
 from waveguide_opt.search import SolveError, Study
 from waveguide_opt.star_mesh import DIRECTIONS, Wall, build
 from waveguide_opt.surrogate import run_model
@@ -161,3 +162,18 @@ def test_known_horns_are_learnt_but_never_test_horns(tmp_path, monkeypatch):
         cli.main(["model", str(tmp_path / "x"), "--budget", "1", "--initial", "0", "--known", tests, *common])
     with pytest.raises(ValueError, match="another setup"):
         cli.main(["model", str(tmp_path / "y"), "--budget", "1", "--known", old, *common[:-3], "5", "--pause", "0"])
+
+
+def test_near_test_horns_come_from_every_run_and_stay_close(tmp_path):
+    space = KitSpace(SETUP.module)
+    vectors = np.array([space.vector(u) for u in space.random(60, np.random.default_rng(3))])
+    levels = -np.random.default_rng(4).random((60, len(SETUP.frequencies_hz), 3, len(ANGLES_DEG))).cumsum(axis=-1)
+    runs = np.repeat([0, 1, 2], 20)
+    learner = KitLearner(Study(tmp_path / "nah", SETUP, FakeEngine().solve), (vectors, levels, runs))
+    units, _levels, totals = learner.known
+    shapes = learner.relatives(9, seed=5)
+    assert shapes == learner.relatives(9, seed=5)
+    for i, unit in enumerate(space.unit(np.array([s.vector() for s in shapes]))):
+        own = np.flatnonzero(runs == i % 3)
+        best = units[own[np.argsort(-totals[own])[:2]]]
+        assert np.abs(best - unit).max(axis=1).min() < 4 * NEAR_STEP

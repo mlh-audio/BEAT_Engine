@@ -39,6 +39,7 @@ TOPS, APART = 4, 0.15  # moves start from up to four good shapes at least this f
 STEPS = (0.2, 0.07, 0.025)  # as a share of each range
 REFIT = 10  # with much knowledge the lengths of the model are learnt again only after so many shapes
 MUCH = 400
+NEAR_SHARE, NEAR_STEP = 0.3, 0.07  # test horns near good ones: chance of a dimension to change, and by how much
 
 
 @dataclass(frozen=True)
@@ -172,14 +173,14 @@ class KitSpace(Space):
         return pool[self.buildable(pool)]
 
 
-def load_known(folders, setup: KitSetup) -> tuple[np.ndarray, np.ndarray, str]:
-    """Dimensions and levels of the horns in other run folders, and a hash of them.
+def load_known(folders, setup: KitSetup) -> tuple[np.ndarray, np.ndarray, np.ndarray, str]:
+    """Dimensions, levels and number of the run of the horns in other run folders, and a hash of the horns.
 
     Refused unless they were solved with the same kit, mesh, engine and frequencies, and never from test horns.
     """
-    vectors, levels, keys = [], [], []
+    vectors, levels, runs, keys = [], [], [], []
     now = json.loads(json.dumps(setup.describe()))
-    for folder in map(Path, folders):
+    for number, folder in enumerate(map(Path, folders)):
         stored = json.loads((folder / "setup.json").read_text(encoding="utf-8"))
         names = ("frequencies_hz", "mesh_scale", "backend", "engine_id", "model", "names", "bounds")
         if changed := [name for name in names if stored[name] != now[name]]:
@@ -192,13 +193,15 @@ def load_known(folders, setup: KitSetup) -> tuple[np.ndarray, np.ndarray, str]:
             with np.load(folder / "pressure" / f"{record['key']}.npz") as data:
                 level = 20 * np.log10(np.maximum(np.abs(scored(data["pressure"])), 1e-30))
             keys.append(record["key"])
+            runs.append(number)
             vectors.append([record["shape"][name] for name in setup.names])
             levels.append(level - level[..., :1])
-    return np.array(vectors), np.array(levels), hashlib.sha256("".join(keys).encode()).hexdigest()[:12]
+    digest = hashlib.sha256("".join(keys).encode()).hexdigest()[:12]
+    return np.array(vectors), np.array(levels), np.array(runs), digest
 
 
 class KitLearner(_Learner):
-    """Knows nothing at the start, or the horns of earlier runs (`known`: dimensions and levels).
+    """Knows nothing at the start, or the horns of earlier runs (`known`: dimensions, levels, number of the run).
 
     Mirror images are not learnt as further horns: in the trials that made the search worse, see BAUKASTEN.md.
     """
@@ -207,7 +210,7 @@ class KitLearner(_Learner):
         super().__init__(study)
         self.space, self.known = KitSpace(study.setup.module), None
         if known:
-            setup, (vectors, levels) = study.setup, known
+            setup, (vectors, levels, self.runs) = study.setup, known
             totals = batch_scores(levels, setup.frequencies_hz, ANGLES_DEG, setup.target)[0]
             self.known = self.space.unit(vectors), levels, totals
 
@@ -225,12 +228,21 @@ class KitLearner(_Learner):
         return [self.study.setup.shape(self.space.vector(u)) for u in units]
 
     def relatives(self, count: int, seed: int) -> list[KitShape]:
-        """Changed copies of the best tenth of the known horns, to test how well a model judges good shapes."""
+        """Horns close to good known ones, to test how well a model judges what a search proposes.
+
+        Every earlier run gives its best tenth, in turn: the winners of separate runs lie far apart. Few dimensions
+        change and only a little. Moving all of them by a large step ruins the horn.
+        """
         rng, (units, _levels, totals) = np.random.default_rng([seed, 7]), self.known
-        best, found = units[np.argsort(-totals)[: max(1, len(units) // 10)]], []
+        best = []
+        for run in np.unique(self.runs):
+            own = np.flatnonzero(self.runs == run)
+            best.append(units[own[np.argsort(-totals[own])[: max(1, len(own) // 10)]]])
+        found = []
         while len(found) < count:
-            unit = best[rng.integers(len(best))]
-            unit = np.clip(unit + rng.choice(STEPS[:2]) * rng.normal(size=len(unit)), 0, 1)
+            good = best[len(found) % len(best)]
+            moved = rng.random(units.shape[1]) < NEAR_SHARE
+            unit = np.clip(good[rng.integers(len(good))] + NEAR_STEP * moved * rng.normal(size=len(moved)), 0, 1)
             if np.abs(units - unit).max(axis=1).min() > SAME and self.space.buildable(unit)[0]:
                 found.append(unit)
         return [self.study.setup.shape(self.space.vector(u)) for u in found]
