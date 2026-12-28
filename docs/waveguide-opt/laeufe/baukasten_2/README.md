@@ -31,11 +31,12 @@ Beste Note auf dem Suchnetz nach so vielen Hörnern (Start: 83,22):
 | 13 | 83,27 | 83,34 | 83,38 | 83,40 | 83,40 |
 
 - **Alle 300 Vorschläge liegen in derselben Ecke:** Das nächste bekannte Horn stammt jedes Mal aus Suche 1, der Abstand zu deren
-  Sieger beträgt je Maß im Mittel höchstens 0,09 des Bereichs. Die Sieger von Suche 2 und 3 liegen 0,20 bis 0,34 entfernt, dort
-  hat keine Suche nachgesehen.
+  Sieger beträgt je Maß im Mittel höchstens 0,09 des Bereichs. Die Sieger von Suche 2 und 3 liegen von den neuen Siegern 0,20 bis 0,34
+  entfernt, dort hat keine Suche nachgesehen.
 - **Kein Gewinn erwartet:** 299 von 300 Vorschlägen waren „umschauen“, einer „verbessern“.
 - **Zu sicher, aber genau:** Der Fehler der Vorhersage war im quadratischen Mittel nur 0,10 bis 0,14 Punkte, das Modell nannte aber
   meist 0,02 bis 0,03. 20 % der Ergebnisse lagen mehr als 2 Standardabweichungen unter der Vorhersage, 2 % darüber.
+  Am Auswählen allein liegt es nicht: Auch an den nahen Prüfhörnern trafen nur 79 % den Bereich.
 - Die Sieger strahlen fast gleich ab wie Sieger 1: Breite ab 1 kHz im Mittel 2,0 bis 2,1 Grad neben 90.
 
 **Was das heißt:** In der Umgebung von Sieger 1 fand diese Suche nichts mehr, was zählt. Ob es weiter weg bessere Hörner gibt, zeigt
