@@ -1,5 +1,5 @@
 """Wendet die Regeln aus BAUKASTEN.md auf die fertigen Läufe an: python baukasten_auswertung.py HORNDATEN
-Tor 1 vor der Suche: python baukasten_auswertung.py tor HORNDATEN GRENZE
+Tor 1 und 2 vor der Suche: python baukasten_auswertung.py tor HORNDATEN GRENZE DRUCK_CPU.npz
 
 Die Regeln und die Vergleichswerte des bisherigen Finders stehen hier fest, bevor auf dem Mac ein Horn gerechnet ist.
 """
@@ -11,7 +11,8 @@ from pathlib import Path
 import numpy as np
 
 from waveguide_opt.engine import ANGLES_DEG, scored
-from waveguide_opt.scoring import beamwidth, score
+from waveguide_opt.pretest import LEVEL_LIMITS_DB
+from waveguide_opt.scoring import beamwidth, level_difference, score
 from waveguide_opt.surrogate import forecasts
 
 BISHER = (80.07, 80.07, 80.08)  # start16_1 bis _3, feines Netz, Startwerte 1 bis 3
@@ -40,12 +41,13 @@ def urteil(referenz: dict, sieger: list[dict], treffer: list[bool]) -> dict:
     noten = np.array([s["note"] for s in sieger])
     gewinn = noten - np.array(BISHER)
     return {
-        "1 so gut wie die Solana": bool(
+        "1 Kontrolle: mindestens die Note des Solana-Nachbaus": bool(
             all(s["note"] >= referenz["note"] and s["winkelfehler"] <= referenz["winkelfehler"] for s in sieger)
         ),
         "2 besser als der bisherige Baukasten": bool(gewinn.min() > 0 and np.median(gewinn) >= MINDESTENS),
         "3 drei Starts, gleiches Ergebnis": bool(np.ptp(noten) <= EINIG),
         "4 ehrliche Vorhersage": bool(np.mean(treffer) >= EHRLICH),
+        "ueblich, falls alle Regeln erfuellt": bool(np.median(noten) >= np.median(BISHER_HALS)),
         "zur Einordnung": {
             "gewinn gegen bisher": gewinn.round(2).tolist(),
             "gewinn im Median gegen bisher mit Halsmass": round(float(np.median(noten) - np.median(BISHER_HALS)), 2),
@@ -66,18 +68,26 @@ def main(ordner) -> dict:
     return {"referenz": referenz, "sieger": sieger, **urteil(referenz, sieger, treffer)}
 
 
-def tor(ordner, grenze: float) -> None:
-    """Hält das Skript an, wenn die Referenz auf dem Suchnetz und auf dem feinen Netz zu verschieden benotet wird."""
-    r = json.loads((Path(ordner).expanduser() / "laeufe" / "referenz_1" / "check.json").read_text())[0]
+def tor(ordner, grenze: float, cpu) -> None:
+    """Hält das Skript an, wenn die Referenz auf beiden Netzen oder auf Mac und CPU zu verschieden ist."""
+    lauf = Path(ordner).expanduser() / "laeufe" / "referenz_1"
+    r = json.loads((lauf / "check.json").read_text())[0]
     abstand = abs(r["score"] - r["fine_score"])
     print(
         f"Tor 1: Suchnetz {r['score']:.2f}, feines Netz {r['fine_score']:.2f}, Abstand {abstand:.2f}, erlaubt {grenze}"
     )
+    with np.load(lauf / "pressure" / f"{r['key']}.npz") as mac, np.load(Path(cpu).expanduser()) as cloud:
+        if not np.allclose(mac["frequencies_hz"], cloud["frequencies_hz"]):
+            sys.exit("Tor 2: Die Frequenzen passen nicht zusammen.")
+        fehler = level_difference(mac["pressure"], cloud["pressure"])
+    print(f"Tor 2: größter Unterschied Mac gegen CPU {fehler}, erlaubt {LEVEL_LIMITS_DB}")
     if not abstand <= grenze:
         sys.exit("Tor 1 nicht bestanden: Die Suche startet nicht.")
+    if not all(fehler[name] <= erlaubt for name, erlaubt in LEVEL_LIMITS_DB.items()):
+        sys.exit("Tor 2 nicht bestanden: Die Suche startet nicht.")
 
 
 if __name__ == "__main__" and sys.argv[1] == "tor":
-    tor(sys.argv[2], float(sys.argv[3]))
+    tor(sys.argv[2], float(sys.argv[3]), sys.argv[4])
 elif __name__ == "__main__":
     print(json.dumps(main(sys.argv[1]), indent=1, ensure_ascii=False))

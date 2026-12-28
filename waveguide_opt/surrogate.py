@@ -191,9 +191,14 @@ def propose(
     theta=None,
     space: Space = Space(),
     learn: Callable = CurveModel,
+    among=slice(None),
 ) -> dict:
-    """The next shape to solve, with the prediction it was chosen for."""
+    """The next shape to solve, with the prediction it was chosen for.
+
+    The model learns from all shapes. The best score to beat and the place to look around come from those in `among`.
+    """
     model = learn(units, levels, theta)
+    units, totals = units[among], np.asarray(totals)[among]
 
     def scores(latent):
         flat = space.planes(model.levels(latent.reshape(-1, latent.shape[-1])))
@@ -203,7 +208,7 @@ def propose(
     # The model smooths mesh noise away, so it may promise more than was ever solved at the very same place.
     # An improvement has to beat this promise too, otherwise the search would never leave that place.
     best = float(max(np.max(totals), scores(model.latent(units)[0])[0].max()))
-    pool = space.candidates(units, np.asarray(totals), np.reshape(avoid, (-1, len(space.names))), rng)
+    pool = space.candidates(units, totals, np.reshape(avoid, (-1, len(space.names))), rng)
     mean, sd = model.latent(pool)
     expected = scores(mean)[0]
     # Sampling is the slow part, so only the best and the least known candidates get there.
@@ -230,7 +235,7 @@ def propose(
     return {
         "unit": pool[chosen],
         "record": {
-            "trained_on": len(units),
+            "trained_on": len(levels),
             "best_so_far": float(np.max(totals)),
             "to_beat": best,
             "reason": reason,
@@ -302,10 +307,10 @@ class _Learner:
         levels = np.array([self._curves(r["key"]) for r in records])
         return units, levels, np.array([r["score"]["total"] for r in records])
 
-    def propose(self, known, avoid: list[Shape], rng, theta, learn: Callable = CurveModel) -> dict:
+    def propose(self, known, avoid: list[Shape], rng, theta, learn: Callable = CurveModel, among=slice(None)) -> dict:
         setup = self.study.setup
         places = self.space.unit([s.vector() for s in avoid]) if avoid else ()
-        return propose(*known, setup.frequencies_hz, setup.target, rng, places, theta, self.space, learn)
+        return propose(*known, setup.frequencies_hz, setup.target, rng, places, theta, self.space, learn, among)
 
     def next(self, avoid: list[Shape], rng, theta) -> dict:
         return self.propose(self.solved(), avoid, rng, theta)

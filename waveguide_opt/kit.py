@@ -32,10 +32,12 @@ import numpy as np
 from .geometry import MeshSize, model_identity
 from .search import Setup, Study
 from .star_mesh import DIRECTIONS, Wall, build
-from .surrogate import AVOID, SAME, Space, _Learner
+from .surrogate import AVOID, SAME, CurveModel, Space, _Learner
 
 TOPS, APART = 4, 0.15  # moves start from up to four good shapes at least this far from each other
 STEPS = (0.2, 0.07, 0.025)  # as a share of each range
+HILLS = 6  # good regions looked at one after another before the search goes where it knows least
+HILL = 0.2  # shapes closer than this belong to the same region, see `apart`; two random shapes are about 0.4 apart
 
 
 @dataclass(frozen=True)
@@ -121,6 +123,12 @@ class KitSetup(Setup):
         return described | {"names": list(self.names), "bounds": limits}
 
 
+def apart(units, places, lengths) -> np.ndarray:
+    """Distances (unit, place) as a share of the ranges. Dimensions that hardly change the curves hardly count."""
+    weight = 1 / np.asarray(lengths) ** 2
+    return np.sqrt((np.atleast_2d(units)[:, None] - np.atleast_2d(places)[None]) ** 2 @ (weight / weight.sum()))
+
+
 class KitSpace(Space):
     """The dimensions of a kit as numbers 0..1."""
 
@@ -128,6 +136,7 @@ class KitSpace(Space):
         self.module, self.names = module, tuple(module.NAMES)
         self.lower, self.upper = np.asarray(module.LOWER, float), np.asarray(module.UPPER, float)
         self.checked, self.rejected = 0, []  # since the last look, for the log
+        self.finished, self.lengths, self.only = [], None, None  # see `KitLearner.next`
 
     def buildable(self, units) -> np.ndarray:
         units = np.atleast_2d(units)
@@ -150,6 +159,8 @@ class KitSpace(Space):
     def candidates(self, units, totals, avoid, rng, count: int = 400) -> np.ndarray:
         """Many dimensions need more places than `_candidates` offers: moves from several good shapes, most of them in
         few dimensions at once, because a step in all of them hardly ever helps."""
+        if self.only is not None:
+            return self.only[None]
         order, size = np.argsort(-totals), len(self.names)
         tops = [units[order[0]]]
         for i in order[1:60]:
@@ -165,6 +176,8 @@ class KitSpace(Space):
         allowed = np.abs(pool[:, None] - units[None]).max(axis=2).min(axis=1) > SAME
         if len(avoid):
             allowed &= np.abs(pool[:, None] - avoid[None]).max(axis=2).min(axis=1) > AVOID
+        if self.finished:
+            allowed &= apart(pool, self.finished, self.lengths).min(axis=1) > HILL
         pool = pool[allowed]
         return pool[self.buildable(pool)]
 
@@ -193,12 +206,39 @@ class KitLearner(_Learner):
         return [self.study.setup.shape(self.space.vector(u)) for u in units]
 
     def next(self, avoid, rng, theta) -> dict:
-        self.space.checked, self.space.rejected = 0, []
-        proposal = self.propose(self.solved(), avoid, rng, theta)
-        proposal["record"]["candidates"] = {
-            "checked": self.space.checked,
-            "not_buildable": len(self.space.rejected),
-        }
+        """Climbs the best region first. Once it promises nothing more, the next best region away from it, and so on.
+
+        With many dimensions a search that only looks away from the best shape solves nearly the same horn again and
+        again: a dimension without influence is enough to be far away. That still polishes the best shape beyond what
+        the model expects, so every other step of this kind stays as it is in `propose`.
+        """
+        space, known = self.space, self.solved()
+        units, _levels, totals = known
+        space.checked, space.rejected, space.finished, space.only = 0, [], [], None
+        model = CurveModel(*known[:2], theta)
+        space.lengths = np.exp(model.theta[:-1])
+        among = np.arange(len(units))
+        for hill in range(1, HILLS + 1):
+            proposal = self.propose(known, avoid, rng, theta, lambda *_: model, among)
+            if proposal["record"]["reason"] == "verbessern" or (hill == 1 and len(units) % 2):
+                break
+            space.finished.append(units[among[np.argmax(totals[among])]])
+            among = np.flatnonzero(apart(units, space.finished, space.lengths).min(axis=1) > HILL)
+            if not len(among):
+                hill = HILLS
+                break
+        if hill == HILLS and proposal["record"]["reason"] != "verbessern":
+            pool = space.random(300, rng)
+            if avoid:
+                places = space.unit([s.vector() for s in avoid])
+                pool = pool[np.abs(pool[:, None] - places[None]).max(axis=2).min(axis=1) > AVOID]
+            space.only = pool[int(np.argmax(apart(pool, units, space.lengths).min(axis=1)))]
+            proposal = self.propose(known, avoid, rng, theta, lambda *_: model)
+            proposal["record"]["reason"] = "neuland"
+        elif hill > 1:
+            proposal["record"]["reason"] = "andere Gegend"
+        proposal["record"]["region"] = hill
+        proposal["record"]["candidates"] = {"checked": space.checked, "not_buildable": len(space.rejected)}
         return proposal
 
 

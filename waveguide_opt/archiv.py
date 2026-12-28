@@ -7,7 +7,7 @@ of three tables that open in any spreadsheet program and can be rebuilt at any t
 
     laeufe.csv        one line per run: aim, kind of horn, seed, frequencies, mesh, engine, commit, start, outcome
     hoerner.csv       one line per horn: dimensions, score with its version, mesh, time, role, file with the pressure
-    fehlversuche.csv  shapes the engine could not solve, with the reason
+    fehlversuche.csv  shapes the engine could not solve and random shapes that cannot be built, with the reason
 
 Horns with different `physik` were solved with another mesh, engine or set of frequencies and must not be mixed blindly.
 Horns with the role `pruef` exist to judge models: no model may ever learn from them.
@@ -31,13 +31,13 @@ Alle gerechneten Hörner. Automatisch geschrieben von `python -m waveguide_opt a
 |---|---|
 | `laeufe.csv` | eine Zeile je Lauf: Ziel, Baukasten, Startwert, Frequenzen, Netz, Engine, Commit, Beginn, Ausgang |
 | `hoerner.csv` | eine Zeile je Horn: Maße, Note samt Fassung, Netz, Rechenzeit, Rolle, Datei mit dem Druck |
-| `fehlversuche.csv` | Formen, die nicht gerechnet werden konnten, mit Grund |
+| `fehlversuche.csv` | Formen, die nicht gebaut (`art` = `nicht baubar`) oder nicht gerechnet werden konnten, mit Grund |
 | `laeufe/<Lauf>/` | die Läufe selbst mit allen Rohdaten. Ältere Läufe bleiben an ihrem Ort, die Tabellen zeigen dorthin |
 
 In jedem Lauf: `setup.json` (Ziel, Grenzen, Frequenzen, Engine), `run.json` (Verfahren, Startwert), `sessions.jsonl`
 (Commit, Rechner, Programme, Beginn, Ende), `evaluations.jsonl` (jedes Horn), `pressure/<Form>.npz` (vollständiger
 komplexer Druck mit Frequenzen, Ebenen und Winkeln), `proposals.jsonl` (was der Finder vorher erwartet hat),
-`rejected.jsonl` (nicht baubare Startformen mit Grund), `failures.jsonl` (Fehlversuche), `kit/` (Kopie des Baukastens).
+`rejected.jsonl` (nicht baubare Startformen mit Grund, spätere werden in `proposals.jsonl` nur gezählt), `failures.jsonl` (Fehlversuche), `kit/` (Kopie des Baukastens).
 
 Zwei Regeln:
 
@@ -117,12 +117,13 @@ def read_run(folder: Path, name: str) -> tuple[dict, list[dict], list[dict]]:
     failed = [
         shared
         | {
-            "form": entry["key"],
-            "zeit_utc": entry["utc"],
-            "grund": entry["error"][:300],
+            "art": "nicht gerechnet" if "error" in entry else "nicht baubar",
+            "form": entry.get("key", ""),
+            "zeit_utc": entry.get("utc", ""),
+            "grund": (entry.get("error") or entry["reason"])[:300],
             "masse": json.dumps(entry["shape"]),
         }
-        for file in ("failures.jsonl", "failures_aborted.jsonl")
+        for file in ("failures.jsonl", "failures_aborted.jsonl", "rejected.jsonl")
         for entry in _lines(folder / file)
     ]
     return row, horns, failed

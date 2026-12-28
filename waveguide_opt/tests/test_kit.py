@@ -10,7 +10,9 @@ import pytest
 
 from waveguide_opt import __main__ as cli
 from waveguide_opt import geometry as g
+from waveguide_opt import surrogate
 from waveguide_opt.archiv import write_archive
+from waveguide_opt.engine import ANGLES_DEG
 from waveguide_opt.kit import KitLearner, KitSetup, KitSpace, identity, keep_copy
 from waveguide_opt.search import SolveError, Study
 from waveguide_opt.star_mesh import DIRECTIONS, Wall, build
@@ -111,6 +113,9 @@ def test_command_line_search_check_and_archive(tmp_path, monkeypatch):
     result = write_archive(root)
     assert (result["laeufe"], result["hoerner"], result["pruefhoerner"]) == (2, 19, 5)
     assert result["ohne_druckdatei"] == 0
+    with (root / "fehlversuche.csv").open(encoding="utf-8-sig") as handle:
+        unbuildable = [r for r in csv.DictReader(handle) if r["art"] == "nicht baubar"]
+    assert unbuildable and all(r["grund"] and json.loads(r["masse"]) for r in unbuildable)
     with (root / "hoerner.csv").open(encoding="utf-8-sig") as handle:
         rows = list(csv.DictReader(handle))
     assert {r["rolle"] for r in rows if r["lauf"] == "pruef"} == {"pruef"}
@@ -132,3 +137,37 @@ def test_archive_lists_failures_and_leaves_old_folders_alone(tmp_path):
     result = write_archive(tmp_path / "neu", [tmp_path / "alt"])
     assert result["fehlversuche"] == 1
     assert before == {p: p.read_bytes() for p in old.rglob("*") if p.is_file()}
+
+
+def test_search_leaves_a_region_that_promises_nothing_more():
+    """A dimension without influence must not make the same horn look like another one."""
+
+    class Learner(KitLearner):
+        def __init__(self, units, levels, totals):
+            self.space, self.known = KitSpace(SETUP.module), (units, levels, totals)
+            self.study = type("S", (), {"setup": SETUP})()
+
+        def solved(self):
+            return self.known
+
+    rng = np.random.default_rng(3)
+    top = np.array([0.3, 0.3, 0.3, 0.5])
+    units = np.vstack([top + 0.03 * rng.normal(size=(40, 4)), [[0.8, 0.7, 0.4, 0.5]], [[0.2, 0.8, 0.2, 0.5]]])
+    angles = np.linspace(0, 1, len(ANGLES_DEG))
+
+    def curves(u):
+        width = 1 + ((u[:, :3] - top[:3]) ** 2).sum(axis=1)  # the last dimension does nothing
+        return np.broadcast_to(-20 * (angles * width[:, None, None, None]) ** 2, (len(u), 2, 3, len(angles))).copy()
+
+    def totals(u):
+        return surrogate.batch_scores(curves(u), SETUP.frequencies_hz, ANGLES_DEG, SETUP.target)[0]
+
+    for _ in range(40):
+        known = units, curves(units), totals(units)
+        proposal = Learner(*known).next([], rng, None)
+        if proposal["record"]["reason"] in ("andere Gegend", "neuland"):
+            break
+        units = np.vstack([units, proposal["unit"]])
+    else:
+        raise AssertionError("never left the first region")
+    assert np.abs(proposal["unit"][:3] - units[np.argmax(known[2]), :3]).max() > 0.1

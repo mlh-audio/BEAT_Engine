@@ -1,15 +1,16 @@
 #!/bin/bash
 # Suche mit einem Baukasten, der nicht im Repo liegt, auf dem Mac. Regeln und Ablauf: BAUKASTEN.md.
 #
-#   KIT=~/pfad/kit.py REFERENZ=~/pfad/referenz.py MASSE=~/pfad/masse.json \
+#   KIT=~/pfad/kit.py REFERENZ=~/pfad/referenz.py MASSE=~/pfad/masse.json CPU=~/pfad/cpu.npz \
 #     nohup caffeinate -i bash docs/waveguide-opt/baukasten.sh > /dev/null 2>&1 &
 #
 # Läuft aus einer eigenen Kopie des geprüften Commits, nie neben einem anderen Metal-Lauf. Alles steht in $H/baukasten_1.log.
 # Nach einem Abbruch denselben Befehl noch einmal starten: Fertige Formen werden nicht neu gerechnet.
 # Anhalten: eine leere Datei PAUSE in den Ordner des laufenden Laufs legen, zum Fortsetzen löschen.
-set -euo pipefail
+set -Eeuo pipefail
 
 : "${KIT:?Pfad zum Baukasten fehlt}" "${REFERENZ:?Pfad zum Baukasten der Referenz fehlt}" "${MASSE:?Maße der Referenz fehlen}"
+: "${CPU:?Druck der Referenz von der CPU fehlt, für Tor 2}"
 K="$(cd "$(dirname "$0")/../.." && pwd)"
 PY="${PY:-$HOME/Desktop/boundary-lab/lab/.venv/bin/python}"
 H="${H:-$HOME/Desktop/boundary-lab/lab/horndaten}"
@@ -70,7 +71,7 @@ fein() { [ -e "$1/check.json" ] || wg check "$1" --top 1; }
 # shellcheck disable=SC2086
 wg given "$L/referenz_1" --kit "$REFERENZ" --shapes "$MASSE" --backend "$BACKEND" $EXTRA
 fein "$L/referenz_1"
-"$PY" docs/waveguide-opt/baukasten_auswertung.py tor "$H" "$TOR"
+"$PY" docs/waveguide-opt/baukasten_auswertung.py tor "$H" "$TOR" "$CPU"
 # 2. Prüfhörner, bevor irgendein Modell lernt. Startwert 1001 kommt in keiner Suche vor.
 # shellcheck disable=SC2086
 wg random "$L/pruef_1" --kit "$KIT" --test-horns --seed 1001 --budget "$PRUEF" --backend "$BACKEND" $EXTRA
