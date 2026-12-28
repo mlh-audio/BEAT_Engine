@@ -177,6 +177,7 @@ def load_known(folders, setup: KitSetup) -> tuple[np.ndarray, np.ndarray, np.nda
     """Dimensions, levels and number of the run of the horns in other run folders, and a hash of the horns.
 
     Refused unless they were solved with the same kit, mesh, engine and frequencies, and never from test horns.
+    The target may differ: what a horn radiates does not depend on it, and its score is taken anew.
     """
     vectors, levels, runs, keys = [], [], [], []
     now = json.loads(json.dumps(setup.describe()))

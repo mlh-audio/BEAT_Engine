@@ -121,7 +121,10 @@ def solve_shapes(args, setup_type, work) -> None:
         while True:  # ends: every failure is counted, see Study._fail
             try:
                 # Again on every start: a fresh engine loads the files as they are now.
-                target = steady(Target()) if getattr(args, "score", "standard") == "steady" else Target()
+                h, v = getattr(args, "coverage", None) or (Target.coverage_h, Target.coverage_v)
+                target = Target(coverage_h=h, coverage_v=v)
+                if getattr(args, "score", "standard") == "steady":
+                    target = steady(target)
                 kit = {"kit": str(args.kit)} if getattr(args, "kit", None) else {}
                 setup = setup_type(frequencies(args), args.mesh_scale, target, args.backend, engine_identity(), **kit)
                 with open_engine(args) as engine:
@@ -433,7 +436,9 @@ def rescore(args) -> None:
     setup, records = load(source)
     target.mkdir(parents=True)
     (target / "pressure").symlink_to((source / "pressure").resolve())
-    setup["target"] = json.loads(json.dumps(Target().__dict__))
+    # The angles belong to the run, only the formula is renewed.
+    goal = Target(**{name: setup["target"][name] for name in ("coverage_h", "coverage_v")})
+    setup["target"] = json.loads(json.dumps(goal.__dict__))
     setup["scoring"] = scoring_identity()
     (target / "setup.json").write_text(json.dumps(setup, indent=1))
     # The mark keeps a search from continuing here: its shapes were chosen by the old scores.
@@ -442,7 +447,7 @@ def rescore(args) -> None:
     with (target / "evaluations.jsonl").open("w", encoding="utf-8") as handle:
         for record in records:
             pressure = np.load(source / "pressure" / f"{record['key']}.npz")["pressure"]
-            record["score"] = score(scored(pressure), setup["frequencies_hz"], ANGLES_DEG)
+            record["score"] = score(scored(pressure), setup["frequencies_hz"], ANGLES_DEG, goal)
             handle.write(json.dumps(record) + "\n")
     print(write_report(target))
 
@@ -477,6 +482,8 @@ def main(argv=None) -> None:
         sub.add_argument("--pair", action="store_true", help="allow one other --pair search on Metal at the same time")
         if name != "ga":
             sub.add_argument("--kit", type=Path, help="Python file with another kind of horn, see kit.py")
+            text = "full angles in degrees to aim for, default 90 90; only with --kit"
+            sub.add_argument("--coverage", type=float, nargs=2, metavar=("H", "V"), help=text)
         if name == "given":
             sub.add_argument("--shapes", type=Path, required=True, help="JSON list of dimensions by name")
         if name == "random":
@@ -541,6 +548,8 @@ def main(argv=None) -> None:
         parser.error(f"--pair sets the threads itself ({PAIR_THREADS} per run), leave out --threads")
     if getattr(args, "known", None) and not args.kit:
         parser.error("--known needs --kit")
+    if getattr(args, "coverage", None) and not args.kit:  # the limits of the other shapes are made for 90 x 90
+        parser.error("--coverage needs --kit")
     args.run(args)
 
 
