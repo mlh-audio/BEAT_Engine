@@ -11,8 +11,9 @@ import pytest
 from waveguide_opt import __main__ as cli
 from waveguide_opt import geometry as g
 from waveguide_opt.archiv import write_archive
-from waveguide_opt.engine import ANGLES_DEG
+from waveguide_opt.engine import ANGLES_DEG, scored
 from waveguide_opt.kit import NEAR_STEP, KitLearner, KitSetup, KitSpace, identity, keep_copy
+from waveguide_opt.scoring import Target, score
 from waveguide_opt.search import SolveError, Study
 from waveguide_opt.star_mesh import DIRECTIONS, Wall, build
 from waveguide_opt.surrogate import run_model
@@ -158,6 +159,19 @@ def test_known_horns_are_learnt_but_never_test_horns(tmp_path, monkeypatch):
     assert json.loads((Path(new) / "run.json").read_text())["known_horns"] == 12
     cli.main(["random", near, "--budget", "3", "--known", old, "--test-horns", *common])
     assert json.loads((Path(near) / "run.json").read_text())["role"] == "pruef"
+    narrow = str(tmp_path / "schmal")
+    cli.main(["model", narrow, "--budget", "1", "--initial", "0", "--known", old, "--coverage", "90", "60", *common])
+    target = json.loads((Path(narrow) / "setup.json").read_text())["target"]
+    assert (target["coverage_h"], target["coverage_v"]) == (90, 60)
+    again = []
+    for path in (Path(old) / "pressure").glob("*.npz"):
+        with np.load(path) as data:
+            again.append(score(scored(data["pressure"]), [500, 2000], ANGLES_DEG, Target(coverage_v=60))["total"])
+    learnt = json.loads((Path(narrow) / "proposals.jsonl").read_text().splitlines()[0])
+    assert learnt["trained_on"] == len(again) == 12
+    assert learnt["best_so_far"] == pytest.approx(max(again))  # scored anew, not taken from the old run
+    with pytest.raises(SystemExit):
+        cli.main(["model", str(tmp_path / "z"), "--budget", "1", "--coverage", "90", "60", *common[2:]])
     with pytest.raises(ValueError, match="test horns"):
         cli.main(["model", str(tmp_path / "x"), "--budget", "1", "--initial", "0", "--known", tests, *common])
     with pytest.raises(ValueError, match="another setup"):
