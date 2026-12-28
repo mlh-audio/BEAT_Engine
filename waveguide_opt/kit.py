@@ -29,15 +29,17 @@ from pathlib import Path
 
 import numpy as np
 
+from .engine import ANGLES_DEG, scored
 from .geometry import MeshSize, model_identity
 from .search import Setup, Study
 from .star_mesh import DIRECTIONS, Wall, build
-from .surrogate import AVOID, SAME, CurveModel, Space, _Learner
+from .surrogate import AVOID, SAME, CurveModel, Space, _Learner, batch_scores
 
 TOPS, APART = 4, 0.15  # moves start from up to four good shapes at least this far from each other
 STEPS = (0.2, 0.07, 0.025)  # as a share of each range
-HILLS = 6  # good regions looked at one after another before the search goes where it knows least
-HILL = 0.2  # shapes closer than this belong to the same region, see `apart`; two random shapes are about 0.4 apart
+REFIT = 10  # with much knowledge the lengths of the model are learnt again only after so many shapes
+MUCH = 400
+NEAR_SHARE, NEAR_STEP = 0.3, 0.07  # test horns near good ones: chance of a dimension to change, and by how much
 
 
 @dataclass(frozen=True)
@@ -123,12 +125,6 @@ class KitSetup(Setup):
         return described | {"names": list(self.names), "bounds": limits}
 
 
-def apart(units, places, lengths) -> np.ndarray:
-    """Distances (unit, place) as a share of the ranges. Dimensions that hardly change the curves hardly count."""
-    weight = 1 / np.asarray(lengths) ** 2
-    return np.sqrt((np.atleast_2d(units)[:, None] - np.atleast_2d(places)[None]) ** 2 @ (weight / weight.sum()))
-
-
 class KitSpace(Space):
     """The dimensions of a kit as numbers 0..1."""
 
@@ -136,7 +132,6 @@ class KitSpace(Space):
         self.module, self.names = module, tuple(module.NAMES)
         self.lower, self.upper = np.asarray(module.LOWER, float), np.asarray(module.UPPER, float)
         self.checked, self.rejected = 0, []  # since the last look, for the log
-        self.finished, self.lengths, self.only = [], None, None  # see `KitLearner.next`
 
     def buildable(self, units) -> np.ndarray:
         units = np.atleast_2d(units)
@@ -159,8 +154,6 @@ class KitSpace(Space):
     def candidates(self, units, totals, avoid, rng, count: int = 400) -> np.ndarray:
         """Many dimensions need more places than `_candidates` offers: moves from several good shapes, most of them in
         few dimensions at once, because a step in all of them hardly ever helps."""
-        if self.only is not None:
-            return self.only[None]
         order, size = np.argsort(-totals), len(self.names)
         tops = [units[order[0]]]
         for i in order[1:60]:
@@ -176,21 +169,50 @@ class KitSpace(Space):
         allowed = np.abs(pool[:, None] - units[None]).max(axis=2).min(axis=1) > SAME
         if len(avoid):
             allowed &= np.abs(pool[:, None] - avoid[None]).max(axis=2).min(axis=1) > AVOID
-        if self.finished:
-            allowed &= apart(pool, self.finished, self.lengths).min(axis=1) > HILL
         pool = pool[allowed]
         return pool[self.buildable(pool)]
 
 
+def load_known(folders, setup: KitSetup) -> tuple[np.ndarray, np.ndarray, np.ndarray, str]:
+    """Dimensions, levels and number of the run of the horns in other run folders, and a hash of the horns.
+
+    Refused unless they were solved with the same kit, mesh, engine and frequencies, and never from test horns.
+    """
+    vectors, levels, runs, keys = [], [], [], []
+    now = json.loads(json.dumps(setup.describe()))
+    for number, folder in enumerate(map(Path, folders)):
+        stored = json.loads((folder / "setup.json").read_text(encoding="utf-8"))
+        names = ("frequencies_hz", "mesh_scale", "backend", "engine_id", "model", "names", "bounds")
+        if changed := [name for name in names if stored[name] != now[name]]:
+            raise ValueError(f"{folder} was solved with another setup: {', '.join(changed)}")
+        if json.loads((folder / "run.json").read_text(encoding="utf-8")).get("role") == "pruef":
+            raise ValueError(f"{folder} holds test horns, no model may learn from them")
+        for record in map(json.loads, (folder / "evaluations.jsonl").read_text(encoding="utf-8").splitlines()):
+            if record["key"] in keys:
+                continue
+            with np.load(folder / "pressure" / f"{record['key']}.npz") as data:
+                level = 20 * np.log10(np.maximum(np.abs(scored(data["pressure"])), 1e-30))
+            keys.append(record["key"])
+            runs.append(number)
+            vectors.append([record["shape"][name] for name in setup.names])
+            levels.append(level - level[..., :1])
+    digest = hashlib.sha256("".join(keys).encode()).hexdigest()[:12]
+    return np.array(vectors), np.array(levels), np.array(runs), digest
+
+
 class KitLearner(_Learner):
-    """Knows nothing at the start.
+    """Knows nothing at the start, or the horns of earlier runs (`known`: dimensions, levels, number of the run).
 
     Mirror images are not learnt as further horns: in the trials that made the search worse, see BAUKASTEN.md.
     """
 
-    def __init__(self, study: Study):
+    def __init__(self, study: Study, known=None):
         super().__init__(study)
-        self.space = KitSpace(study.setup.module)
+        self.space, self.known = KitSpace(study.setup.module), None
+        if known:
+            setup, (vectors, levels, self.runs) = study.setup, known
+            totals = batch_scores(levels, setup.frequencies_hz, ANGLES_DEG, setup.target)[0]
+            self.known = self.space.unit(vectors), levels, totals
 
     def start(self, count: int, seed: int) -> list[KitShape]:
         self.space.checked, self.space.rejected = 0, []
@@ -205,40 +227,43 @@ class KitLearner(_Learner):
                     handle.write(json.dumps(entry) + "\n")
         return [self.study.setup.shape(self.space.vector(u)) for u in units]
 
-    def next(self, avoid, rng, theta) -> dict:
-        """Climbs the best region first. Once it promises nothing more, the next best region away from it, and so on.
+    def relatives(self, count: int, seed: int) -> list[KitShape]:
+        """Horns close to good known ones, to test how well a model judges what a search proposes.
 
-        With many dimensions a search that only looks away from the best shape solves nearly the same horn again and
-        again: a dimension without influence is enough to be far away. That still polishes the best shape beyond what
-        the model expects, so every other step of this kind stays as it is in `propose`.
+        Every earlier run gives its best tenth, in turn: the winners of separate runs lie far apart. Few dimensions
+        change and only a little. Moving all of them by a large step ruins the horn.
         """
-        space, known = self.space, self.solved()
-        units, _levels, totals = known
-        space.checked, space.rejected, space.finished, space.only = 0, [], [], None
-        model = CurveModel(*known[:2], theta)
-        space.lengths = np.exp(model.theta[:-1])
-        among = np.arange(len(units))
-        for hill in range(1, HILLS + 1):
-            proposal = self.propose(known, avoid, rng, theta, lambda *_: model, among)
-            if proposal["record"]["reason"] == "verbessern" or (hill == 1 and len(units) % 2):
-                break
-            space.finished.append(units[among[np.argmax(totals[among])]])
-            among = np.flatnonzero(apart(units, space.finished, space.lengths).min(axis=1) > HILL)
-            if not len(among):
-                hill = HILLS
-                break
-        if hill == HILLS and proposal["record"]["reason"] != "verbessern":
-            pool = space.random(300, rng)
-            if avoid:
-                places = space.unit([s.vector() for s in avoid])
-                pool = pool[np.abs(pool[:, None] - places[None]).max(axis=2).min(axis=1) > AVOID]
-            space.only = pool[int(np.argmax(apart(pool, units, space.lengths).min(axis=1)))]
-            proposal = self.propose(known, avoid, rng, theta, lambda *_: model)
-            proposal["record"]["reason"] = "neuland"
-        elif hill > 1:
-            proposal["record"]["reason"] = "andere Gegend"
-        proposal["record"]["region"] = hill
-        proposal["record"]["candidates"] = {"checked": space.checked, "not_buildable": len(space.rejected)}
+        rng, (units, _levels, totals) = np.random.default_rng([seed, 7]), self.known
+        best = []
+        for run in np.unique(self.runs):
+            own = np.flatnonzero(self.runs == run)
+            best.append(units[own[np.argsort(-totals[own])[: max(1, len(own) // 10)]]])
+        found = []
+        while len(found) < count:
+            good = best[len(found) % len(best)]
+            moved = rng.random(units.shape[1]) < NEAR_SHARE
+            unit = np.clip(good[rng.integers(len(good))] + NEAR_STEP * moved * rng.normal(size=len(moved)), 0, 1)
+            if np.abs(units - unit).max(axis=1).min() > SAME and self.space.buildable(unit)[0]:
+                found.append(unit)
+        return [self.study.setup.shape(self.space.vector(u)) for u in found]
+
+    def everything(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Units, levels and scores of the known horns and of this run."""
+        if not self.known:
+            return self.solved()
+        if not self.study.order:
+            return self.known
+        return tuple(np.concatenate(pair) for pair in zip(self.known, self.solved(), strict=True))
+
+    def next(self, avoid, rng, theta) -> dict:
+        self.space.checked, self.space.rejected = 0, []
+        units, levels, _totals = known = self.everything()
+        model = CurveModel(units, levels, theta, theta is None or len(units) < MUCH or len(units) % REFIT == 0)
+        proposal = self.propose(known, avoid, rng, theta, lambda *_: model)
+        proposal["record"]["candidates"] = {
+            "checked": self.space.checked,
+            "not_buildable": len(self.space.rejected),
+        }
         return proposal
 
 

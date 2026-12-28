@@ -10,10 +10,9 @@ import pytest
 
 from waveguide_opt import __main__ as cli
 from waveguide_opt import geometry as g
-from waveguide_opt import surrogate
 from waveguide_opt.archiv import write_archive
 from waveguide_opt.engine import ANGLES_DEG
-from waveguide_opt.kit import KitLearner, KitSetup, KitSpace, identity, keep_copy
+from waveguide_opt.kit import NEAR_STEP, KitLearner, KitSetup, KitSpace, identity, keep_copy
 from waveguide_opt.search import SolveError, Study
 from waveguide_opt.star_mesh import DIRECTIONS, Wall, build
 from waveguide_opt.surrogate import run_model
@@ -139,35 +138,42 @@ def test_archive_lists_failures_and_leaves_old_folders_alone(tmp_path):
     assert before == {p: p.read_bytes() for p in old.rglob("*") if p.is_file()}
 
 
-def test_search_leaves_a_region_that_promises_nothing_more():
-    """A dimension without influence must not make the same horn look like another one."""
+def test_known_horns_are_learnt_but_never_test_horns(tmp_path, monkeypatch):
+    class Engine(FakeEngine):
+        def __enter__(self):
+            return self
 
-    class Learner(KitLearner):
-        def __init__(self, units, levels, totals):
-            self.space, self.known = KitSpace(SETUP.module), (units, levels, totals)
-            self.study = type("S", (), {"setup": SETUP})()
+        def __exit__(self, *_exc):
+            pass
 
-        def solved(self):
-            return self.known
+    monkeypatch.setattr(cli, "open_engine", lambda args: Engine())
+    monkeypatch.setattr(cli, "engine_identity", lambda: "test")
+    common = ["--kit", str(KIT), "--frequencies", "500", "2000", "--mesh-scale", "4", "--pause", "0"]
+    old, tests, new, near = (str(tmp_path / name) for name in ("alt", "pruef", "neu", "nah"))
+    cli.main(["random", old, "--budget", "12", *common])
+    cli.main(["random", tests, "--budget", "2", "--seed", "9", "--test-horns", *common])
+    cli.main(["model", new, "--budget", "2", "--initial", "0", "--known", old, *common])
+    first = json.loads((Path(new) / "proposals.jsonl").read_text().splitlines()[0])
+    assert (first["kind"], first["trained_on"]) == ("model", 12)
+    assert json.loads((Path(new) / "run.json").read_text())["known_horns"] == 12
+    cli.main(["random", near, "--budget", "3", "--known", old, "--test-horns", *common])
+    assert json.loads((Path(near) / "run.json").read_text())["role"] == "pruef"
+    with pytest.raises(ValueError, match="test horns"):
+        cli.main(["model", str(tmp_path / "x"), "--budget", "1", "--initial", "0", "--known", tests, *common])
+    with pytest.raises(ValueError, match="another setup"):
+        cli.main(["model", str(tmp_path / "y"), "--budget", "1", "--known", old, *common[:-3], "5", "--pause", "0"])
 
-    rng = np.random.default_rng(3)
-    top = np.array([0.3, 0.3, 0.3, 0.5])
-    units = np.vstack([top + 0.03 * rng.normal(size=(40, 4)), [[0.8, 0.7, 0.4, 0.5]], [[0.2, 0.8, 0.2, 0.5]]])
-    angles = np.linspace(0, 1, len(ANGLES_DEG))
 
-    def curves(u):
-        width = 1 + ((u[:, :3] - top[:3]) ** 2).sum(axis=1)  # the last dimension does nothing
-        return np.broadcast_to(-20 * (angles * width[:, None, None, None]) ** 2, (len(u), 2, 3, len(angles))).copy()
-
-    def totals(u):
-        return surrogate.batch_scores(curves(u), SETUP.frequencies_hz, ANGLES_DEG, SETUP.target)[0]
-
-    for _ in range(40):
-        known = units, curves(units), totals(units)
-        proposal = Learner(*known).next([], rng, None)
-        if proposal["record"]["reason"] in ("andere Gegend", "neuland"):
-            break
-        units = np.vstack([units, proposal["unit"]])
-    else:
-        raise AssertionError("never left the first region")
-    assert np.abs(proposal["unit"][:3] - units[np.argmax(known[2]), :3]).max() > 0.1
+def test_near_test_horns_come_from_every_run_and_stay_close(tmp_path):
+    space = KitSpace(SETUP.module)
+    vectors = np.array([space.vector(u) for u in space.random(60, np.random.default_rng(3))])
+    levels = -np.random.default_rng(4).random((60, len(SETUP.frequencies_hz), 3, len(ANGLES_DEG))).cumsum(axis=-1)
+    runs = np.repeat([0, 1, 2], 20)
+    learner = KitLearner(Study(tmp_path / "nah", SETUP, FakeEngine().solve), (vectors, levels, runs))
+    units, _levels, totals = learner.known
+    shapes = learner.relatives(9, seed=5)
+    assert shapes == learner.relatives(9, seed=5)
+    for i, unit in enumerate(space.unit(np.array([s.vector() for s in shapes]))):
+        own = np.flatnonzero(runs == i % 3)
+        best = units[own[np.argsort(-totals[own])[:2]]]
+        assert np.abs(best - unit).max(axis=1).min() < 4 * NEAR_STEP
