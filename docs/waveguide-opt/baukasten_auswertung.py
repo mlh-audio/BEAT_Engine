@@ -47,7 +47,9 @@ def urteil(referenz: dict, sieger: list[dict], treffer: list[bool]) -> dict:
         "2 besser als der bisherige Baukasten": bool(gewinn.min() > 0 and np.median(gewinn) >= MINDESTENS),
         "3 drei Starts, gleiches Ergebnis": bool(np.ptp(noten) <= EINIG),
         "4 ehrliche Vorhersage": bool(np.mean(treffer) >= EHRLICH),
-        "ueblich, falls alle Regeln erfuellt": bool(np.median(noten) >= np.median(BISHER_HALS)),
+        "Median mindestens wie mit Halsmass (81,66), eine von mehreren Bedingungen fuer ueblich": bool(
+            np.median(noten) >= np.median(BISHER_HALS)
+        ),
         "zur Einordnung": {
             "gewinn gegen bisher": gewinn.round(2).tolist(),
             "gewinn im Median gegen bisher mit Halsmass": round(float(np.median(noten) - np.median(BISHER_HALS)), 2),
