@@ -71,16 +71,6 @@ def test_search_learns_resumes_and_keeps_the_rejected_shapes(tmp_path):
     assert last["candidates"]["checked"] > last["candidates"]["not_buildable"] > 0
 
 
-def test_mirrored_horns_swap_dimensions_and_planes():
-    space = KitSpace(SETUP.module)
-    units = np.array([[0.5, 0.2, 0.8, 0.5], [0.5, 0.4, 0.4, 0.5]])
-    levels = np.arange(2 * 2 * 3 * 4, dtype=float).reshape(2, 2, 3, 4)
-    more, planes = space.mirrored(units, levels)
-    assert len(more) == 3  # the second horn is its own mirror image
-    np.testing.assert_allclose(more[2], [0.5, 0.8, 0.2, 0.5])
-    np.testing.assert_array_equal(planes[2], levels[0][:, [1, 0, 2]])
-
-
 def test_kit_travels_with_the_run_and_a_changed_one_is_refused(tmp_path):
     here = tmp_path / "kit_source"
     here.mkdir()

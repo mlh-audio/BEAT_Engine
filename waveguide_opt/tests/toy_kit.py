@@ -4,7 +4,6 @@ import numpy as np
 
 NAMES = ("depth", "width", "height", "bend")
 LOWER, UPPER = (80.0, 60.0, 60.0, 0.5), (160.0, 185.0, 185.0, 2.0)
-MIRROR = (("width", "height"),)
 FILES = ("toy_kit_part.py",)
 THROAT = 12.8
 

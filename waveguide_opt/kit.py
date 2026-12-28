@@ -10,7 +10,6 @@ The file defines
     FILES                      optional: further source files the shapes depend on, relative to the kit
     why(vector)                optional: the reason a shape cannot be built, for the log
     FIXED                      optional: fixed dimensions by name, such as the throat, for the log
-    MIRROR                     optional: pairs of dimensions that swap when the horn is laid on its side
 
 The horn sits in the enclosure of `geometry.py`; mesh, engine, score and log are those of every other run. The kit and
 its files are copied into the run folder, so that every stored horn can be rebuilt later. The run refuses to continue
@@ -30,11 +29,10 @@ from pathlib import Path
 
 import numpy as np
 
-from .engine import ANGLES_DEG
 from .geometry import MeshSize, model_identity
 from .search import Setup, Study
 from .star_mesh import DIRECTIONS, Wall, build
-from .surrogate import AVOID, SAME, Space, _Learner, batch_scores
+from .surrogate import AVOID, SAME, Space, _Learner
 
 TOPS, APART = 4, 0.15  # moves start from up to four good shapes at least this far from each other
 STEPS = (0.2, 0.07, 0.025)  # as a share of each range
@@ -170,23 +168,12 @@ class KitSpace(Space):
         pool = pool[allowed]
         return pool[self.buildable(pool)]
 
-    def mirrored(self, units: np.ndarray, levels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """Every horn also lying on its side, as far as its dimensions stay within the limits."""
-        pairs = getattr(self.module, "MIRROR", ())
-        if not pairs:
-            return units, levels
-        vectors = self.vector(units)
-        turned = vectors.copy()
-        for a, b in pairs:
-            i, j = self.names.index(a), self.names.index(b)
-            turned[:, [i, j]] = vectors[:, [j, i]]
-        turned = self.unit(turned)
-        kept = np.all((turned >= -1e-9) & (turned <= 1 + 1e-9), axis=1) & (np.abs(turned - units).max(axis=1) > SAME)
-        return np.vstack([units, turned[kept]]), np.concatenate([levels, levels[kept][:, :, [1, 0, 2]]])
-
 
 class KitLearner(_Learner):
-    """Knows nothing at the start. Learns every solved horn and its mirror image."""
+    """Knows nothing at the start.
+
+    Mirror images are not learnt as further horns: in the trials that made the search worse, see BAUKASTEN.md.
+    """
 
     def __init__(self, study: Study):
         super().__init__(study)
@@ -206,12 +193,8 @@ class KitLearner(_Learner):
         return [self.study.setup.shape(self.space.vector(u)) for u in units]
 
     def next(self, avoid, rng, theta) -> dict:
-        units, levels, _ = self.solved()
-        units, levels = self.space.mirrored(units, levels)
-        setup = self.study.setup
-        totals = batch_scores(levels, setup.frequencies_hz, ANGLES_DEG, setup.target)[0]
         self.space.checked, self.space.rejected = 0, []
-        proposal = self.propose((units, levels, totals), avoid, rng, theta)
+        proposal = self.propose(self.solved(), avoid, rng, theta)
         proposal["record"]["candidates"] = {
             "checked": self.space.checked,
             "not_buildable": len(self.space.rejected),
