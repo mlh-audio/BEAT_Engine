@@ -1,4 +1,4 @@
-"""Command line: python -m waveguide_opt {pretest,ga,random,model,collect,check,compare,score-msh,rescore,netzrauschen,zweitnote,steckbrief,report,bericht,versuchsbuch}."""
+"""Command line: python -m waveguide_opt {pretest,ga,random,model,given,collect,check,compare,score-msh,rescore,netzrauschen,zweitnote,steckbrief,report,bericht,archiv,versuchsbuch}."""
 
 from __future__ import annotations
 
@@ -15,8 +15,9 @@ from pathlib import Path
 
 import numpy as np
 
+from .archiv import write_archive
 from .engine import ANGLES_DEG, scored
-from .geometry import NAMES, Mesh, MeshSize, Shape, build_mesh, model_identity, write_msh
+from .geometry import NAMES, Mesh, model_identity, write_msh
 from .journal import session, write_logbook
 from .scoring import Target, level_difference, scoring_identity
 from .search import Setup, SolveError, Study, run_genetic, run_random, sixth_octaves
@@ -121,7 +122,8 @@ def solve_shapes(args, setup_type, work) -> None:
             try:
                 # Again on every start: a fresh engine loads the files as they are now.
                 target = steady(Target()) if getattr(args, "score", "standard") == "steady" else Target()
-                setup = setup_type(frequencies(args), args.mesh_scale, target, args.backend, engine_identity())
+                kit = {"kit": str(args.kit)} if getattr(args, "kit", None) else {}
+                setup = setup_type(frequencies(args), args.mesh_scale, target, args.backend, engine_identity(), **kit)
                 with open_engine(args) as engine:
                     study = Study(args.folder, setup, engine.solve)
                     work(study, engine)
@@ -135,7 +137,10 @@ def solve_shapes(args, setup_type, work) -> None:
 
 
 def search(args) -> None:
-    solve_shapes(args, Setup, lambda study, _engine: run_search(args, study))
+    from .kit import KitSetup
+
+    kit = getattr(args, "kit", None)
+    solve_shapes(args, KitSetup if kit else Setup, lambda study, _engine: run_search(args, study))
 
 
 def collect(args) -> None:
@@ -172,7 +177,8 @@ def logbook(folder):
 def run_search(args, study: Study) -> None:
     run = {"command": args.command, "seed": args.seed}
     option = {"ga": "population", "model": "initial"}.get(args.command)
-    study.claim(run | ({option: getattr(args, option)} if option else {}))
+    role = {"role": "pruef"} if getattr(args, "test_horns", False) else {}
+    study.claim(run | role | ({option: getattr(args, option)} if option else {}))
     best = [-np.inf]
 
     def report(current):
@@ -187,11 +193,40 @@ def run_search(args, study: Study) -> None:
     if args.command == "ga":
         run_genetic(study, args.budget, args.seed, args.population, report)
     elif args.command == "model":
+        from .kit import KitLearner, keep_copy
         from .surrogate import run_model
 
-        run_model(study, args.budget, args.seed, args.initial, report)
+        learner = None
+        if args.kit:
+            keep_copy(args.kit, study.folder)
+            learner = KitLearner(study)
+        run_model(study, args.budget, args.seed, args.initial, report, learner)
     else:
-        run_random(study, args.budget, args.seed, report)
+        shapes = None
+        if args.command == "given":
+            shapes = given_shapes(args, study)
+        elif args.kit:
+            from .kit import KitLearner, keep_copy
+
+            keep_copy(args.kit, study.folder)
+            shapes = KitLearner(study).start(args.budget, args.seed)
+        run_random(study, args.budget, args.seed, report, shapes)
+
+
+def given_shapes(args, study: Study) -> list:
+    """Shapes from a JSON file, a list of dimensions by name: references, or a horn found elsewhere."""
+    if args.kit:
+        from .kit import keep_copy
+
+        keep_copy(args.kit, study.folder)
+    text = args.shapes.read_text(encoding="utf-8")
+    copy = study.folder / "given.json"
+    if copy.exists() and copy.read_text(encoding="utf-8") != text:
+        raise SystemExit(f"{study.folder} holds other shapes; use a new folder.")
+    copy.write_text(text, encoding="utf-8")
+    shapes = [study.setup.shape(values) for values in json.loads(text)]
+    args.budget = len(shapes)
+    return shapes
 
 
 def load(folder) -> tuple[dict, list[dict]]:
@@ -204,23 +239,11 @@ def load(folder) -> tuple[dict, list[dict]]:
 def write_report(folder, top: int = 5) -> str:
     _, records = load(folder)
     ranked = sorted(records, key=lambda r: -r["score"]["total"])
-    head = [
-        "Rang",
-        "Note",
-        "Abdeckung",
-        "Welligkeit",
-        "Schulter",
-        "Keulen",
-        "Tiefe",
-        "H",
-        "V",
-        "Aufweitung",
-        "Eckigkeit",
-        "Hinten dB",
-        "Diagonale Grad",
-    ]
-    if "jumps" in ranked[0]["score"]["parts"]:
-        head.insert(head.index("Tiefe"), "Sprünge")
+    names = list(ranked[0]["shape"])
+    dimensions = ["Tiefe", "H", "V", "Aufweitung", "Eckigkeit"] if names == list(NAMES) else names
+    jumps = ["Sprünge"] if "jumps" in ranked[0]["score"]["parts"] else []
+    head = ["Rang", "Note", "Abdeckung", "Welligkeit", "Schulter", "Keulen", *jumps, *dimensions]
+    head += ["Hinten dB", "Diagonale Grad"]
     lines = [f"# {Path(folder).name}: {len(records)} Formen", "", "| " + " | ".join(head) + " |"]
     lines.append("|" + "---:|" * len(head))
     for rank, record in enumerate(ranked[:top], 1):
@@ -263,16 +286,28 @@ def horn_profiles(args) -> str:
     return write(args.folder, args.top)
 
 
-def require_same_code(setup: dict) -> None:
+def stored_setup(folder, setup: dict) -> Setup:
+    """The setup of a run folder as an object. A kit is taken from its copy in the folder."""
+    common = (tuple(setup["frequencies_hz"]), setup["mesh_scale"], stored_target(setup["target"]), setup["backend"])
+    listing = Path(folder) / "kit" / "kit.json"
+    if "kit" not in setup["model"]:
+        return Setup(*common, setup["engine_id"])
+    from .kit import KitSetup
+
+    return KitSetup(*common, setup["engine_id"], str(listing.parent / json.loads(listing.read_text())["kit"]))
+
+
+def require_same_code(folder, setup: dict) -> None:
     if engine_identity() != setup["engine_id"]:
         raise SystemExit("The engine changed since this run; check with the engine that produced it.")
-    if model_identity() != setup["model"]:
+    if stored_setup(folder, setup).model() != setup["model"]:
         raise SystemExit("Geometry or engine request changed since this run; check with the code that produced it.")
 
 
 def solve_fine(engine, folder, setup: dict, record: dict, refine: float):
     """Pressure of a stored shape on a finer mesh, kept in `fine/` so that no other command solves it again."""
-    fine = build_mesh(Shape(**record["shape"]), MeshSize().scaled(setup["mesh_scale"] / refine))
+    kind = stored_setup(folder, setup)
+    fine = kind.mesh(kind.shape(record["shape"]), setup["mesh_scale"] / refine)
     pressure, _ = engine.solve(fine, setup["frequencies_hz"])
     path = Path(folder) / "fine" / f"{record['key']}.npz"
     path.parent.mkdir(exist_ok=True)
@@ -288,7 +323,7 @@ def mesh_noise(args) -> None:
     from .evenness import noise_limits, noise_shapes
 
     setup, records = load(args.folder)
-    require_same_code(setup)
+    require_same_code(args.folder, setup)
     chosen = noise_shapes(args.folder, ANGLES_DEG)
     records = {r["key"]: r for r in records}
     missing = []
@@ -310,12 +345,11 @@ def check(args) -> None:
     """Solve the best shapes again on a finer mesh and report how much they change."""
     setup, records = load(args.folder)
     ranked = sorted(records, key=lambda r: -r["score"]["total"])[: args.top]
-    require_same_code(setup)
+    require_same_code(args.folder, setup)
     args.backend = setup["backend"]
     rows = []
     with single_run(args.backend), open_engine(args) as engine:
         for rank, record in enumerate(ranked, 1):
-            shape = Shape(**record["shape"])
             fine, pressure = solve_fine(engine, args.folder, setup, record, args.refine)
             coarse = np.load(Path(args.folder) / "pressure" / f"{record['key']}.npz")["pressure"]
             result = score(scored(pressure), setup["frequencies_hz"], ANGLES_DEG, stored_target(setup["target"]))
@@ -323,7 +357,8 @@ def check(args) -> None:
             rows.append({"rank": rank, "key": record["key"], "score": record["score"]["total"]})
             rows[-1] |= {"fine_score": result["total"], "difference": difference, "fine_nodes": len(fine.points)}
             print(json.dumps(rows[-1]), flush=True)
-            write_msh(Path(args.folder) / f"best_{rank}.msh", build_mesh(shape, MeshSize().scaled(setup["mesh_scale"])))
+            kind = stored_setup(args.folder, setup)
+            write_msh(Path(args.folder) / f"best_{rank}.msh", kind.mesh(kind.shape(record["shape"])))
     (Path(args.folder) / "check.json").write_text(json.dumps(rows, indent=1))
 
 
@@ -336,7 +371,8 @@ def compare(args) -> None:
         raise SystemExit("These runs used different setups and cannot be compared.")
     budget = min(len(records) for _, records in runs.values())
     marks = sorted({max(1, budget * k // 4) for k in (1, 2, 3, 4)})
-    print("run | " + " | ".join(f"best of {m}" for m in marks) + " | " + " | ".join(NAMES))
+    names = next(iter(runs.values()))[1][0]["shape"]
+    print("run | " + " | ".join(f"best of {m}" for m in marks) + " | " + " | ".join(names))
     for folder, (_, records) in runs.items():
         totals = [r["score"]["total"] for r in records]
         winner = records[int(np.argmax(totals[:budget]))]["shape"].values()
@@ -422,7 +458,7 @@ def main(argv=None) -> None:
     sub.add_argument("--backend", default="metal", choices=("cpu", "metal"))
     sub.add_argument("--budget", type=int, default=600, help="shapes of the run that follows")
     sub.set_defaults(run=pretest)
-    for name, budget in (("ga", 600), ("random", 600), ("model", 60)):
+    for name, budget in (("ga", 600), ("random", 600), ("model", 60), ("given", 0)):
         sub = commands.add_parser(name, parents=[choosing])
         sub.add_argument("folder", type=Path)
         sub.add_argument("--budget", type=int, default=budget, help="simulated shapes")
@@ -432,6 +468,12 @@ def main(argv=None) -> None:
         sub.add_argument("--score", default="standard", choices=("standard", "steady"), help=text)
         sub.add_argument("--pause", type=float, default=10.0, help="seconds before a restart after a failed solve")
         sub.add_argument("--pair", action="store_true", help="allow one other --pair search on Metal at the same time")
+        if name != "ga":
+            sub.add_argument("--kit", type=Path, help="Python file with another kind of horn, see kit.py")
+        if name == "given":
+            sub.add_argument("--shapes", type=Path, required=True, help="JSON list of dimensions by name")
+        if name == "random":
+            sub.add_argument("--test-horns", action="store_true", help="mark them: no model may ever learn from them")
         if name == "ga":
             sub.add_argument("--population", type=int, default=30)
         if name == "model":
@@ -477,6 +519,10 @@ def main(argv=None) -> None:
     sub = commands.add_parser("bericht", help="readable report with pictures, needs matplotlib")
     sub.add_argument("folder", type=Path)
     sub.set_defaults(run=lambda a: print(readable_report(a.folder)))
+    sub = commands.add_parser("archiv", help="tables over all runs and horns, see archiv.py")
+    sub.add_argument("folder", type=Path)
+    sub.add_argument("--also", type=Path, nargs="*", default=[], help="older run folders, only read")
+    sub.set_defaults(run=lambda a: print(json.dumps(write_archive(a.folder, a.also))))
     sub = commands.add_parser("versuchsbuch", help="table of all runs below a folder")
     sub.add_argument("folder", type=Path)
     sub.set_defaults(run=lambda a: print(write_logbook(a.folder)))
